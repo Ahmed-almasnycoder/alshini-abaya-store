@@ -5,6 +5,30 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // بيانات العرض التجريبية معزولة برمجياً: لا تُستورد خارج واجهات المعاينة.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/data/demo/**",
+      "src/components/home/**",
+      "src/components/catalog/**",
+      "src/app/page.tsx",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/data/demo", "@/data/demo/*"],
+              message:
+                "بيانات تجريبية: مسموح باستخدامها في واجهات المعاينة فقط، وليس في منطق المتجر أو طبقة البيانات أو لوحة الإدارة.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
