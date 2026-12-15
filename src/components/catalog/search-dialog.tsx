@@ -8,8 +8,8 @@ import { ProductArt } from "@/components/product/product-art";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DEMO_PRODUCTS } from "@/data/demo";
 import { DEPARTMENTS } from "@/lib/constants";
+import { toProductCardData } from "@/lib/product-mapper";
 import { formatPrice } from "@/lib/utils";
-import type { ProductCardData } from "@/types/domain";
 
 const QUICK_SEARCHES = ["عباية مناسبات", "أحمر شفاه", "عطر", "حقيبة", "وشاح"];
 
@@ -28,7 +28,7 @@ function normalize(value: string) {
 }
 
 const SEARCH_INDEX = DEMO_PRODUCTS.map((product) => ({
-  product: product as ProductCardData,
+  product: toProductCardData(product),
   haystack: normalize(
     [product.name, product.subtitle, CATEGORY_NAME.get(product.category) ?? ""].join(" "),
   ),

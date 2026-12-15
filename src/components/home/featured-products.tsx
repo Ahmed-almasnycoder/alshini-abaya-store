@@ -1,9 +1,10 @@
 import { ProductGrid } from "@/components/product/product-grid";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getDemoFeaturedProducts } from "@/data/demo";
+import { toProductCardData } from "@/lib/product-mapper";
 
 export function FeaturedProducts() {
-  const products = getDemoFeaturedProducts(8);
+  const products = getDemoFeaturedProducts(8).map(toProductCardData);
 
   return (
     <section id="featured" className="scroll-mt-24 pt-2 pb-16 sm:pb-20 lg:pb-24">

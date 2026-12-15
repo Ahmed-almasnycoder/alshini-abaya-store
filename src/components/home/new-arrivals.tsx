@@ -1,9 +1,10 @@
 import { ProductCard } from "@/components/product/product-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getDemoNewArrivals } from "@/data/demo";
+import { toProductCardData } from "@/lib/product-mapper";
 
 export function NewArrivals() {
-  const products = getDemoNewArrivals(4);
+  const products = getDemoNewArrivals(4).map(toProductCardData);
 
   return (
     <section

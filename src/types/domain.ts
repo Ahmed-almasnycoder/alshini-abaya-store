@@ -34,10 +34,10 @@ export type Department = {
 };
 
 /**
- * الشكل العام لبطاقة المنتج في الواجهة.
- * لا يعتمد على بيانات العرض التجريبية، ويصلح لمنتجات Supabase لاحقاً.
+ * نموذج المنتج الأساسي — بيانات تجارية فقط، بلا أي خصائص عرض.
+ * هذا الشكل هو ما ستُعيده طبقة البيانات (Supabase لاحقاً).
  */
-export type ProductCardData = {
+export type Product = {
   readonly id: string;
   readonly slug: string;
   readonly name: string;
@@ -49,6 +49,19 @@ export type ProductCardData = {
   readonly reviews: number;
   readonly badge?: ProductBadge;
   readonly colors?: readonly ProductColor[];
+};
+
+/**
+ * خصائص عرض مؤقتة للرسم الخطي، تُفصل عن بيانات المنتج.
+ * عند توفر صور حقيقية تُستبدل بوسيط صورة دون تغيير نموذج `Product`.
+ */
+export type ProductMedia = {
   readonly art: ProductArtKey;
   readonly tone: ProductTone;
 };
+
+/**
+ * نموذج عرض بطاقة المنتج = بيانات المنتج + وسيط العرض.
+ * يُبنى عبر `toProductCardData()` ولا يُخزَّن في قاعدة البيانات.
+ */
+export type ProductCardData = Product & ProductMedia;

@@ -10,9 +10,12 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       "src/data/demo/**",
-      "src/components/home/**",
-      "src/components/catalog/**",
-      "src/app/page.tsx",
+      // واجهات المعاينة الوحيدة المسموح لها باستيراد البيانات التجريبية.
+      "src/components/catalog/category-preview.tsx",
+      "src/components/catalog/search-dialog.tsx",
+      "src/components/home/departments.tsx",
+      "src/components/home/featured-products.tsx",
+      "src/components/home/new-arrivals.tsx",
     ],
     rules: {
       "no-restricted-imports": [

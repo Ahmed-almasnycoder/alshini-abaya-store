@@ -9,30 +9,12 @@
  * - تُحذف هذه الوحدة بالكامل عند ربط المنتجات الحقيقية في المرحلة 3.
  */
 
-import type {
-  DepartmentSlug,
-  ProductArtKey,
-  ProductBadge,
-  ProductColor,
-  ProductTone,
-} from "@/types/domain";
+import type { DepartmentSlug, Product, ProductMedia } from "@/types/domain";
 
-export type DemoProduct = {
-  readonly isDemo: true;
-  readonly id: string;
-  readonly slug: string;
-  readonly name: string;
-  readonly subtitle: string;
-  readonly category: DepartmentSlug;
-  readonly price: number;
-  readonly compareAtPrice?: number;
-  readonly rating: number;
-  readonly reviews: number;
-  readonly badge?: ProductBadge;
-  readonly colors?: readonly ProductColor[];
-  readonly art: ProductArtKey;
-  readonly tone: ProductTone;
-};
+export type DemoProduct = Product &
+  ProductMedia & {
+    readonly isDemo: true;
+  };
 
 type DemoProductInput = Omit<DemoProduct, "isDemo">;
 

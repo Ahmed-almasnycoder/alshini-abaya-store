@@ -5,6 +5,7 @@ import { ProductArt } from "@/components/product/product-art";
 import { ProductGrid } from "@/components/product/product-grid";
 import { getDemoProductsByCategory } from "@/data/demo";
 import { DEPARTMENTS } from "@/lib/constants";
+import { toProductCardData } from "@/lib/product-mapper";
 import type { DepartmentSlug } from "@/types/domain";
 
 export function CategoryPreview({ category }: { category: DepartmentSlug }) {
@@ -14,7 +15,7 @@ export function CategoryPreview({ category }: { category: DepartmentSlug }) {
     return null;
   }
 
-  const products = getDemoProductsByCategory(category);
+  const products = getDemoProductsByCategory(category).map(toProductCardData);
 
   return (
     <>
