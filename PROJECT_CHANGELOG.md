@@ -6,7 +6,7 @@
 
 **آخر تحديث:** 2026-12-15
 **الفرع:** `main`
-**آخر Commit:** دفعة Phase 2.1 — `chore(phase-2): prepare architecture for Supabase`
+**آخر Commit:** `5bd0dd8` — chore(phase-2): prepare architecture for Supabase
 
 ---
 
@@ -54,7 +54,7 @@
 | نقل السياق — إنشاء `HANDOFF.md` | منجزة | `da808aa` | 2026-12-15 |
 | مراجعة الملفين وإصلاح التعارضات | منجزة | `da808aa` | 2026-12-15 |
 | إنهاء حالة السجل | منجزة | `a61b35e` | 2026-12-15 |
-| Phase 2.1 — تحضير المعمارية (M1–M4) | منجزة | دفعة `chore(phase-2)` | 2026-12-15 |
+| Phase 2.1 — تحضير المعمارية (M1–M4) | منجزة | `5bd0dd8` | 2026-12-15 |
 | المرحلة 2 — قاعدة البيانات و Supabase | **لم تبدأ** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -280,7 +280,7 @@
 
 ### 2026-12-15 — Phase 2.1: تحضير المعمارية لاستقبال Supabase
 
-**Commit:** `chore(phase-2): prepare architecture for Supabase` (هذه الدفعة).
+**Commit:** `5bd0dd8` — chore(phase-2): prepare architecture for Supabase.
 **الحجم:** 18 ملفاً — 5 مضافة، 13 معدّلة، لا ملفات محذوفة. **لا تغيير بصري.**
 
 **الهدف:** تهيئة البنية الحالية لاستقبال Supabase لاحقاً (بيئة، أنواع، عزل، كاش) دون إنشاء اتصال أو مشروع قاعدة بيانات.
@@ -401,7 +401,7 @@
 | --- | --- |
 | آخر مرحلة مكتملة | Phase 2.1 — تحضير المعمارية (M1–M4) |
 | آخر تعديل منفَّذ | Phase 2.1 + تحديث `HANDOFF.md` والسجل في نفس الدفعة |
-| آخر Commit | `a61b35e` + دفعة Phase 2.1 (`chore(phase-2): prepare architecture for Supabase`) |
+| آخر Commit | `5bd0dd8` — chore(phase-2): prepare architecture for Supabase |
 | حالة Git | working tree clean بعد إيداع دفعة Phase 2.1 — لا تعديلات ولا ملفات غير متتبَّعة |
 | الاختبارات | `format` + `lint` + `typecheck` + `build` شُغّلت على حالة Phase 2.1 ونجحت جميعها (2026-12-15)، مع فحص الموقع بعد البناء |
 | حالة البناء | 7 مسارات مُدرجة (`/`, `/abayas`, `/cosmetics`, `/accessories`, `/robots.txt`, `/sitemap.xml`, `/_not-found`) و9 صفحات ثابتة |
