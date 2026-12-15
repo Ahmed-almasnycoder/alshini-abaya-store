@@ -42,7 +42,7 @@ export function SiteHeader() {
         )}
       >
         <div className="container-page">
-          <div className="flex h-18 items-center justify-between gap-3 lg:h-20 lg:gap-6">
+          <div className="flex h-16 items-center justify-between gap-3 lg:h-[4.5rem] lg:gap-8">
             <div className="flex items-center gap-1 lg:gap-6">
               <button
                 type="button"
@@ -53,11 +53,10 @@ export function SiteHeader() {
                 <Menu className="size-5" aria-hidden="true" />
               </button>
 
-              <Logo withTagline={false} className="lg:hidden" />
-              <Logo className="hidden lg:inline-flex" />
+              <Logo withTagline={false} />
             </div>
 
-            <nav className="hidden items-center gap-1 lg:flex" aria-label="التنقل الرئيسي">
+            <nav className="hidden items-center gap-7 lg:flex" aria-label="التنقل الرئيسي">
               {NAV_LINKS.map((link) => {
                 const isActive = pathname === link.href;
 
@@ -66,8 +65,8 @@ export function SiteHeader() {
                     key={link.href}
                     href={link.href}
                     className={cn(
-                      "relative rounded-full px-3 py-2 text-sm text-ink-700 transition-colors hover:text-ink-950",
-                      "after:absolute after:start-3 after:end-3 after:bottom-1 after:h-px after:origin-center after:scale-x-0 after:bg-gold-500 after:transition-transform after:duration-300 hover:after:scale-x-100",
+                      "relative py-2 text-[13px] tracking-wide text-ink-600 transition-colors hover:text-ink-950",
+                      "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-center after:scale-x-0 after:bg-gold-600 after:transition-transform after:duration-300 hover:after:scale-x-100",
                       isActive && "text-ink-950 after:scale-x-100",
                     )}
                   >

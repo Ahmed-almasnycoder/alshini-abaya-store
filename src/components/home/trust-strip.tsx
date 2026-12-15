@@ -25,15 +25,16 @@ const ITEMS = [
 
 export function TrustStrip() {
   return (
-    <section className="border-y border-ink-900/10 bg-ivory-100">
-      <div className="container-page grid grid-cols-2 gap-x-4 gap-y-6 py-7 lg:grid-cols-4">
+    <section className="border-b border-ink-900/8 bg-ivory-100/40">
+      <div className="container-page grid grid-cols-2 gap-x-6 lg:grid-cols-4">
         {ITEMS.map(({ icon: Icon, title, description }) => (
-          <div key={title} className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full border border-gold-500/30 bg-white/70 text-gold-700">
-              <Icon className="size-4" aria-hidden="true" />
-            </span>
+          <div
+            key={title}
+            className="flex items-start gap-3 border-ink-900/8 py-6 lg:py-7 lg:not-first:border-s lg:not-first:ps-6"
+          >
+            <Icon className="mt-0.5 size-4 shrink-0 text-gold-700" aria-hidden="true" />
             <div>
-              <p className="text-xs font-bold text-ink-900 sm:text-[13px]">{title}</p>
+              <p className="text-xs font-semibold text-ink-900 sm:text-[13px]">{title}</p>
               <p className="mt-1 text-[11px] leading-5 text-ink-500">{description}</p>
             </div>
           </div>

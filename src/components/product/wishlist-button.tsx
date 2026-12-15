@@ -41,8 +41,8 @@ export function WishlistButton({ product, className }: WishlistButtonProps) {
       aria-pressed={saved}
       aria-label={saved ? `إزالة ${product.name} من المفضلة` : `إضافة ${product.name} إلى المفضلة`}
       className={cn(
-        "grid size-9 place-items-center rounded-full bg-white/80 text-ink-600 shadow-sm backdrop-blur transition-all duration-300 hover:bg-white hover:text-rose-600",
-        saved && "bg-rose-50 text-rose-600",
+        "grid size-9 place-items-center rounded-full border border-ink-900/8 bg-ivory-50/90 text-ink-600 backdrop-blur transition-colors duration-300 hover:border-rose-300 hover:text-rose-600",
+        saved && "border-rose-200 bg-rose-50 text-rose-600",
         className,
       )}
     >

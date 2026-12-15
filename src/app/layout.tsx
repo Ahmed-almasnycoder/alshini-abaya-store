@@ -68,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ar"
       dir="rtl"
       className={`${tajawal.variable} ${cairo.variable}`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="flex min-h-dvh flex-col bg-ivory-50 font-sans text-ink-900 antialiased">
@@ -93,12 +94,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Toaster
           position="bottom-center"
           dir="rtl"
-          richColors
           closeButton
           visibleToasts={2}
           offset={{ bottom: 24 }}
           mobileOffset={{ bottom: 80 }}
-          toastOptions={{ className: "font-sans" }}
+          toastOptions={{
+            classNames: {
+              toast:
+                "font-sans rounded-2xl! border border-ink-900/10 bg-ivory-50! text-ink-900! shadow-lift",
+              description: "text-ink-500!",
+              actionButton: "rounded-full! bg-ink-950! text-ivory-50! hover:bg-ink-800!",
+              cancelButton: "rounded-full! bg-ink-900/5! text-ink-700!",
+              closeButton: "rounded-full! border-ink-900/10! bg-ivory-100! text-ink-600!",
+            },
+          }}
         />
       </body>
     </html>

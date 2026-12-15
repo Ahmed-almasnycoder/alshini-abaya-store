@@ -1,4 +1,4 @@
-import { BadgeCheck, Quote } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Rating } from "@/components/ui/rating";
@@ -40,38 +40,33 @@ export function Testimonials() {
             </>
           }
           description="أكثر من 400 عميلة اختارت الأوائل — وهذه بعض كلماتهن."
-          className="mb-10"
+          className="mb-12"
         />
 
-        <div className="grid gap-4 md:grid-cols-3 lg:gap-5">
+        <div className="grid gap-x-8 gap-y-10 md:grid-cols-3">
           {TESTIMONIALS.map((testimonial) => (
             <figure
               key={testimonial.name}
-              className="relative flex h-full flex-col rounded-3xl border border-ink-900/10 bg-white/70 p-6 shadow-soft transition-shadow duration-300 hover:shadow-lift"
+              className="flex h-full flex-col border-t border-ink-900/15 pt-6"
             >
-              <Quote className="size-7 text-gold-300" aria-hidden="true" />
+              <Rating value={testimonial.rating} />
 
-              <blockquote className="mt-4 flex-1 text-sm leading-7 text-ink-600">
+              <blockquote className="mt-4 flex-1 text-[13.5px] leading-7 text-ink-700">
                 {testimonial.quote}
               </blockquote>
 
-              <figcaption className="mt-5 flex items-center justify-between gap-3 border-t border-ink-900/10 pt-4">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-full bg-ivory-200 font-display text-sm font-bold text-gold-700">
-                    {testimonial.name.charAt(0)}
-                  </span>
-                  <div>
-                    <p className="text-xs font-bold text-ink-900">{testimonial.name}</p>
-                    <p className="mt-0.5 text-[10px] text-ink-400">{testimonial.city}</p>
-                  </div>
+              <figcaption className="mt-6 flex items-center gap-3">
+                <span className="grid size-9 place-items-center rounded-full bg-ivory-200 font-display text-xs font-bold text-gold-700">
+                  {testimonial.name.charAt(0)}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-ink-900">{testimonial.name}</p>
+                  <p className="mt-0.5 text-[10px] text-ink-400">{testimonial.city}</p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
-                  <Rating value={testimonial.rating} />
-                  <span className="inline-flex items-center gap-1 text-[9px] text-sage-600">
-                    <BadgeCheck className="size-3" aria-hidden="true" />
-                    شراء موثّق
-                  </span>
-                </div>
+                <span className="ms-auto inline-flex items-center gap-1 text-[9px] text-sage-600">
+                  <BadgeCheck className="size-3" aria-hidden="true" />
+                  شراء موثّق
+                </span>
               </figcaption>
             </figure>
           ))}

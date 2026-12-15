@@ -57,7 +57,7 @@ export function Faq() {
             description="كل ما تحتاجين معرفته قبل الطلب وبعده — وإن لم تجدي إجابتك، نحن على بعد رسالة."
           />
 
-          <div className="mt-8 rounded-3xl border border-gold-500/25 bg-ivory-100/70 p-6">
+          <div className="mt-8 rounded-2xl bg-ivory-100/70 p-6">
             <p className="font-display text-sm font-bold text-ink-900">تحتاجين مساعدة شخصية؟</p>
             <p className="mt-2 text-xs leading-6 text-ink-500">
               فريق الأوائل يساعدك في اختيار المقاس واللون والمنتج المناسب.

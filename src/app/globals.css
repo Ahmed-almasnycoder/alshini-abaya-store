@@ -52,6 +52,12 @@
   --color-sage-200: #d7e0d0;
   --color-sage-600: #5f7459;
 
+  /* خلفية محايدة وموحّدة لمساحات عرض المنتجات والصور —
+     منفصلة عن خلفية البطاقة، وقابلة للتعديل من مكان واحد. */
+  --color-media: #f4efe6;
+  --color-media-deep: #eae2d4;
+  --color-card: #fffdf9;
+
   --shadow-soft: 0 18px 50px -24px rgb(18 14 10 / 0.28);
   --shadow-lift: 0 34px 80px -36px rgb(18 14 10 / 0.45);
   --shadow-gold: 0 22px 48px -22px rgb(192 147 71 / 0.45);
@@ -179,6 +185,12 @@
     @apply font-display;
   }
 
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
   ::selection {
     @apply bg-gold-300 text-ink-950;
   }
@@ -207,6 +219,25 @@
   max-width: 80rem;
   margin-inline: auto;
   padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* مساحة عرض الصور: خلفية عاجية دافئة ومحايدة لكل الأقسام.
+   الصور المستقبلية تُعرض بـ contain افتراضياً، و cover فقط عند طلبها صراحةً. */
+@utility media-frame {
+  background-color: var(--color-media);
+  background-image: linear-gradient(180deg, var(--color-card) 0%, transparent 55%);
+
+  & img,
+  & video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  & img[data-fit="cover"],
+  & video[data-fit="cover"] {
+    object-fit: cover;
+  }
 }
 
 @utility pattern-dots {

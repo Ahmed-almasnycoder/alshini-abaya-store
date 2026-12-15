@@ -1,38 +1,11 @@
 import { cn } from "@/lib/utils";
 import type { ProductArtKey, ProductTone } from "@/types/domain";
 
-const TONE_STYLES: Record<
-  ProductTone,
-  { surface: string; frame: string; glyph: string; glow: string; pattern: string }
-> = {
-  sand: {
-    surface: "bg-gradient-to-br from-sand-100 via-ivory-100 to-sand-200",
-    frame: "border-ink-900/15",
-    glyph: "text-ink-800",
-    glow: "bg-gold-300/45",
-    pattern: "pattern-arabesque",
-  },
-  rose: {
-    surface: "bg-gradient-to-br from-rose-100 via-ivory-50 to-rose-200",
-    frame: "border-rose-700/15",
-    glyph: "text-rose-700",
-    glow: "bg-rose-300/55",
-    pattern: "pattern-arabesque",
-  },
-  ink: {
-    surface: "bg-gradient-to-br from-ink-800 via-ink-900 to-ink-950",
-    frame: "border-gold-300/25",
-    glyph: "text-gold-300",
-    glow: "bg-gold-500/25",
-    pattern: "pattern-arabesque-light",
-  },
-  sage: {
-    surface: "bg-gradient-to-br from-sage-100 via-ivory-50 to-sage-200",
-    frame: "border-sage-600/20",
-    glyph: "text-sage-600",
-    glow: "bg-sage-200/70",
-    pattern: "pattern-arabesque",
-  },
+const TONE_GLYPH: Record<ProductTone, string> = {
+  sand: "text-ink-800/85",
+  rose: "text-rose-800/75",
+  ink: "text-ink-900/90",
+  sage: "text-sage-600/85",
 };
 
 type ProductArtProps = {
@@ -41,35 +14,20 @@ type ProductArtProps = {
   className?: string;
 };
 
-/** رسم خطي أنيق للمنتج — بديل مؤقت عن صور المنتجات الحقيقية. */
+/** رسم خطي أنيق للمنتج على خلفية محايدة — بديل مؤقت عن صور المنتجات الحقيقية. */
 export function ProductArt({ art, tone, className }: ProductArtProps) {
-  const styles = TONE_STYLES[tone];
-
   return (
     <div
       className={cn(
-        "relative flex h-full w-full items-center justify-center overflow-hidden",
-        styles.surface,
+        "relative flex media-frame h-full w-full items-center justify-center overflow-hidden",
         className,
       )}
       aria-hidden="true"
     >
-      <div className={cn("absolute inset-0 opacity-70", styles.pattern)} />
-      <div className={cn("absolute -end-16 -top-16 size-56 rounded-full blur-3xl", styles.glow)} />
-      <div
-        className={cn(
-          "absolute inset-x-[16%] top-[12%] bottom-0 rounded-t-full border",
-          styles.frame,
-        )}
-      />
-      <div
-        className={cn(
-          "absolute inset-x-[22%] top-[20%] bottom-0 rounded-t-full border border-dashed opacity-60",
-          styles.frame,
-        )}
-      />
-      <ArtGlyph kind={art} className={cn("relative z-10 h-[58%] w-auto", styles.glyph)} />
-      <span className="absolute start-1/2 bottom-4 h-px w-10 -translate-x-1/2 bg-current opacity-20" />
+      <div className="absolute inset-x-[17%] top-[11%] bottom-0 rounded-t-full border border-ink-900/8" />
+      <div className="absolute inset-x-[24%] top-[20%] bottom-0 rounded-t-full border border-dashed border-ink-900/6" />
+      <ArtGlyph kind={art} className={cn("relative z-10 h-[58%] w-auto", TONE_GLYPH[tone])} />
+      <span className="absolute start-1/2 bottom-5 h-px w-10 -translate-x-1/2 bg-ink-900/12" />
     </div>
   );
 }

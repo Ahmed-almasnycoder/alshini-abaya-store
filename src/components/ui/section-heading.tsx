@@ -31,26 +31,30 @@ export function SectionHeading({
       <div className={cn("max-w-2xl", align === "center" && "items-center text-center")}>
         <div
           className={cn(
-            "flex items-center gap-3 text-[11px] font-semibold tracking-[0.2em] text-gold-700",
+            "flex items-center gap-3 text-[10px] font-semibold tracking-[0.28em] text-gold-700",
             align === "center" && "justify-center",
           )}
         >
-          <span className="h-px w-8 bg-gold-500/60" aria-hidden="true" />
+          <span className="h-px w-6 bg-gold-600/50" aria-hidden="true" />
           <span>{eyebrow}</span>
         </div>
-        <h2 className="mt-3 text-3xl leading-[1.25] font-bold text-ink-950 md:text-4xl">{title}</h2>
+        <h2 className="mt-4 text-[1.8rem] leading-[1.25] font-bold text-ink-950 sm:text-4xl">
+          {title}
+        </h2>
         {description ? (
-          <p className="mt-3 max-w-xl text-sm leading-7 text-ink-500 md:text-base">{description}</p>
+          <p className="mt-3 max-w-lg text-sm leading-7 text-ink-500 md:text-[15px]">
+            {description}
+          </p>
         ) : null}
       </div>
 
       {action ? (
         <Link
           href={action.href}
-          className="group inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-ink-900/15 px-5 py-2.5 text-sm font-medium text-ink-800 transition-colors hover:border-gold-500 hover:text-gold-700"
+          className="group inline-flex shrink-0 items-center gap-2 self-start border-b border-ink-900/20 pb-1.5 text-xs font-semibold tracking-wide text-ink-800 transition-colors hover:border-gold-600 hover:text-gold-700"
         >
           {action.label}
-          <ArrowLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-1" />
+          <ArrowLeft className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1" />
         </Link>
       ) : null}
     </div>

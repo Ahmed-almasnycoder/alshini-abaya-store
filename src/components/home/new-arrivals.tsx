@@ -8,10 +8,8 @@ export function NewArrivals() {
   return (
     <section
       id="new-arrivals"
-      className="relative scroll-mt-24 overflow-hidden border-y border-ink-900/10 bg-ivory-100 py-16 sm:py-20 lg:py-24"
+      className="relative scroll-mt-24 border-y border-ink-900/8 bg-ivory-100/50 py-16 sm:py-20 lg:py-24"
     >
-      <div className="absolute inset-0 pattern-dots opacity-60" aria-hidden="true" />
-
       <div className="relative container-page">
         <SectionHeading
           eyebrow="وصل حديثاً"
