@@ -195,6 +195,14 @@ test("RLS: لا إنشاء طلب أو ملف شخصي من العميل ولا 
     "payment_proofs لا تُحذف؛ الرفض عبر status = 'rejected'",
   );
 
+  const itemPolicies = tablePolicies(rls, "order_items");
+  assert.equal(
+    itemPolicies.some((block) => /\bfor insert\b/i.test(block)),
+    false,
+    "order_items لا تقبل INSERT من جلسة العميل أو الإدارة؛ الإنشاء عبر الخادم الموثوق فقط",
+  );
+  assert.doesNotMatch(rls, /create policy\s+"order_items_admin_insert"/i);
+
   const proofWrites = proofPolicies.filter(
     (block) => /\bfor update\b/i.test(block) || /\bfor delete\b/i.test(block),
   );

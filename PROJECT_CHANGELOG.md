@@ -6,8 +6,8 @@
 
 **آخر تحديث:** 2026-12-16
 **الفرع:** `main`
-**آخر Commit برمجي:** `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وإعادة التوجيه
-**إيداع سابق:** `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results
+**آخر Commit برمجي:** `chore(supabase): initialize CLI and resolve order item permissions` — تثبيت Supabase CLI وتهيئة الإعداد المحلي وحل صلاحيات `order_items`
+**إيداع سابق:** `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وإعادة التوجيه
 
 ---
 
@@ -39,6 +39,7 @@
 | Sonner | 2.0.8 | نظام التنبيهات (Toaster) |
 | خطوط | Tajawal (نص) + Cairo (عناوين) | عبر `next/font/google`، متغيّرا CSS: `--font-tajawal`, `--font-cairo` |
 | `@supabase/supabase-js` / `@supabase/ssr` | 2.120.1 / 0.12.7 | عميل المتصفح/السيرفر/الإدارة وكتالوج anon؛ إدارة الجلسة عبر cookies |
+| Supabase CLI | 3.6.0 (devDependency) | `supabase@3.6.0`؛ `supabase/config.jsonc` مهيأ محلياً عبر `supabase init`، لم يُنفَّذ login/link |
 | اختبارات Node | Node.js 26 native test runner | `npm test` → `node --test tests`؛ بلا مكتبة اختبار إضافية |
 
 ### المكتبات المثبّتة وغير المستخدمة (تحقّق فعلي)
@@ -66,6 +67,7 @@
 | Phase 4 — مصادقة العملاء والحساب | منجزة في الكود — غير مختبرة على مشروع حقيقي | `7099644` | 2026-12-16 |
 | Phase 5 — Storage والتحقق والاختبارات | منجزة في الكود + اختبارات ناجحة — لم تُطبَّق حياً | `dc009ea` | 2026-12-16 |
 | تصلب أمني قبل التطبيق (C1–C3 + M2–M5/M7–M14) | منجز في الكود + 19 اختباراً ناجحاً — لم يُطبَّق حياً | `fix(security)` | 2026-12-16 |
+| Phase 2.5A — تهيئة CLI وحل صلاحيات `order_items` | منجزة محلّياً — لم يُنفَّذ login/link/db push | `chore(supabase): initialize CLI and resolve order item permissions` | 2026-12-16 |
 | Checkout / الطلبات / الدفع / لوحة الإدارة | **لم تبدأ — بانتظار مراجعة التصميم والموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -81,6 +83,7 @@
 - **Phase 2.4 + 3:** عملاء Supabase وطبقة كتالوج مخزَّنة مؤقتاً مع بديل معاينة معزول، صفحات أقسام حقيقية بفلاتر وفرز، صفحة منتج بمعرض ومتغيرات، صفحة `/search` و`/api/search`، أقسام رئيسية على البيانات، `sitemap` بالمنتجات.
 - **Phase 4:** تسجيل/دخول/استعادة/إعادة تعيين كلمة المرور/حساب العميل عبر Server Actions، تحديث الجلسة وحماية `/account` في `proxy.ts`، `/auth/callback`، روابط الحساب في الهيدر والقائمة.
 - **Phase 5:** ثلاث buckets وسياسات Storage (صور عامة للإدارة وإيصالات خاصة للعميل/الإدارة)، تحقق من بايتات الإيصالات وحجمها، رابط موقّع قصير العمر، و13 اختبار Node ناجحاً.
+- **Phase 2.5A:** تثبيت Supabase CLI `3.6.0` كـdevDependency، تهيئة `supabase/config.jsonc` عبر `supabase init` مع استثناء `.temp/` و`.branches/`، إزالة سياسة `order_items_admin_insert` الميتة وتوثيق أن إنشاء الطلبات وبنودها عبر الخادم الموثوق فقط.
 - تحسينات إمكانية وصول ضمن المرحلة 1: `role="img"` على دوائر الألوان والتقييم، ورفع تباين نص `ink-400` وشارة الخصم الوردية.
 
 ### 2. الأعمال المخطط لها ولم تُنفَّذ
@@ -509,6 +512,33 @@
 
 ---
 
+### 2026-12-16 — Phase 2.5A: تهيئة Supabase CLI وحل صلاحيات `order_items`
+
+**Commit:** `chore(supabase): initialize CLI and resolve order item permissions`
+
+**الهدف:** اعتماد قرار إنشاء الطلبات وبنودها عبر الخادم الموثوق فقط، إزالة سياسة `order_items_admin_insert` غير القابلة للاستخدام، وتثبيت Supabase CLI وتهيئة الإعداد المحلي دون أي اتصال بقاعدة البيانات أو تطبيق migrations.
+
+**التغييرات الرئيسية:**
+- `supabase/migrations/20261215121000_rls.sql`: إزالة سياسة `order_items_admin_insert` (`FOR INSERT TO authenticated`) من `public.order_items`، وإبقاء `revoke insert, delete on table public.order_items from anon, authenticated` كما هو. لا توجد سياسة INSERT بديلة لأن الخادم (`service role`) يتجاوز RLS ولا يحتاجها. لم تُغيَّر بقية السياسات أو الجداول.
+- `docs/DATABASE.md`: توضيح أن إنشاء الطلب وبنوده (`orders` + `order_items`) مستقبلاً عبر الخادم الموثوق فقط، وأن الإدارة تعدّل بنود الطلب بـ`UPDATE` فقط؛ تحديث جدول RLS وملاحظة حالة migrations وقسم التصميم المستقبلي؛ إضافة أوامر CLI الحديثة (`npx supabase ...` و`--remote`).
+- `tests/security-boundaries.test.ts`: إضافة تأكيدات ساكنة بأن `order_items` بلا سياسة INSERT وبأن `order_items_admin_insert` محذوفة، مع بقاء فحص `revoke insert, delete` على الجدولين.
+- `package.json` / `package-lock.json`: تثبيت `supabase@3.6.0` كـdevDependency (إصدار مثبّت بدقة).
+- `supabase/config.jsonc`, `supabase/.gitignore`, `supabase/README.md`: ناتج `npx supabase init` (إعداد محلي فقط). يضيف `supabase/.gitignore` استثناء `.temp` و`.branches` و`.env.local`؛ و`.gitignore` الجذر يستثني `.env*` مع إبقاء `.env.example`.
+- `HANDOFF.md`: تحديث الحالة والخطوات اليدوية المتبقية (login/link/migration list/dry-run ثم db push بعد الموافقة) دون تنفيذ أي اتصال.
+
+**الاختبارات (2026-12-16):**
+| الاختبار | النتيجة |
+| --- | --- |
+| `npm run format` | نجح |
+| `npm run lint` | نجح |
+| `npm run typecheck` | نجح |
+| `npm test` | 19/19 اختباراً ناجحاً |
+| `npm run build` | نجح |
+
+**ما لم يُنفَّذ / لم يُتحقق:** لم يُنفَّذ `supabase login` أو `link` أو `migration list` أو `db push --dry-run` أو `db push`، ولم يُنشأ `.env.local`، ولم تُطبَّق أي migration على مشروع Supabase الحقيقي، ولم تُختبر RLS/Auth/Storage حياً. `order_items` لم يُنشأ له Checkout أو خدمة إنشاء طلبات (مؤجل بانتظار الموافقة).
+
+---
+
 ## د. القرارات التقنية والتصميمية المعتمدة
 
 | # | القرار | السبب | الحالة |
@@ -545,6 +575,7 @@
 | 29 | `created_at` غير قابل للتعديل، والمفضلة لا تقبل إلا منتجاً منشوراً ونشطاً، وmetadata تُقصّ إلى حدود المخطط | إغلاق تلاعب منخفض/متوسط دون تغيير الواجهة (M3/M5/M12) | معتمد |
 | 30 | جميع دوال `security definer` بـ`search_path = ''` وتأهيل كامل للمراجع | تقليل سطح اختطاف الدوال واتباع أفضل ممارسة PostgreSQL (M13) | معتمد |
 | 31 | مسار تطبيق migrations واحد (CLI أو يدوي داخل معاملة) و`storage.sql` مرة واحدة، وتوثيق `NEXT_PUBLIC_SITE_URL` وRedirect URLs بـ`**` | منع إعادة التطبيق/الفشل عند `db push` وضمان عمل روابط البريد (M7–M10) | معتمد |
+| 32 | إنشاء الطلب وبنوده (`orders` + `order_items`) عبر الخادم الموثوق (`service role`) فقط؛ إزالة `order_items_admin_insert` وإبقاء INSERT مسحوباً من `anon` و`authenticated` | لا مسار إدخال مباشر للطلبات/البنود من العميل أو جلسة الإدارة؛ يمنع التلاعب بالأسعار والإجماليات ويُلغي سياسة ميتة | معتمد |
 
 ### اقتراحات لم تُعتمد بعد
 
@@ -558,7 +589,7 @@
 
 ### المشكلات المعروفة
 
-1. **قاعدة البيانات والمصادقة**: أكواد Supabase وMigrations وRLS وAuth وStorage جاهزة ومصلّحة أمنياً ساكناً (`fix(security)`)، لكن لا يوجد مشروع Supabase ولا `.env.local`؛ كل شيء يعمل على المعاينة، ولم تُختبر القاعدة/السياسات/تسجيل الدخول حياً.
+1. **قاعدة البيانات والمصادقة**: أكواد Supabase وMigrations وRLS وAuth وStorage جاهزة ومصلّحة أمنياً ساكناً (`fix(security)`)، وSupabase CLI `3.6.0` مثبّت والإعداد المحلي `supabase/config.jsonc` مهيأ، لكن لا يوجد ربط بمشروع Supabase ولا `.env.local`؛ كل شيء يعمل على المعاينة، ولم تُختبر القاعدة/السياسات/تسجيل الدخول حياً.
 2. **البحث** أصبح عبر `/api/search` وطبقة الكتالوج (حُلَّت الحاجة لاستيراد `DEMO_PRODUCTS` داخل الواجهة).
 3. **~~`ProductCardData` يخلط العرض بالبيانات~~** — حُلَّت في Phase 2.1: `Product` + `ProductMedia` مع Mapper.
 4. **~~حاجز ESLint يستثني مجلدات كاملة~~** — حُلَّت في Phase 2.1: خمسة ملفات معاينة محددة فقط، ثم حُصر في `src/lib/data/demo-fallback.ts` فقط في Phase 3.
@@ -600,16 +631,16 @@
 
 | البند | الحالة |
 | --- | --- |
-| آخر مرحلة مكتملة في الكود | تصلب أمني قبل التطبيق — C1–C3 + M2–M5/M7–M14 (`fix(security)`) |
-| آخر تعديل منفَّذ | إصلاحات المراجعة الأمنية + تحديث `docs/DATABASE.md` و`.env.example` و`HANDOFF.md` وهذا السجل |
-| آخر Commit برمجي | `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وإعادة التوجيه (بالإضافة إلى `dc009ea` السابق) |
-| آخر Commit توثيقي | `fix(security): harden Supabase policies and auth redirects` — يتضمن تحديث التوثيق (والـcommit التوثيقي السابق `89e8f74`) |
-| حالة Git | working tree clean بعد إيداع التصلب الأمني — لا تعديلات ولا ملفات غير متتبَّعة |
-| الاختبارات | `format` + `lint` + `typecheck` + `npm test` (19/19) + `build` نجحت (2026-12-16)، واختبارات الانحدار الساكنة تغطي C1/C2/C3 والملاحظات المتوسطة؛ فحص الإنتاج المحلي السابق بقي كما هو |
+| آخر مرحلة مكتملة في الكود | Phase 2.5A — تهيئة Supabase CLI وحل صلاحيات `order_items` (بعد التصلب الأمني) |
+| آخر تعديل منفَّذ | تثبيت `supabase@3.6.0`، `supabase init`، إزالة `order_items_admin_insert`، تحديث `docs/DATABASE.md` واختبارات الأمان و`HANDOFF.md` وهذا السجل |
+| آخر Commit برمجي | `chore(supabase): initialize CLI and resolve order item permissions` — تثبيت CLI وحل صلاحيات `order_items` (بالإضافة إلى `bf4b687` السابق) |
+| آخر Commit توثيقي | `chore(supabase): initialize CLI and resolve order item permissions` — يتضمن تحديث التوثيق |
+| حالة Git | working tree clean بعد الإيداع — لا تعديلات ولا ملفات غير متتبَّعة |
+| الاختبارات | `format` + `lint` + `typecheck` + `npm test` (19/19) + `build` نجحت (2026-12-16) |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام، 12 منتجاً (بيانات معاينة)، `/search`، 5 صفحات Auth + `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml`، والـproxy |
 | الفروع/الريموت | `main` فقط، لا Remote |
-| ما لم يُتحقق | تطبيق migrations واختبار RLS/Auth/Storage/خدمة الرفع حياً — يحتاج مشروع Supabase ومفاتيح حقيقية (غير متوفرة) |
-| الخطوة التالية | **مراجعة تصميم Checkout/الطلبات/الدفع/الإدارة قبل البدء** + توفير مشروع Supabase للاختبار الحي |
+| ما لم يُتحقق | تطبيق migrations واختبار RLS/Auth/Storage/خدمة الرفع حياً، وربط المشروع (`login`/`link`/`dry-run`/`db push`) — يحتاج `PROJECT_REF` وتسجيل دخول صاحب المشروع وموافقته |
+| الخطوة التالية | `npx supabase login` ثم `npx supabase link --project-ref <PROJECT_REF>` ثم `migration list --remote` و`db push --dry-run --remote`؛ وبعد الموافقة `db push --remote` + إعداد `.env.local` وAuth URLs |
 
 ---
 

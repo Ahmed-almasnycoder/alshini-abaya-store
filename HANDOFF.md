@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **الـCommit الحالي:** `fix(security): harden Supabase policies and auth redirects` (إصلاحات أمنية ساكنة — لم تُطبَّق على قاعدة حقيقية بعد)
+> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **الـCommit الحالي:** `chore(supabase): initialize CLI and resolve order item permissions` (تهيئة CLI وحل صلاحيات `order_items` — لم تُطبَّق أي migration ولم يُنفَّذ login/link بعد)
 
 ---
 
@@ -14,7 +14,8 @@
 | الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، يجمع العبايات الراقية ومستحضرات التجميل الأصلية والإكسسوارات التي تُكمل الإطلالة |
 | الأقسام | العبايات `/abayas` · مستحضرات التجميل `/cosmetics` · الإكسسوارات `/accessories` |
 | العملة | الريال اليمني (YER) — أسعار صحيحة بلا كسور |
-| حالة البيانات | **طبقة Supabase جاهزة في الكود + بديل معاينة محلي** (`src/data/demo` عبر `demo-fallback.ts` فقط)؛ لا يوجد مشروع Supabase ولا `.env.local` بعد |
+| حالة البيانات | **طبقة Supabase جاهزة في الكود + بديل معاينة محلي** (`src/data/demo` عبر `demo-fallback.ts` فقط)؛ لا مشروع Supabase مربوط ولا `.env.local` بعد |
+| حالة الربط | Supabase CLI `3.6.0` مثبّت كـdevDependency و`supabase/config.jsonc` مهيأ محلياً؛ **لم يُنفَّذ** `login` أو `link` أو `db push` |
 | المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` وتحديث الجلسة مكتوبة ومنجَزة في الكود؛ **غير مختبرة على مشروع Supabase حقيقي** |
 | السلة/المفضلة | تعمل في الذاكرة فقط (React Context)، تُفقد عند إعادة التحميل — الحفظ الدائم مؤجل لمرحلة الطلبات |
 | حالة النشر | محلي فقط، لا نطاق منشور ولا Remote على Git |
@@ -34,6 +35,7 @@
 | Sonner (تنبيهات) | 2.0.8 |
 | Lucide (أيقونات) | 1.91.0 |
 | `@supabase/supabase-js` / `@supabase/ssr` | 2.120.1 / 0.12.7 |
+| Supabase CLI (devDependency) | 3.6.0 (مثبّت بدقة؛ الإعداد المحلي `supabase/config.jsonc`) |
 | اختبارات | Node.js 26 native test runner (`node --test tests`) — بلا مكتبة إضافية |
 | الخطوط | Tajawal (نص) + Cairo (عناوين) عبر `next/font/google` |
 
@@ -45,13 +47,13 @@
 
 | البند | الحالة |
 | --- | --- |
-| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني C1–C3 + M2–M5/M7–M14 (`fix(security)`) |
-| آخر Commit برمجي/توثيقي | `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وخدمة رفع الإيصالات وإعادة التوجيه + توثيق |
+| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني C1–C3 + M2–M5/M7–M14 (`fix(security)`) · Phase 2.5A (تهيئة CLI وحل صلاحيات `order_items`) |
+| آخر Commit برمجي/توثيقي | `chore(supabase): initialize CLI and resolve order item permissions` — تثبيت Supabase CLI، تهيئة الإعداد المحلي، وإزالة سياسة `order_items_admin_insert` الميتة وتوثيق قرار الإنشاء عبر الخادم فقط |
 | الفرع / الريموت | `main` / لا Remote |
 | حالة Git | working tree clean بعد الإيداع |
-| ما لم يُتحقق منه فعلياً | تطبيق migrations، RLS، Auth، Storage، الاستعلامات الحيّة، الكاش — **كلها تحتاج مشروع Supabase ومفاتيح حقيقية**؛ الإصلاحات الأمنية الجديدة متحققة ساكناً/اختبارات Node فقط |
-| الاختبارات الآلية | `npm test` → 19 اختباراً ناجحاً (تحقق مدخلات Auth وإعادة التوجيه، تحقق ملفات الإيصالات والمسار، سياسات Storage/RLS/التصلب الأمني ساكنة، حاجز الأسرار) |
-| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`test`/`build` ناجحة بعد التصلب الأمني؛ فحص إنتاج محلي سابق على المنفذ 3100 بقي كما هو (لم تتغير الواجهة) |
+| ما لم يُتحقق منه فعلياً | ربط المشروع (`login`/`link`)، تطبيق migrations، RLS، Auth، Storage، الاستعلامات الحيّة، الكاش — **كلها تحتاج `PROJECT_REF` وبيانات الدخول ومفاتيح حقيقية وموافقة صاحب المشروع**؛ الإصلاحات الأمنية وتهيئة CLI متحققة محلياً/ساكناً فقط |
+| الاختبارات الآلية | `npm test` → 19 اختباراً ناجحاً (تحقق مدخلات Auth وإعادة التوجيه، تحقق ملفات الإيصالات والمسار، سياسات Storage/RLS/التصلب الأمني وغياب INSERT على `order_items`، حاجز الأسرار) |
+| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`test`/`build` ناجحة بعد Phase 2.5A؛ `npx supabase --version` → `3.6.0` |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
 
 ### جدول المراحل
@@ -126,6 +128,14 @@
 - **M12–M14:** `handle_new_user` يقتطع `full_name`/`phone` إلى 120/20 بعد `btrim`؛ جميع دوال `security definer` تستخدم `set search_path = ''` مع تأهيل كامل للمراجع؛ توثيق تصميم Checkout المستقبلي (حساب المجاميع في الخادم، معاملة واحدة، مسار الإيصال مربوط بالمستخدم والطلب).
 - **الاختبارات:** أُضيفت اختبارات انحدار في `tests/security-boundaries.test.ts` و`tests/auth-validation.test.ts` و`tests/payment-proof.test.ts` (19 اختباراً ناجحاً)، ولا تزال كل الاختبارات الحيوية على Supabase مؤجلة.
 
+### Phase 2.5A — تهيئة CLI وحل صلاحيات `order_items` (2026-12-16 — `chore(supabase)`)
+
+- **القرار المعتمد:** إنشاء الطلبات وبنودها (`orders` + `order_items`) مستقبلاً عبر الخادم الموثوق (`service role`) فقط، وليس من جلسة `authenticated` مباشرة.
+- `supabase/migrations/20261215121000_rls.sql`: أُزيلت سياسة `order_items_admin_insert` الميتة (كانت تتعارض مع `revoke insert` من `authenticated`)؛ بقيت سياسة `order_items_admin_update` وسحب INSERT/DELETE من `anon` و`authenticated`.
+- `docs/DATABASE.md` و`tests/security-boundaries.test.ts`: توثيق أن `order_items` للإدارة بـ`UPDATE` فقط والإنشاء عبر الخادم، وإضافة تأكيدات ساكنة لغياب سياسة INSERT وعدم وجود `order_items_admin_insert`.
+- `package.json`/`package-lock.json`: `supabase@3.6.0` كـdevDependency؛ `npx supabase init` أنشأ `supabase/config.jsonc` و`.gitignore` و`README.md` (إعداد محلي فقط). `.env.local` و`.temp/` و`.branches/` مستثناة من Git.
+- لم يُنفَّذ `login` أو `link` أو `db push` أو أي اتصال بقاعدة البيانات، ولم تُنشأ `.env.local`، ولم يبدأ Checkout/خدمة إنشاء الطلبات.
+
 ### ملفات أساسية إضافية
 
 | المسار | الدور |
@@ -147,14 +157,14 @@
 
 ### ما يلزم قبل أي اختبار حقيقي
 
-1. إنشاء مشروع Supabase ونسخ `.env.example` إلى `.env.local` وملء:
-   `NEXT_PUBLIC_SITE_URL` (نطاق الموقع في الإنتاج)، `NEXT_PUBLIC_SUPABASE_URL`، `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`، `SUPABASE_SECRET_KEY`.
-2. تطبيق migrations الثلاثة بالترتيب **مرة واحدة** (`supabase link` ثم `supabase db push`، أو SQL Editor يدوياً داخل معاملة لكل ملف)؛ راجع `docs/DATABASE.md` §1 و§7 ولا تخلط المسارين.
-3. ضبط Authentication → URL Configuration: Site URL، وRedirect URLs مثل `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` لتغطية `?next=...`.
-4. إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً داخل معاملة مع التحقق من صف واحد:
+1. ربط المشروع الموجود: `npx supabase login` ثم `npx supabase link --project-ref <PROJECT_REF>` (CLI والإعداد المحلي جاهزان؛ لا يُنشأ مشروع جديد). ثم `npx supabase migration list --remote` و`npx supabase db push --dry-run --remote` للمعاينة فقط.
+2. إنشاء `.env.local` من `.env.example` وملء: `NEXT_PUBLIC_SITE_URL` (نطاق الموقع في الإنتاج)، `NEXT_PUBLIC_SUPABASE_URL`، `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`، `SUPABASE_SECRET_KEY` (لا تُرسل القيم في المحادثة ولا تُودَع في Git).
+3. بعد موافقة صاحب المشروع فقط: تطبيق migrations الثلاثة مرة واحدة عبر `npx supabase db push --remote` (أو يدوياً داخل معاملة لكل ملف مع الالتزام بمسار واحد)؛ راجع `docs/DATABASE.md` §1 و§7 ولا تخلط المسارين.
+4. ضبط Authentication → URL Configuration: Site URL، وRedirect URLs مثل `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` لتغطية `?next=...`.
+5. إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً داخل معاملة مع التحقق من صف واحد:
    `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;`
-5. إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
-6. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build` واختبار RLS/Auth/Storage فعلياً بحسابات زائر/عميل/مدير، ومحاولة رفع إيصال مباشرة (يجب أن تفشل) وإدخال إيصال بحالة `approved` من العميل (يجب أن يفشل)، ورفض `next=/\t/evil.com`.
+6. إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
+7. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build` واختبار RLS/Auth/Storage فعلياً بحسابات زائر/عميل/مدير، ومحاولة رفع إيصال مباشرة (يجب أن تفشل) وإدخال إيصال بحالة `approved` من العميل (يجب أن يفشل)، ورفض `next=/\t/evil.com`.
 
 ### ما هو غير مختبر بعد (يجب ذكره في أي تقرير)
 
@@ -179,7 +189,7 @@
 9. **لا تبدأ مرحلة جديدة دون موافقة صاحب المشروع**.
 10. الأسرار في `.env.local` فقط — لا مفاتيح ولا بيانات حقيقية داخل المستودع. الاختبارات تفحص المصدر آلياً ضد أنماط التسريب.
 11. لا تُجرِ Checkout/إنشاء طلبات/دفع/إشعارات قبل عرض التصميم وأخذ الموافقة؛ ولا تحذف بيانات المعاينة حتى يُتحقق من الربط الحقيقي.
-12. مجاميع الطلب تُحسب في الخادم فقط، و`order_items` يحفظ نسخة الاسم والسعر والكمية، والإيصالات خاصة دائماً؛ لا كتابة مباشرة للعميل على الطلبات أو الإيصالات، ولا حذف فعلي لسجل التدقيق.
+12. إنشاء الطلبات وبنودها عبر الخادم الموثوق فقط؛ مجاميع الطلب تُحسب في الخادم، و`order_items` يحفظ نسخة الاسم والسعر والكمية، والإيصالات خاصة دائماً؛ لا كتابة مباشرة للعميل على الطلبات أو الإيصالات، ولا حذف فعلي لسجل التدقيق.
 
 ---
 
@@ -201,6 +211,7 @@
 | `src/lib/` | `env.ts`، `env.server.ts`، `catalog/*`، `data/*`، `supabase/*`، `auth/*`، `storage/*`، `constants.ts`، `site.ts`، `utils.ts` |
 | `src/types/` | `domain.ts`، `database.ts`، `server-only.d.ts` |
 | `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql` |
+| `supabase/config.jsonc` · `.gitignore` · `README.md` | إعداد CLI المحلي المُنشأ عبر `supabase init`؛ `.temp/` و`.branches/` و`.env.local` مستثناة من Git |
 | `tests/` | اختبارات Node: ملفات الإيصالات، تحقق Auth وإعادة التوجيه، حدود الأمان والتصلب الأمني (RLS/Storage/Auth) |
 | `docs/` | `CACHING.md`، `DATABASE.md` |
 | `public/patterns/` | زخارف SVG مستخدمة في الخلفيات |
@@ -208,6 +219,8 @@
 ### ملاحظات بيئة محلية
 
 - التشغيل: `npm run dev` ثم `http://localhost:3000`. لا حاجة إلى `.env.local`: كل متغيرات Supabase اختيارية، والتطبيق يعمل على المعاينة عند غيابها.
+- Supabase CLI: `npx supabase --version` → `3.6.0` (devDependency). `supabase init` أُنشئ الإعداد المحلي فقط؛ **لا تنفّذ** `login` أو `link` أو `db push` دون موافقة، ولا تُنشئ `.env.local` بقيم وهمية.
+- Docker غير مثبت؛ لا يلزم لتطبيق migrations عن بُعد عبر CLI، لكنه مطلوب لـ`supabase start` والتحقق المحلي الكامل.
 - **أوقف خادم التطوير/الإنتاج قبل `npm run build`** لتفادي تعارض ملفات `.next` وإغلاق المنفذ المستخدم.
 - على Windows/PowerShell قد يكون `PATH` قديماً: أضف `C:\Program Files\nodejs` و`C:\Program Files\git\cmd`.
 - PowerShell `Invoke-WebRequest` قد يشوّه إخراج UTF-8 للعربية؛ استخدم `curl.exe` أو فحص النص في Node عند التحقق من المحتوى العربي.

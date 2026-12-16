@@ -13,17 +13,19 @@
 | `20261215121000_rls.sql` | تفعيل RLS وكل السياسات وصلاحيات الدوال |
 | `20261215122000_storage.sql` | Buckets وسياسات Storage (المرحلة 5) |
 
-> **حالة التطبيق:** الملفات الثلاثة مكتوبة ومُودَعة في Git، لكنها **لم تُطبَّق بعد** على أي مشروع Supabase حقيقي لعدم توفر مفاتيح/مشروع. التحقق الحالي منها ساكن (مراجعة SQL + اختبارات Node)، ولم تُختبر RLS أو Storage على قاعدة بيانات فعلية.
+> **حالة التطبيق:** الملفات الثلاثة مكتوبة ومُودَعة في Git، لكنها **لم تُطبَّق بعد** على أي مشروع Supabase حقيقي لعدم ربط المشروع بعد. Supabase CLI مثبّت كاعتماد تطوير (`supabase@3.6.0`) وأُنشئ الإعداد المحلي `supabase/config.jsonc` عبر `supabase init`؛ لم يُنفَّذ `login` أو `link` أو أي اتصال بقاعدة البيانات. التحقق الحالي ساكن (مراجعة SQL + اختبارات Node)، ولم تُختبر RLS أو Storage على قاعدة بيانات فعلية.
 
 ### الطريقة الموصى بها — Supabase CLI
 
-```bash
-supabase login
-supabase link --project-ref <PROJECT_REF>
-supabase db push
+```powershell
+npx supabase login
+npx supabase link --project-ref <PROJECT_REF>
+npx supabase migration list --remote
+npx supabase db push --dry-run --remote   # معاينة فقط
+npx supabase db push --remote             # التطبيق الفعلي بعد الموافقة
 ```
 
-تطبّق هذه الطريقة الملفات الثلاثة **مرة واحدة** بالترتيب الزمني وتُسجّل تاريخ الترحيلات في `supabase_migrations.schema_migrations`.
+تطبّق هذه الطريقة الملفات الثلاثة **مرة واحدة** بالترتيب الزمني وتُسجّل تاريخ الترحيلات في `supabase_migrations.schema_migrations`. في إصدار CLI الحديث (v3) يستهدف `db push` بدون `--remote` القاعدة المحلية؛ استخدم `--remote` للمشروع السحابي. `supabase init` ينشئ إعداداً محلياً فقط ولا ينشئ مشروع Supabase جديداً. تحقق دائماً من `git status` بعد `init` ولا تُضِف `supabase/.temp/` أو `supabase/.branches/`.
 
 ### الطريقة اليدوية — SQL Editor
 
@@ -31,7 +33,7 @@ supabase db push
 
 > **اختر مساراً واحداً:** عند التنفيذ اليدوي لا تُسجَّل الترحيلات في تاريخ Supabase، لذلك قد يعيد `supabase db push` لاحقاً محاولة تطبيق `schema.sql`/`rls.sql` (غير الـidempotent) ويفشل. إمّا تلتزم بالـCLI من البداية، أو تبقى يدوياً وتوثّق الإصدارات المطبقة. لا تخلط بين المسارين. **ملف `storage.sql` يُطبَّق مرة واحدة فقط ضمن هذه القائمة** (لا خطوة منفصلة لإعادة تطبيقه).
 
-> **لا يوجد مشروع Supabase مرتبط بعد.** حتى تُنشأ `.env.local` بمفاتيح المشروع وتُطبَّق الملفات، تبقى الواجهة على بيانات المعاينة المحلية.
+> **لا يوجد مشروع Supabase مرتبط بعد.** CLI والإعداد المحلي جاهزان، لكن الربط يحتاج `PROJECT_REF` وتسجيل دخول صاحب المشروع. حتى تُنشأ `.env.local` بمفاتيح المشروع وتُطبَّق الملفات، تبقى الواجهة على بيانات المعاينة المحلية.
 
 ## 2. مخطط العلاقات
 
@@ -93,7 +95,7 @@ store_settings (صف واحد)
 | `profiles` | — | قراءة/تعديل ملفه (الدور و`id` و`created_at` محمية) | قراءة وتعديل الكل |
 | `wishlist_items` | — | قراءة/إضافة/حذف عناصره؛ الإضافة لمنتج منشور ونشط فقط | عبر service role |
 | `orders` | — | قراءة طلباته فقط | قراءة وتعديل الحالات والإجماليات المتسقة |
-| `order_items` | — | قراءة بنود طلباته | قراءة وإضافة وتعديل |
+| `order_items` | — | قراءة بنود طلباته | قراءة وتعديل (`UPDATE` فقط؛ الإنشاء عبر الخادم) |
 | `order_status_history` | — | قراءة سجل طلباته | قراءة الكل (الكتابة عبر trigger) |
 | `payment_proofs` | — | قراءة إيصالات طلباته فقط | قراءة ومراجعة (`UPDATE` فقط) |
 | `store_settings` | قراءة | قراءة | تعديل |
@@ -102,8 +104,8 @@ store_settings (صف واحد)
 
 ### نقاط أمنية مقصودة
 
-- `orders` **لا** تقبل INSERT من `anon` أو `authenticated`؛ الإنشاء عبر `service role` بعد التحقق الخادمي من السعر والمخزون، مع `revoke insert, delete` احتياطياً.
-- العميل لا يملك INSERT/UPDATE/DELETE على `payment_proofs`، ولا كتابة على `orders`/`order_items`/`order_status_history`؛ `revoke` يسحب صلاحيات الكتابة المباشرة غير المسموحة من `anon` و`authenticated`.
+- `orders` **لا** تقبل INSERT من `anon` أو `authenticated`؛ إنشاء الطلب وبنوده (`orders` + `order_items`) مستقبلاً عبر الخادم الموثوق (`service role`) فقط بعد التحقق من الأسعار والمخزون، مع `revoke insert, delete` من `anon` و`authenticated` على الجدولين. أُزيلت سياسة `order_items_admin_insert` لأن INSERT غير ممنوح لجلسة `authenticated` أصلاً؛ لا يوجد مسار إدخال مباشر لبنود الطلب من العميل ولا من جلسة الإدارة.
+- العميل لا يملك INSERT/UPDATE/DELETE على `payment_proofs`، ولا كتابة على `orders`/`order_items`/`order_status_history`؛ `revoke` يسحب صلاحيات الكتابة المباشرة غير المسموحة من `anon` و`authenticated`. الإدارة تعدّل حالة الطلب وبنوده بـ`UPDATE` فقط وفق السياسات، أما إنشاء بنود الطلب فمحصور بالخادم.
 - **C1:** لا سياسة INSERT للعميل على `payment_proofs`. الصف يُنشأ من الخادم فقط (`src/lib/storage/payment-proof-upload.ts`) عبر `service role`؛ وtrigger `payment_proofs_prepare_insert` يفرض `pending` ويمنع تزوير حقول المراجعة أو مسار/اسم ملف غير مطابق حتى لو أُدخل الصف من دور خادمي.
 - `is_admin()` دالة `security definer` ثابتة تقرأ `profiles` لتجنب تكرار السياسة.
 - `profiles` لا تقبل INSERT من العميل؛ trigger على `auth.users` ينشئ الملف بدور `customer`. trigger `handle_new_user` يقتطع `full_name` إلى 120 و`phone` إلى 20 حرفاً بعد `btrim` حتى لا تُفشل بيانات metadata الطويلة إنشاء الحساب (M12).
@@ -148,7 +150,7 @@ store_settings (صف واحد)
 
 ## 7. ما يحتاج إعداداً يدوياً
 
-1. إنشاء مشروع Supabase وربطه (`supabase link --project-ref <PROJECT_REF>`) أو تجهيز SQL Editor للطريقة اليدوية.
+1. ربط مشروع Supabase الموجود: `npx supabase login` ثم `npx supabase link --project-ref <PROJECT_REF>` (لا تُنشئ مشروعاً جديداً؛ CLI والإعداد المحلي جاهزان).
 2. تطبيق ملفات migration الثلاثة بالترتيب **مرة واحدة** وفق القسم 1 (لا تُعِد تطبيق `storage.sql` في خطوة لاحقة).
 3. ضبط `.env.local` (انسخه من `.env.example`؛ لا تضع قيماً حقيقية في Git):
    ```env
@@ -187,7 +189,7 @@ store_settings (صف واحد)
 - **`cart` في القاعدة**: مؤجلة إلى Checkout.
 - **`product_reviews`**: مؤجلة إلى واجهة المراجعات.
 - **حذف الإيصالات**: ممنوع حالياً للحفاظ على سجل التدقيق (لا سياسة DELETE للجدول ولا لكائنات Storage، وtrigger يمنع الحذف)؛ الرفض عبر `status = 'rejected'`.
-- **تصميم Checkout (M14):** المجاميع تُحسب في الخادم وتُكتب الطلبات/البنود في معاملة واحدة، ومسار إيصال الدفع يُولَّد من الخادم مرتبطاً بـ`{user_id}/{order_id}` ولا يُقبل من العميل؛ يحتاج موافقة قبل التنفيذ.
+- **تصميم Checkout (M14):** المجاميع تُحسب في الخادم وتُكتب الطلبات/البنود في معاملة واحدة عبر الخادم الموثوق (`service role`) فقط؛ `orders` و`order_items` لا تقبلان INSERT من `anon` أو `authenticated` (والسياسة الميتة `order_items_admin_insert` أُزيلت، وسُحبت صلاحيتا INSERT/DELETE من الجدولين)، ومسار إيصال الدفع يُولَّد من الخادم مرتبطاً بـ`{user_id}/{order_id}` ولا يُقبل من العميل؛ يحتاج موافقة قبل التنفيذ.
 - **حدود التخزين (5 MB والأنواع)**: مطبقة في القاعدة والـbucket؛ تعديلها مستقبلاً يتطلب migration جديدة وتحديث `validation.ts`.
 - **`order_status_history` و`payment_proofs`**: الكتابة عبر الخادم/الدوال فقط؛ لا واجهة إدارة بعد.
 - **تسمية المفتاح السري**: `SUPABASE_SECRET_KEY` (النمط الحديث). إن كان المشروع يستخدم `service_role` القديم، تُعدَّل وحدة البيئة فقط.

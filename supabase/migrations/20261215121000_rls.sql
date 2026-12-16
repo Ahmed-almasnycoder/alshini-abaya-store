@@ -192,12 +192,8 @@ using (
   )
 );
 
-create policy "order_items_admin_insert"
-on public.order_items
-for insert
-to authenticated
-with check (public.is_admin());
-
+-- لا سياسة INSERT: إنشاء الطلب وبنوده مستقبلاً عبر الخادم الموثوق (service role) فقط،
+-- وليس من جلسة authenticated؛ صلاحية INSERT مسحوبة من anon وauthenticated أدناه.
 create policy "order_items_admin_update"
 on public.order_items
 for update
