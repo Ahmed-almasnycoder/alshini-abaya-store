@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 
+import { getProductSlugs } from "@/lib/data/catalog";
 import { SITE_URL } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}/`,
       changeFrequency: "weekly",
@@ -24,5 +25,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.8,
     },
+  ];
+
+  const slugs = await getProductSlugs();
+
+  return [
+    ...staticRoutes,
+    ...slugs.map((slug) => ({
+      url: `${SITE_URL}/products/${slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
   ];
 }

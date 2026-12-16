@@ -12,11 +12,6 @@ const eslintConfig = defineConfig([
       "src/data/demo/**",
       // الجسر الوحيد المسموح له باستيراد البيانات التجريبية للكتالوج.
       "src/lib/data/demo-fallback.ts",
-      "src/components/catalog/category-preview.tsx",
-      "src/components/catalog/search-dialog.tsx",
-      "src/components/home/departments.tsx",
-      "src/components/home/featured-products.tsx",
-      "src/components/home/new-arrivals.tsx",
     ],
     rules: {
       "no-restricted-imports": [

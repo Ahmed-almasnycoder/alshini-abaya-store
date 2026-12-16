@@ -1,21 +1,22 @@
 import Link from "next/link";
-import { ArrowLeft, Home, Info } from "lucide-react";
+import { Home, Info } from "lucide-react";
 
 import { ProductArt } from "@/components/product/product-art";
-import { ProductGrid } from "@/components/product/product-grid";
-import { getDemoProductsByCategory } from "@/data/demo";
 import { DEPARTMENTS } from "@/lib/constants";
-import { toProductCardData } from "@/lib/product-mapper";
+import { getDepartmentCounts } from "@/lib/data/catalog";
+import { publicEnv } from "@/lib/env";
 import type { DepartmentSlug } from "@/types/domain";
 
-export function CategoryPreview({ category }: { category: DepartmentSlug }) {
+/** هيكل صفحة القسم الثابت: المسار، العنوان، الوصف، وبانر القسم. */
+export async function CategoryHero({ category }: { category: DepartmentSlug }) {
   const department = DEPARTMENTS.find((item) => item.slug === category);
 
   if (!department) {
     return null;
   }
 
-  const products = getDemoProductsByCategory(category).map(toProductCardData);
+  const counts = await getDepartmentCounts();
+  const isLive = Boolean(publicEnv.supabase);
 
   return (
     <>
@@ -50,9 +51,9 @@ export function CategoryPreview({ category }: { category: DepartmentSlug }) {
               </p>
 
               <div className="mt-6 flex items-center gap-4 text-[11px] text-ink-500">
-                <span>معاينة تجريبية</span>
+                <span>{isLive ? "كتالوج المتجر" : "معاينة محلية"}</span>
                 <span className="h-3 w-px bg-ink-900/15" aria-hidden="true" />
-                <span>{products.length} قطع</span>
+                <span>{counts[category]} قطعة</span>
               </div>
             </div>
 
@@ -63,29 +64,15 @@ export function CategoryPreview({ category }: { category: DepartmentSlug }) {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section className="pt-8">
         <div className="container-page">
           <div className="flex items-start gap-3 rounded-2xl bg-ivory-100/70 px-5 py-4">
             <Info className="mt-0.5 size-4 shrink-0 text-gold-700" aria-hidden="true" />
             <p className="text-[11px] leading-6 text-ink-500">
-              هذه معاينة ببيانات تجريبية معزولة عن بيانات المتجر. ستصبح هذه الصفحة كتالوجاً حقيقياً مع
-              البحث والتصفية وإدارة المخزون عند ربط قاعدة البيانات.
+              {isLive
+                ? "تُعرض المنتجات المنشورة والمتاحة من قاعدة البيانات. الأسعار والمخزون يُحدَّثان من لوحة الإدارة."
+                : "هذه معاينة ببيانات تجريبية محلية لأن Supabase غير مضبوط بعد. عند إضافة مفاتيح الاتصال تتحول الصفحة تلقائياً إلى بيانات المتجر الحقيقية."}
             </p>
-          </div>
-
-          <ProductGrid products={products} className="mt-10" />
-
-          <div className="mt-14 flex justify-center">
-            <Link
-              href="/"
-              className="group inline-flex items-center gap-2 border-b border-ink-900/20 pb-1.5 text-xs font-semibold text-ink-700 transition-colors hover:border-gold-600 hover:text-gold-700"
-            >
-              <ArrowLeft
-                className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1"
-                aria-hidden="true"
-              />
-              العودة إلى الرئيسية
-            </Link>
           </div>
         </div>
       </section>

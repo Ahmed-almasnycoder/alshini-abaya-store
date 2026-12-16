@@ -3,10 +3,12 @@ import { ArrowLeft } from "lucide-react";
 
 import { ProductArt } from "@/components/product/product-art";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { getDemoCategoryCount } from "@/data/demo";
 import { DEPARTMENTS } from "@/lib/constants";
+import { getDepartmentCounts } from "@/lib/data/catalog";
 
-export function Departments() {
+export async function Departments() {
+  const counts = await getDepartmentCounts();
+
   return (
     <section id="departments" className="scroll-mt-24 py-16 sm:py-20 lg:py-24">
       <div className="container-page">
@@ -22,7 +24,7 @@ export function Departments() {
 
         <div className="mt-12 grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {DEPARTMENTS.map((department, index) => {
-            const count = getDemoCategoryCount(department.slug);
+            const count = counts[department.slug];
 
             return (
               <Link
@@ -53,7 +55,7 @@ export function Departments() {
                   </div>
 
                   <div className="flex shrink-0 flex-col items-end gap-2 pt-1">
-                    <span className="text-[10px] text-ink-500">{count} قطع</span>
+                    <span className="text-[10px] text-ink-500">{count} منتجاً</span>
                     <ArrowLeft className="size-4 text-ink-500 transition-transform duration-300 group-hover:-translate-x-1 group-hover:text-gold-700" />
                   </div>
                 </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { CategoryPreview } from "@/components/catalog/category-preview";
+import { CategoryPage } from "@/components/catalog/category-page";
 
 export const metadata: Metadata = {
   title: "العبايات",
@@ -8,6 +8,6 @@ export const metadata: Metadata = {
     "تشكيلة عبايات الأوائل: قصّات يومية، عبايات مناسبات، وبشوت خليجية بتطريز يدوي — بأسعار بالريال اليمني.",
 };
 
-export default function AbayasPage() {
-  return <CategoryPreview category="abayas" />;
+export default function AbayasPage({ searchParams }: PageProps<"/abayas">) {
+  return <CategoryPage category="abayas" searchParams={searchParams} />;
 }

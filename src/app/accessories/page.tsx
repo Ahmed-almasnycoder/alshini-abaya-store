@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
-import { CategoryPreview } from "@/components/catalog/category-preview";
+import { CategoryPage } from "@/components/catalog/category-page";
 
 export const metadata: Metadata = {
   title: "الإكسسوارات",
   description: "حقائب ومجوهرات وأوشحة وأحزمة تُكمل إطلالتك — مختارات الأوائل بأسعار بالريال اليمني.",
 };
 
-export default function AccessoriesPage() {
-  return <CategoryPreview category="accessories" />;
+export default function AccessoriesPage({ searchParams }: PageProps<"/accessories">) {
+  return <CategoryPage category="accessories" searchParams={searchParams} />;
 }

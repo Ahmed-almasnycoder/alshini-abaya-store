@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { CategoryPreview } from "@/components/catalog/category-preview";
+import { CategoryPage } from "@/components/catalog/category-page";
 
 export const metadata: Metadata = {
   title: "مستحضرات التجميل",
@@ -8,6 +8,6 @@ export const metadata: Metadata = {
     "مكياج وعناية بالبشرة وعطور من مختارات الأوائل — منتجات أصلية بأسعار بالريال اليمني.",
 };
 
-export default function CosmeticsPage() {
-  return <CategoryPreview category="cosmetics" />;
+export default function CosmeticsPage({ searchParams }: PageProps<"/cosmetics">) {
+  return <CategoryPage category="cosmetics" searchParams={searchParams} />;
 }
