@@ -4,9 +4,16 @@ import * as React from "react";
 
 import type { ProductCardData } from "@/types/domain";
 
+export type CartVariant = {
+  id: string;
+  label: string;
+  priceDelta?: number;
+};
+
 export type CartLine = {
   product: ProductCardData;
   quantity: number;
+  variant?: CartVariant;
 };
 
 type CartContextValue = {
@@ -16,9 +23,9 @@ type CartContextValue = {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (product: ProductCardData, quantity?: number) => void;
-  removeItem: (productId: string) => void;
-  setQuantity: (productId: string, quantity: number) => void;
+  addItem: (product: ProductCardData, quantity?: number, variant?: CartVariant) => void;
+  removeItem: (productId: string, variantId?: string) => void;
+  setQuantity: (productId: string, quantity: number, variantId?: string) => void;
   clearCart: () => void;
 };
 
@@ -32,38 +39,55 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = React.useState<CartLine[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
 
-  const addItem = React.useCallback((product: ProductCardData, quantity = 1) => {
-    setLines((current) => {
-      const existing = current.find((line) => line.product.id === product.id);
-
-      if (existing) {
-        return current.map((line) =>
-          line.product.id === product.id ? { ...line, quantity: line.quantity + quantity } : line,
+  const addItem = React.useCallback(
+    (product: ProductCardData, quantity = 1, variant?: CartVariant) => {
+      setLines((current) => {
+        const existing = current.find(
+          (line) => line.product.id === product.id && line.variant?.id === variant?.id,
         );
-      }
 
-      return [...current, { product, quantity }];
-    });
-  }, []);
+        if (existing) {
+          return current.map((line) =>
+            line.product.id === product.id && line.variant?.id === variant?.id
+              ? { ...line, quantity: line.quantity + quantity }
+              : line,
+          );
+        }
 
-  const removeItem = React.useCallback((productId: string) => {
-    setLines((current) => current.filter((line) => line.product.id !== productId));
-  }, []);
+        return [...current, { product, quantity, variant }];
+      });
+    },
+    [],
+  );
 
-  const setQuantity = React.useCallback((productId: string, quantity: number) => {
+  const removeItem = React.useCallback((productId: string, variantId?: string) => {
     setLines((current) =>
-      current.map((line) =>
-        line.product.id === productId ? { ...line, quantity: Math.max(1, quantity) } : line,
-      ),
+      current.filter((line) => !(line.product.id === productId && line.variant?.id === variantId)),
     );
   }, []);
+
+  const setQuantity = React.useCallback(
+    (productId: string, quantity: number, variantId?: string) => {
+      setLines((current) =>
+        current.map((line) =>
+          line.product.id === productId && line.variant?.id === variantId
+            ? { ...line, quantity: Math.max(1, quantity) }
+            : line,
+        ),
+      );
+    },
+    [],
+  );
 
   const clearCart = React.useCallback(() => setLines([]), []);
   const openCart = React.useCallback(() => setIsOpen(true), []);
   const closeCart = React.useCallback(() => setIsOpen(false), []);
 
   const count = lines.reduce((total, line) => total + line.quantity, 0);
-  const subtotal = lines.reduce((total, line) => total + line.product.price * line.quantity, 0);
+  const subtotal = lines.reduce(
+    (total, line) => total + (line.product.price + (line.variant?.priceDelta ?? 0)) * line.quantity,
+    0,
+  );
 
   const value = React.useMemo<CartContextValue>(
     () => ({

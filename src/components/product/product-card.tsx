@@ -1,5 +1,7 @@
+import Link from "next/link";
+
 import { AddToCartButton } from "@/components/product/add-to-cart-button";
-import { ProductArt } from "@/components/product/product-art";
+import { ProductImage } from "@/components/product/product-image";
 import { WishlistButton } from "@/components/product/wishlist-button";
 import { Badge } from "@/components/ui/badge";
 import { Rating } from "@/components/ui/rating";
@@ -26,11 +28,20 @@ export function ProductCard({ product, className }: ProductCardProps) {
   return (
     <article className={cn("group relative flex h-full flex-col", className)}>
       <div className="relative overflow-hidden rounded-[1.35rem]">
-        <div className="aspect-[4/5] overflow-hidden">
+        <Link
+          href={`/products/${product.slug}`}
+          className="block aspect-[4/5] overflow-hidden"
+          aria-label={`عرض ${product.name}`}
+        >
           <div className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]">
-            <ProductArt art={product.art} tone={product.tone} />
+            <ProductImage
+              art={product.art}
+              tone={product.tone}
+              imageUrl={product.imageUrl}
+              alt={product.name}
+            />
           </div>
-        </div>
+        </Link>
 
         <div className="absolute start-3 top-3 flex flex-col items-start gap-1.5">
           {product.badge ? (
@@ -42,7 +53,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
         <WishlistButton product={product} className="absolute end-3 top-3" />
 
         <div className="absolute inset-x-3 bottom-3 hidden translate-y-2 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 lg:block">
-          <AddToCartButton product={product} variant="light" className="w-full shadow-none" />
+          <AddToCartButton product={product} buttonVariant="light" className="w-full shadow-none" />
         </div>
       </div>
 
@@ -51,7 +62,14 @@ export function ProductCard({ product, className }: ProductCardProps) {
           {product.subtitle}
         </p>
 
-        <h3 className="text-[15px] leading-6 font-semibold text-ink-950">{product.name}</h3>
+        <h3 className="text-[15px] leading-6 font-semibold text-ink-950">
+          <Link
+            href={`/products/${product.slug}`}
+            className="transition-colors hover:text-gold-800"
+          >
+            {product.name}
+          </Link>
+        </h3>
 
         <Rating value={product.rating} count={product.reviews} className="mt-0.5" />
 
@@ -84,7 +102,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
         <AddToCartButton
           product={product}
-          variant="outline"
+          buttonVariant="outline"
           className="mt-3 w-full text-[11px] lg:hidden"
         />
       </div>

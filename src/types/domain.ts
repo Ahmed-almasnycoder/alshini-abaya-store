@@ -49,6 +49,8 @@ export type Product = {
   readonly reviews: number;
   readonly badge?: ProductBadge;
   readonly colors?: readonly ProductColor[];
+  /** متاح للبيع الآن — يُحسب من مخزون المنتج أو متغيراته. */
+  readonly inStock?: boolean;
 };
 
 /**
@@ -58,6 +60,8 @@ export type Product = {
 export type ProductMedia = {
   readonly art: ProductArtKey;
   readonly tone: ProductTone;
+  /** صورة المنتج الأساسية إن وُجدت؛ وإلا يُعرض الرسم الخطي. */
+  readonly imageUrl?: string;
 };
 
 /**
@@ -65,3 +69,26 @@ export type ProductMedia = {
  * يُبنى عبر `toProductCardData()` ولا يُخزَّن في قاعدة البيانات.
  */
 export type ProductCardData = Product & ProductMedia;
+
+export type ProductGalleryImage = {
+  readonly url: string;
+  readonly alt: string;
+};
+
+export type ProductVariant = {
+  readonly id: string;
+  readonly size: string | null;
+  readonly colorName: string | null;
+  readonly colorHex: string | null;
+  readonly priceDelta: number;
+  readonly stockQuantity: number;
+};
+
+/** بيانات صفحة تفاصيل المنتج — تُبنى في طبقة البيانات ولا تُخزَّن كنموذج عرض. */
+export type ProductDetail = ProductCardData & {
+  readonly description: string;
+  readonly categoryName: string;
+  readonly images: readonly ProductGalleryImage[];
+  readonly variants: readonly ProductVariant[];
+  readonly stockQuantity: number;
+};

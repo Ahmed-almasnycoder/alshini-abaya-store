@@ -5,7 +5,7 @@ import { Heart, ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCart } from "@/components/cart/cart-provider";
-import { ProductArt } from "@/components/product/product-art";
+import { ProductImage } from "@/components/product/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
@@ -68,12 +68,18 @@ export function WishlistSheet() {
                 <li key={product.id} className="py-4">
                   <div className="flex gap-3.5">
                     <Link
-                      href={`/${product.category}`}
+                      href={`/products/${product.slug}`}
                       onClick={closeWishlist}
                       className="size-20 shrink-0 overflow-hidden rounded-2xl transition-opacity hover:opacity-80"
-                      aria-label={`تصفّحي ${product.name} في قسم ${product.subtitle}`}
+                      aria-label={`عرض ${product.name}`}
                     >
-                      <ProductArt art={product.art} tone={product.tone} />
+                      <ProductImage
+                        art={product.art}
+                        tone={product.tone}
+                        imageUrl={product.imageUrl}
+                        alt={product.name}
+                        sizes="80px"
+                      />
                     </Link>
 
                     <div className="flex min-w-0 flex-1 flex-col gap-1">

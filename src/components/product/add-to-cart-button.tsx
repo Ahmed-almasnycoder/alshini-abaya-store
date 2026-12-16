@@ -3,31 +3,39 @@
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { useCart } from "@/components/cart/cart-provider";
+import { useCart, type CartVariant } from "@/components/cart/cart-provider";
 import { Button } from "@/components/ui/button";
 import type { ProductCardData } from "@/types/domain";
 
 type AddToCartButtonProps = {
   product: ProductCardData;
+  variant?: CartVariant;
   className?: string;
-  variant?: "gold" | "primary" | "outline" | "light";
+  buttonVariant?: "gold" | "primary" | "outline" | "light";
   size?: "sm" | "md" | "lg";
   compact?: boolean;
+  disabled?: boolean;
 };
 
 export function AddToCartButton({
   product,
+  variant: cartVariant,
   className,
-  variant = "gold",
+  buttonVariant = "gold",
   size = "sm",
   compact = false,
+  disabled = false,
 }: AddToCartButtonProps) {
   const { addItem, openCart } = useCart();
 
   function handleAdd() {
-    addItem(product);
+    if (disabled) {
+      return;
+    }
+
+    addItem(product, 1, cartVariant);
     toast.success("أُضيفت إلى السلة", {
-      description: product.name,
+      description: cartVariant ? `${product.name} — ${cartVariant.label}` : product.name,
       action: { label: "عرض السلة", onClick: openCart },
     });
   }
@@ -35,14 +43,21 @@ export function AddToCartButton({
   return (
     <Button
       type="button"
+      disabled={disabled}
       size={size}
-      variant={variant}
+      variant={buttonVariant}
       onClick={handleAdd}
       className={className}
-      aria-label={`أضيفي ${product.name} إلى السلة`}
+      aria-label={disabled ? `${product.name} غير متوفر حالياً` : `أضيفي ${product.name} إلى السلة`}
     >
       <Plus className="size-4" aria-hidden="true" />
-      {compact ? <span className="sr-only">أضيفي للسلة</span> : "أضيفي للسلة"}
+      {compact ? (
+        <span className="sr-only">أضيفي للسلة</span>
+      ) : disabled ? (
+        "غير متوفر حالياً"
+      ) : (
+        "أضيفي للسلة"
+      )}
     </Button>
   );
 }

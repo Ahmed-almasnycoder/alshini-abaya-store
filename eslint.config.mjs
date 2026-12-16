@@ -10,7 +10,8 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       "src/data/demo/**",
-      // واجهات المعاينة الوحيدة المسموح لها باستيراد البيانات التجريبية.
+      // الجسر الوحيد المسموح له باستيراد البيانات التجريبية للكتالوج.
+      "src/lib/data/demo-fallback.ts",
       "src/components/catalog/category-preview.tsx",
       "src/components/catalog/search-dialog.tsx",
       "src/components/home/departments.tsx",

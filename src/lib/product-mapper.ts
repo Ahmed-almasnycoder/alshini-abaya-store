@@ -18,7 +18,9 @@ export function toProductCardData(product: Product & ProductMedia): ProductCardD
     reviews: product.reviews,
     badge: product.badge,
     colors: product.colors,
+    inStock: product.inStock,
     art: product.art,
     tone: product.tone,
+    imageUrl: product.imageUrl,
   };
 }

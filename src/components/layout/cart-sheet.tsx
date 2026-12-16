@@ -5,7 +5,7 @@ import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCart } from "@/components/cart/cart-provider";
-import { ProductArt } from "@/components/product/product-art";
+import { ProductImage } from "@/components/product/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
@@ -53,12 +53,23 @@ export function CartSheet() {
           <>
             <div className="flex-1 overflow-y-auto px-6 py-4">
               <ul className="divide-y divide-ink-900/10">
-                {lines.map(({ product, quantity }) => (
-                  <li key={product.id} className="py-4">
+                {lines.map(({ product, quantity, variant }) => (
+                  <li key={`${product.id}-${variant?.id ?? "base"}`} className="py-4">
                     <div className="flex gap-3.5">
-                      <div className="size-20 shrink-0 overflow-hidden rounded-2xl">
-                        <ProductArt art={product.art} tone={product.tone} />
-                      </div>
+                      <Link
+                        href={`/products/${product.slug}`}
+                        onClick={closeCart}
+                        className="size-20 shrink-0 overflow-hidden rounded-2xl transition-opacity hover:opacity-80"
+                        aria-label={`عرض ${product.name}`}
+                      >
+                        <ProductImage
+                          art={product.art}
+                          tone={product.tone}
+                          imageUrl={product.imageUrl}
+                          alt={product.name}
+                          sizes="80px"
+                        />
+                      </Link>
 
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <div className="flex items-start gap-2">
@@ -67,7 +78,7 @@ export function CartSheet() {
                           </p>
                           <button
                             type="button"
-                            onClick={() => removeItem(product.id)}
+                            onClick={() => removeItem(product.id, variant?.id)}
                             className="-me-1 -mt-1 shrink-0 rounded-full p-1.5 text-ink-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                             aria-label={`إزالة ${product.name} من السلة`}
                           >
@@ -75,17 +86,19 @@ export function CartSheet() {
                           </button>
                         </div>
 
-                        <p className="text-[11px] text-ink-500">{product.subtitle}</p>
+                        <p className="text-[11px] text-ink-500">
+                          {variant ? variant.label : product.subtitle}
+                        </p>
 
                         <div className="mt-1.5 flex items-center justify-between gap-2">
                           <p className="text-sm font-bold text-ink-950">
-                            {formatPrice(product.price * quantity)}
+                            {formatPrice((product.price + (variant?.priceDelta ?? 0)) * quantity)}
                           </p>
 
                           <div className="flex items-center gap-1 rounded-full border border-ink-900/15 p-1">
                             <button
                               type="button"
-                              onClick={() => setQuantity(product.id, quantity - 1)}
+                              onClick={() => setQuantity(product.id, quantity - 1, variant?.id)}
                               disabled={quantity <= 1}
                               className="grid size-7 place-items-center rounded-full text-ink-700 transition-colors hover:bg-ink-900/5 disabled:opacity-40"
                               aria-label="تقليل الكمية"
@@ -97,7 +110,7 @@ export function CartSheet() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => setQuantity(product.id, quantity + 1)}
+                              onClick={() => setQuantity(product.id, quantity + 1, variant?.id)}
                               className="grid size-7 place-items-center rounded-full text-ink-700 transition-colors hover:bg-ink-900/5"
                               aria-label="زيادة الكمية"
                             >
