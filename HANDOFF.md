@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-15 · **الفرع:** `main` · **آخر Commit:** `5bd0dd8` — chore(phase-2): prepare architecture for Supabase
+> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **آخر Commit برمجي:** `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests
 
 ---
 
@@ -14,9 +14,11 @@
 | الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، يجمع العبايات الراقية ومستحضرات التجميل الأصلية والإكسسوارات التي تُكمل الإطلالة |
 | الأقسام | العبايات `/abayas` · مستحضرات التجميل `/cosmetics` · الإكسسوارات `/accessories` |
 | العملة | الريال اليمني (YER) — أسعار صحيحة بلا كسور |
-| حالة البيانات | **تجريبية بالكامل** في `src/data/demo` ومعزولة بحاجز ESLint — لا قاعدة بيانات |
-| السلة/المفضلة/البحث | تعمل في الذاكرة فقط (React Context)، تُفقد عند إعادة التحميل |
-| حالة النشر | محلي فقط، لا نطاق ولا Remote على Git |
+| حالة البيانات | **طبقة Supabase جاهزة في الكود + بديل معاينة محلي** (`src/data/demo` عبر `demo-fallback.ts` فقط)؛ لا يوجد مشروع Supabase ولا `.env.local` بعد |
+| المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` وتحديث الجلسة مكتوبة ومنجَزة في الكود؛ **غير مختبرة على مشروع Supabase حقيقي** |
+| السلة/المفضلة | تعمل في الذاكرة فقط (React Context)، تُفقد عند إعادة التحميل — الحفظ الدائم مؤجل لمرحلة الطلبات |
+| حالة النشر | محلي فقط، لا نطاق منشور ولا Remote على Git |
+| ما لم يبدأ | Checkout، إنشاء الطلبات، الدفع، رفع الإيصالات من الواجهة، تتبع الطلب، لوحة الإدارة، الإشعارات |
 
 ### التقنيات وإصداراتها الفعلية
 
@@ -31,9 +33,11 @@
 | Radix UI (accordion, dialog, slot) | 1.3.4 / 1.3.4 / 1.5.3 |
 | Sonner (تنبيهات) | 2.0.8 |
 | Lucide (أيقونات) | 1.91.0 |
+| `@supabase/supabase-js` / `@supabase/ssr` | 2.120.1 / 0.12.7 |
+| اختبارات | Node.js 26 native test runner (`node --test tests`) — بلا مكتبة إضافية |
 | الخطوط | Tajawal (نص) + Cairo (عناوين) عبر `next/font/google` |
 
-**إعدادات Next المهمة (لا تُعطَّل):** `cacheComponents: true` و`partialPrefetching: true` في `next.config.ts`.
+**إعدادات Next المهمة (لا تُعطَّل):** `cacheComponents: true` و`partialPrefetching: true` في `next.config.ts`. معها تُقرأ `params`/`searchParams`/`cookies` داخل `<Suspense>`، و`generateStaticParams` يجب أن يعيد عنصراً واحداً على الأقل (يُستخدم `__catalog-empty__` كقيمة حارسة عند غياب المنتجات).
 
 ---
 
@@ -41,110 +45,128 @@
 
 | البند | الحالة |
 | --- | --- |
-| المرحلة الحالية | Phase 2.1 مكتملة — الخطوة التالية **Phase 2 (Supabase)** بانتظار موافقة صاحب المشروع |
-| المراحل المكتملة | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`، `da808aa`، `a61b35e`) · Phase 2.1 (`5bd0dd8`) |
-| المراحل التي لم تبدأ | Phase 2 (Supabase وقاعدة البيانات والمصادقة) |
-| آخر Commit | `5bd0dd8` — chore(phase-2): prepare architecture for Supabase |
-| الفرع | `main` |
-| حالة Git | working tree clean بعد إيداع دفعة Phase 2.1 — لا تعديلات ولا ملفات غير متتبَّعة |
-| الاختبارات الأخيرة | `format` + `lint` + `typecheck` + `build` على حالة Phase 2.1 — **كلها ناجحة** (2026-12-15) |
-| ناتج البناء | 7 مسارات (الرئيسية، 3 أقسام، robots، sitemap، 404) و9 صفحات ثابتة |
-| تحقق يدوي سابق | الرئيسية والأقسام على 1440px و390px، السلة/المفضلة/البحث/قائمة الجوال، لا أخطاء كونسول ولا تجاوز أفقي |
+| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) |
+| آخر Commit برمجي | `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests |
+| الفرع / الريموت | `main` / لا Remote |
+| حالة Git | working tree clean بعد إيداع التوثيق |
+| ما لم يُتحقق منه فعلياً | تطبيق migrations، RLS، Auth، Storage، الاستعلامات الحيّة، الكاش — **كلها تحتاج مشروع Supabase ومفاتيح حقيقية** |
+| الاختبارات الآلية | `npm test` → 13 اختباراً ناجحاً (تحقق مدخلات Auth، تحقق ملفات الإيصالات بالبايتات السحرية، سياسات Storage/RLS ساكنة، حاجز الأسرار) |
+| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`build` ناجحة؛ فحص إنتاج محلي على المنفذ 3100 لمسارات الكتالوج والبحث والمنتجات وصفحات Auth أعاد النتائج المتوقعة في وضع المعاينة |
+| حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
+
+### جدول المراحل
+
+| المرحلة | المخرجات | Commit |
+| --- | --- | --- |
+| 2.2 + 2.3 | 11 جدولاً + enums + triggers + RLS كامل | `f158272` |
+| 2.4 | عملاء Supabase (browser/server/admin/catalog)، أنواع DB/domain، طبقة الكتالوج والبحث | `d106b8c` |
+| Phase 3 | صفحات الأقسام على بيانات حقيقية/معاينة، صفحة المنتج، `/search` و`/api/search`، أقسام الرئيسية، `sitemap` | `5d2945d` |
+| Phase 4 | تسجيل/دخول/استعادة/إعادة تعيين/حساب، Server Actions، `proxy.ts`، `/auth/callback` | `7099644` |
+| Phase 5 | Buckets وسياسات Storage، تحقق الإيصالات، روابط موقعة، اختبارات Node | `dc009ea` |
 
 ---
 
-## 3. آخر الأعمال المنفذة
+## 3. ملخص الأعمال المنفذة
 
-### ملخص Phase 2.1 — تحضير المعمارية (`5bd0dd8`)
+### Phase 2.2 — المخطط (`f158272`)
 
-- **البيئة:** `src/lib/env.ts` (عام، متحقَّق) و`src/lib/env.server.ts` (`server-only` للأسرار)؛ `site.ts` صار يقرأ `SITE_URL` منها. `.env.example` يستخدم `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` و`SUPABASE_SECRET_KEY`، والتطبيق يعمل دون أي قيمة.
-- **النموذج:** `Product` (تجاري) + `ProductMedia` (`art`/`tone`) و`ProductCardData` تركيبهما، مع `toProductCardData()` عند حدود الواجهة — لا تغيير بصري.
-- **العزل:** استثناءات ESLint على خمسة ملفات معاينة محددة فقط.
-- **الكاش:** `docs/CACHING.md` يوثّق `cacheComponents`/`use cache`/`Suspense` دون تغيير الإعدادات.
+- الملف: `supabase/migrations/20261215120000_schema.sql`.
+- 11 جدولاً: `profiles`, `categories`, `products`, `product_images`, `product_variants`, `wishlist_items`, `orders`, `order_items`, `order_status_history`, `payment_proofs`, `store_settings`.
+- قيود مهمة: `total = subtotal + shipping_fee - discount_total`، `compare_at_price > price`، `line_total` عمود محسوب، إيصال الدفع بحجم ≤ 5 MB وأنواع محددة، triggers لـ`updated_at`، إنشاء profile تلقائياً عند إنشاء مستخدم Auth، trigger `prevent_profile_role_escalation`، trigger `record_order_status_change`، وبذور الأقسام الثلاثة وصـف إعدادات المتجر.
+- لا جداول `carts`/`product_reviews`/بائعين.
 
-| الملف | الدور |
+### Phase 2.3 — RLS (`f158272`)
+
+- الملف: `supabase/migrations/20261215121000_rls.sql`.
+- الزائر يقرأ الكتالوج المنشور النشط فقط. العميل يقرأ/يحدّث ملفه (الدور محمي بـtrigger)، ويدير مفضلته، ويقرأ طلباته وبنودها وسجل حالاتها وإيصالاته. `orders` ليس فيها سياسة INSERT للعميل (الإنشاء لاحقاً عبر service role). لا UPDATE/DELETE للإيصالات من العميل. الإدارة وحدها تدير الكتالوج والحالات والإيصالات. `is_admin()` security definer. صلاحيات تنفيذ الدوال الداخلية مسحوبة من العملاء.
+
+### Phase 2.4 + 3 — الربط والكتالوج (`d106b8c`, `5d2945d`)
+
+- العملاء: `src/lib/supabase/{client,server,admin,catalog,storage,errors}.ts`؛ `env.ts`/`env.server.ts`.
+- الأنواع: `src/types/database.ts`, `src/types/domain.ts`؛ المُحوّل `src/lib/catalog/mapper.ts` (مسارات صور Storage → `getPublicStorageUrl`، وإلا رسم `ProductArt`).
+- البيانات: `src/lib/data/catalog.ts` (استعلامات مع `use cache` + `cacheLife("hours")` + `cacheTag`، وبديل تجريبي فقط عند غياب إعداد Supabase) و`src/lib/data/demo-fallback.ts` (الجسر الوحيد المسموح له باستيراد بيانات العرض).
+- الصفحات: `/abayas`, `/cosmetics`, `/accessories` عبر `CategoryPage`/`CatalogResults` مع فلاتر وبحث وفرز وحالات تحميل/فراغ؛ `/products/[slug]` بمعرض صور ومتغيرات ولوحة شراء ومنتجات مرتبطة و404 عربية؛ `/search`؛ `/api/search`؛ أقسام الرئيسية `Departments`/`FeaturedProducts`/`NewArrivals` أصبحت async وتقرأ البيانات.
+- السلة تدعم الآن المتغيرات (`CartVariant`)، وأزرار الإضافة تتكيّف مع الصور/المتغيرات، و`next.config.ts` يسمح بصور Supabase عبر `images.remotePatterns`.
+- حاجز ESLint للبيانات التجريبية بقي على `src/lib/data/demo-fallback.ts` فقط.
+
+### Phase 4 — حساب العميل (`7099644`)
+
+- `src/lib/auth/validation.ts`: تحقق من البريد/كلمة المرور/الاسم/الهاتف، و`safeRedirectPath()` لمنع إعادة التوجيه المفتوح.
+- `src/lib/auth/actions.ts`: Server Actions (`loginAction`, `registerAction`, `forgotPasswordAction`, `resetPasswordAction`, `updateProfileAction`, `logoutAction`) مع تحقق خادمي ورسائل عربية آمنة عبر `getAuthErrorMessage()`؛ التسجيل يكتب `full_name`/`phone` في metadata ليُنشئ trigger الملف الشخصي.
+- `src/lib/auth/types.ts` + مكوّنات `src/components/auth/*`: نماذج RTL متناسقة مع الهوية، مع إعادة عرض القيم عند الخطأ ورسائل نجاح/خطأ/غير مهيأ.
+- الصفحات: `/login` (يستقبل `next` و`error`)، `/register`، `/forgot-password`، `/reset-password`، `/account` (محمي داخل `<Suspense>`، يقرأ المستخدم والـprofile، ويتضمن تعديل الاسم/الهاتف وتسجيل الخروج). جميعها `noindex`.
+- `src/proxy.ts`: تحديث جلسة Supabase عبر cookies على الطلبات العامة، وحماية `/account` بإعادة توجيه إلى `/login?next=/account`. عند غياب إعداد Supabase يمرّر الطلب بلا تغيير.
+- `src/app/auth/callback/route.ts`: تبديل رمز PKCE بجلسة ثم توجيه داخلي آمن (فشل → `/login?error=invalid_link`، غير مهيأ → `/login?error=unconfigured`).
+- روابط الدخول في الهيدر (أيقونة حساب) وقائمة الجوال. `account/error.tsx` لمعالجة الأخطاء.
+- `@supabase/supabase-js` و`@supabase/ssr` مثبتتان.
+
+### Phase 5 — التخزين (`dc009ea`)
+
+- `supabase/migrations/20261215122000_storage.sql`:
+  - `product-images` و`category-images`: عامّان، حد 5 MB، JPEG/PNG/WebP، قراءة عامة وكتابة للإدارة عبر `public.is_admin()`.
+  - `payment-proofs`: خاص (`public = false`)، حد 5 MB، JPEG/PNG/WebP/PDF، مسار `{user_id}/{order_id}/{file_name}`. SELECT لصاحب المجلد أو الإدارة؛ INSERT للعميل فقط في مساره ولمجلدين وطلب يملكه وغير ملغى؛ UPDATE/DELETE للإدارة فقط. لا وصول لـ`anon`.
+- `src/lib/storage/validation.ts` (نقي، بلا اعتماديات): `detectPaymentProofMime()` بالبايتات السحرية، `validatePaymentProofFile()` للتحقق من الحجم والنوع المعلن والامتداد، و`parsePaymentProofStoragePath()` لصيغة المسار. الثوابت تطابق قيود القاعدة والـbucket.
+- `src/lib/storage/payment-proof-url.ts` (`server-only`): `createPaymentProofSignedUrl()` ينشئ رابطاً موقّعاً بجلسة المستخدم (تحترم RLS) عبر `getSupabaseServerClient()`، مدة افتراضية 300 ثانية ومحصورة 30–3600 ثانية، ويعيد `null` عند الفشل/عدم الإعداد. لا يستخدم service role ولا يوجد رابط عام للإيصالات.
+- `tests/`: 13 اختباراً عبر Node native TS test runner (`npm test`):
+  - `payment-proof.test.ts` (البايتات السحرية، الحجم، التنكّر، المسار)
+  - `auth-validation.test.ts` (التحقق وإعادة التوجيه الآمن)
+  - `security-boundaries.test.ts` (سياسات Storage/RLS ساكنة، حظر الأسرار، حاجز `server-only`)
+- `tsconfig.json`: `allowImportingTsExtensions: true` (لازم لاستيراد `.ts` في اختبارات Node). `package.json`: سكربت `test`.
+
+### ملفات أساسية إضافية
+
+| المسار | الدور |
 | --- | --- |
-| `src/lib/env.ts` · `src/lib/env.server.ts` | قراءة وتحقق المتغيرات العامة/السرية |
-| `src/lib/product-mapper.ts` | تحويل `Product` + `ProductMedia` إلى `ProductCardData` |
-| `src/types/domain.ts` | `Product` / `ProductMedia` / `ProductCardData` |
-| `docs/CACHING.md` | سياسة التخزين المؤقت |
-
-### ملخص إعادة التصميم (`730ede6`)
-
-- **سطح وسائط موحّد** لكل صور المنتجات: خلفية عاجية دافئة محايدة، منفصلة عن خلفية الصفحة، قابلة للتحكم من `--color-media` / `--color-media-deep` / `--color-card` في `globals.css`.
-- الصور تُعرض `object-fit: contain` افتراضياً، و`cover` فقط عند `data-fit="cover"` — بلا فلاتر أو تلوين.
-- **بطاقات منتجات أنظف:** بلا إطار أو ظل، صورة 4:5، تدرّج بصري: تصنيف ← اسم ← تقييم ← سعر ← ألوان. زر السلة عند التحويم على الحاسب، وزر واضح أسفل البطاقة على الجوال.
-- **هيرو تحريري:** لوحة عباية كبيرة + بطاقة تجميل صغيرة متراكبة (القسمان معاً)، نص مختصر، وصف، CTA أساسي ورابط ثانوي.
-- تهدئة بقية الأقسام: حذف الزخارف والظلال الثقيلة لصالح خطوط رقيقة ومساحات بيضاء، وتبسيط الهيدر والفوتر.
-- صفحات الأقسام: بانر رسم كبير 16:10 بجانب العنوان (وفوقه على الجوال) بدل مساحة فارغة.
-- التنبيهات (Toasts) بألوان الهوية بدل الأخضر الافتراضي.
-
-### الملفات الأساسية المعدّلة (إعادة التصميم)
-
-| الملف | الدور |
-| --- | --- |
-| `src/app/globals.css` | توكنات التصميم + `media-frame` + `container-page` + الحركات + `prefers-reduced-motion` |
-| `src/app/layout.tsx` | RTL، الخطوط، Providers، الهيدر/الفوتر، `Toaster`، `data-scroll-behavior` |
-| `src/app/page.tsx` | تركيب أقسام الرئيسية العشرة |
-| `src/components/product/{product-card,product-art,product-grid}.tsx` | بطاقة المنتج وسطح الصورة |
-| `src/components/home/*` | أقسام الصفحة الرئيسية |
-| `src/components/catalog/category-preview.tsx` | صفحات الأقسام |
-| `src/components/layout/{site-header,site-footer,announcement-bar}.tsx` | الهيكل العام |
-| `src/components/ui/section-heading.tsx` | ترويسة الأقسام المشتركة |
-| `src/lib/constants.ts` | `STORE`, `DEPARTMENTS`, `NAV_LINKS`, `FOOTER_LINKS`, `ANNOUNCEMENTS` |
-| `src/types/domain.ts` · `src/data/demo/*` | الأنواع والبيانات التجريبية |
-
-### القرارات التصميمية المعتمدة
-
-1. RTL أصلي بخصائص منطقية (`ps/pe`, `ms/me`, `start/end`) — لا `left/right`.
-2. توكنات مركزية في `globals.css`؛ تغيير الهوية من مكان واحد.
-3. سطح وسائط موحّد منفصل عن البطاقة → جاهز لصور حقيقية دون إعادة تخطيط.
-4. `contain` افتراضياً للحفاظ على نسبة المنتج، و`cover` بطلب صريح فقط.
-5. رسوم خطية (`ProductArt`) كصور مؤقتة لعدم توفر تصوير حقيقي.
-6. زر السلة ظاهر دائماً على الجوال (تحت السعر) ولا يغطي الصورة.
-7. لا مكتبات خطوط أو حركة جديدة؛ الحركة خفيفة وتحترم `prefers-reduced-motion`.
-8. السلة/المفضلة في الذاكرة فقط إلى حين بناء طبقة البيانات.
-
-### حالة `PROJECT_CHANGELOG.md`
-
-- **موجود** في جذر المشروع، ويوثّق المراحل 0 و1 وإعادة التصميم ونظام التوثيق وPhase 2.1، مع القرارات والمشكلات والحالة.
-- **مُودَع في Git**: أُنشئ وأُضيف في `b646b9d` / `da808aa`، وصُحّحت حالته في `a61b35e`، وأُضيف إدخال Phase 2.1 في `5bd0dd8`.
-- عند أي تعارض بينه وبين الكود: تحقق من Git والملفات، ثم صحّح في إدخال جديد.
+| `docs/DATABASE.md` | تصميم الجداول والعلاقات وRLS وStorage وخطوات الإعداد اليدوي |
+| `docs/CACHING.md` | قواعد الكاش والحالة الحالية بعد ربط الكتالوج والمصادقة |
+| `src/lib/data/catalog.ts` | استعلامات الكتالوج المخزَّنة مؤقتاً + بديل المعاينة |
+| `src/lib/supabase/catalog.ts` | عميل anon بلا cookies للكتالوج القابل للتخزين |
+| `src/lib/supabase/admin.ts` | عميل service role (server-only) — غير مستخدم في أي مسار عام حتى الآن |
+| `src/lib/auth/actions.ts` | Server Actions للمصادقة وتعديل الملف الشخصي |
+| `src/proxy.ts` | تحديث الجلسة وحماية `/account` |
+| `src/lib/storage/*` · `tests/*` | تحقق الإيصالات والرابط الموقّع والاختبارات |
 
 ---
 
-## 4. الخطوة التالية: Phase 2 (Supabase)
+## 4. الخطوة التالية
 
-> **Phase 2.1 (تحضير المعمارية) أُنجزت.** لا تبدأ Phase 2 (قاعدة البيانات والمصادقة) دون موافقة صاحب المشروع.
+> **توقف عند هذا الحد.** لا تبدأ Checkout أو إنشاء الطلبات أو الدفع أو رفع الإيصالات من الواجهة أو لوحة الإدارة أو الإشعارات قبل عرض التصميم على صاحب المشروع وأخذ موافقته.
 
-### ما أُنجز في Phase 2.1
+### ما يلزم قبل أي اختبار حقيقي
 
-- **M1 — البيئة:** `src/lib/env.ts` يقرأ ويتحقق من المتغيرات العامة (`NEXT_PUBLIC_*`)، و`src/lib/env.server.ts` محمي بـ`server-only` للأسرار. `.env.example` يستخدم أسماء Supabase الحديثة (`PUBLISHABLE_KEY` / `SECRET_KEY`)، والتطبيق يعمل دون أي إعداد.
-- **M2 — نموذج المنتج:** فُصل `Product` (بيانات تجارية) عن `ProductMedia` (خصائص عرض مؤقتة)، و`ProductCardData = Product & ProductMedia`، مع Mapper في `src/lib/product-mapper.ts` يُستدعى عند حدود الواجهة. **لا تغيير بصري.**
-- **M3 — عزل البيانات التجريبية:** استثناءات ESLint صارت خمسة ملفات معاينة محددة بدل مجلدات كاملة.
-- **M4 — قواعد الكاش:** `docs/CACHING.md` يوثّق `cacheComponents` و`use cache` وحدود `Suspense` وتصنيف بيانات الكتالوج مقابل بيانات المستخدم.
+1. إنشاء مشروع Supabase ونسخ `.env.example` إلى `.env.local` وملء:
+   `NEXT_PUBLIC_SUPABASE_URL`، `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`، `SUPABASE_SECRET_KEY`.
+2. تطبيق migrations الثلاثة بالترتيب (`supabase link` ثم `supabase db push`، أو SQL Editor يدوياً).
+3. ضبط Authentication → URL Configuration (Site URL + Redirect URLs `/auth/callback` محلياً وعلى النطاق).
+4. إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً:
+   `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>';`
+5. إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
+6. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build` واختبار RLS/Auth/Storage فعلياً بحسابات زائر/عميل/مدير.
 
-### ⚠️ ما لم يبدأ بعد
+### ما هو غير مختبر بعد (يجب ذكره في أي تقرير)
 
-- **Supabase وقاعدة البيانات والمصادقة:** لا حزمة مثبّتة، ولا `.env.local`، ولا مشروع Supabase، ولا جداول أو RLS أو Storage.
-- لوحة الإدارة والطلبات والدفع ورفع الإيصالات — كلها مؤجلة.
-
-**التالي:** انتظار موافقة صاحب المشروع على بدء Phase 2.
+- تطبيق SQL على PostgreSQL/Supabase فعلي، وسلوك RLS وStorage policies حياً.
+- تسجيل حساب/تأكيد بريد/دخول/خروج/استعادة كلمة مرور فعلياً.
+- استعلامات وفلاتر الكتالوج على بيانات حقيقية (حالياً فقط بيانات المعاينة).
+- إنشاء روابط موقعة للإيصالات ورفع ملفات فعلياً.
+- أي نشر على نطاق حقيقي.
 
 ---
 
 ## 5. قواعد العمل
 
 1. العمل **مرحلة بمرحلة**، وبدفعات صغيرة قابلة للمراجعة.
-2. **لا إعادة بناء من الصفر**: المشروع قائم على Next.js/React/TS/Tailwind مع RTL وسلة ومفضلة وبحث — تُحسَّن ولا تُستبدل.
-3. **اقرأ الملفات قبل تعديلها** (وقرأ توثيق Next 16 داخل `node_modules/next/dist/docs/` قبل أي API جديد).
+2. **لا إعادة بناء من الصفر**: المشروع قائم على Next.js/React/TS/Tailwind مع RTL وسلة ومفضلة وبحث — تُحسَّن ولا تُستبدل، والحفاظ على الهوية البصرية الحالية.
+3. **اقرأ الملفات وتوثيق Next 16** داخل `node_modules/next/dist/docs/` قبل أي API جديد.
 4. **لا تنفّذ تغييرات خارج نطاق المهمة**، ولا تحذف ميزة قائمة.
-5. **حدّث `PROJECT_CHANGELOG.md`** بعد كل دفعة تعديلات وقبل إعلان الاكتمال.
-6. **شغّل الاختبارات المناسبة**: `npm run format` → `npm run lint` → `npm run typecheck` → `npm run build` (أوقف خادم التطوير قبل البناء).
+5. **حدّث `PROJECT_CHANGELOG.md` و`HANDOFF.md`** بعد كل دفعة وقبل إعلان الاكتمال.
+6. **شغّل الاختبارات**: `npm run format` → `npm run lint` → `npm test` → `npm run typecheck` → `npm run build` (أوقف أي خادم إنتاج/تطوير يعمل قبل البناء).
 7. **لا تنشئ Commit** قبل التأكد من `git status` وأن الشجرة كانت نظيفة قبل بدء العمل وبعد نجاح الاختبارات.
-8. **لا تنتقل إلى مرحلة جديدة دون موافقة صاحب المشروع.**
-9. الأسرار في `.env.local` فقط — لا مفاتيح ولا بيانات حقيقية داخل المستودع.
-10. بيانات التواصل والأرقام التسويقية في `lib/constants.ts` **تجريبية** ولا تُنشر كما هي.
+8. **لا تعدّل migration سبق تطبيقها** (متى طُبّقت فعلاً)؛ التعديلات تكون عبر migration جديدة.
+9. **لا تبدأ مرحلة جديدة دون موافقة صاحب المشروع**.
+10. الأسرار في `.env.local` فقط — لا مفاتيح ولا بيانات حقيقية داخل المستودع. الاختبارات تفحص المصدر آلياً ضد أنماط التسريب.
+11. لا تُجرِ Checkout/إنشاء طلبات/دفع/إشعارات قبل عرض التصميم وأخذ الموافقة؛ ولا تحذف بيانات المعاينة حتى يُتحقق من الربط الحقيقي.
+12. مجاميع الطلب تُحسب في الخادم فقط، و`order_items` يحفظ نسخة الاسم والسعر والكمية، والإيصالات خاصة دائماً.
 
 ---
 
@@ -154,50 +176,57 @@
 
 | المسار | المحتوى |
 | --- | --- |
-| `src/app/` | المسارات: `page.tsx` (الرئيسية)، `abayas/`، `cosmetics/`، `accessories/`، `layout.tsx`، `globals.css`، `not-found.tsx`، `robots.ts`، `sitemap.ts` |
-| `src/components/home/` | أقسام الصفحة الرئيسية العشرة |
-| `src/components/product/` | `product-card`، `product-art`، `product-grid`، أزرار السلة والمفضلة |
-| `src/components/layout/` | الهيدر، الفوتر، شريط الإعلان، القوائم والأدراج، النشرة |
-| `src/components/catalog/` | `category-preview` (صفحات الأقسام) و`search-dialog` |
-| `src/components/cart/` · `wishlist/` | سياق السلة والمفضلة (Context في الذاكرة) |
-| `src/components/ui/` | مكوّنات أساسية (زر، شارة، إدخال، تقييم، حوار، درج، أكورديون، ترويسة قسم) |
-| `src/data/demo/` | 12 منتجاً تجريبياً — **محظور استيرادها خارج واجهات المعاينة** |
-| `src/lib/` | `env.ts` (بيئة عامة مُتحقَّقة)، `env.server.ts` (أسرار + `server-only`)، `product-mapper.ts`، `constants.ts`، `site.ts`، `utils.ts` |
-| `src/types/` | `domain.ts` (`Product` / `ProductMedia` / `ProductCardData`) و`server-only.d.ts` |
+| `src/app/` | الرئيسية، الأقسام الثلاثة، `products/[slug]`، `search`، `login`، `register`، `forgot-password`، `reset-password`، `account`، `auth/callback`، `api/search`، `layout.tsx`، `globals.css`، `robots.ts`، `sitemap.ts` |
+| `src/components/home/` | أقسام الصفحة الرئيسية (بعضها يقرأ بيانات الكتالوج الآن) |
+| `src/components/product/` | بطاقة المنتج، الرسم الخطي، شبكة المنتجات، أزرار السلة/المفضلة، معرض الصور، لوحة الشراء |
+| `src/components/catalog/` | `category-page`، `category-hero`، `catalog-results`، `catalog-filters`، `catalog-empty`، `search-dialog` |
+| `src/components/auth/` | بطاقات ونماذج الدخول/التسجيل/الاستعادة/الملف الشخصي |
+| `src/components/layout/` | الهيدر (مع رابط الحساب)، الفوتر، الشريط الإعلاني، القوائم والأدراج |
+| `src/components/cart/` · `wishlist/` | سياق السلة والمفضلة في الذاكرة |
+| `src/components/ui/` | مكوّنات أساسية (زر، شارة، إدخال، حوار، درج، أكورديون، ترويسة قسم) |
+| `src/data/demo/` | 12 منتجاً تجريبياً — **محظور استيرادها خارج `src/lib/data/demo-fallback.ts`** |
+| `src/lib/` | `env.ts`، `env.server.ts`، `catalog/*`، `data/*`، `supabase/*`، `auth/*`، `storage/*`، `constants.ts`، `site.ts`، `utils.ts` |
+| `src/types/` | `domain.ts`، `database.ts`، `server-only.d.ts` |
+| `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql` |
+| `tests/` | اختبارات Node: ملفات الإيصالات، تحقق Auth، حدود الأمان وRLS/Storage |
+| `docs/` | `CACHING.md`، `DATABASE.md` |
 | `public/patterns/` | زخارف SVG مستخدمة في الخلفيات |
-| `docs/CACHING.md` | قواعد `cacheComponents` و`use cache` و`Suspense` |
 
 ### ملاحظات بيئة محلية
 
-- التشغيل: `npm run dev` ثم `http://localhost:3000`. لا حاجة إلى `.env.local` حالياً: كل متغيرات Supabase اختيارية، والتطبيق يعمل دونها.
-- **أوقف خادم التطوير قبل `npm run build`** لتفادي تعارض ملفات `.next`.
-- على Windows/PowerShell قد يكون `PATH` قديماً: أضف `C:\Program Files\nodejs` و`C:\Program Files\git\cmd` عند الحاجة.
-- التحقق البصري محلي فقط: نافذة المتصفح في بيئة العمل ~912px، لذا استخدم iframe بعرض 1440/390 لفحص نقاط التوقف. في iframe قد تُرسم حالة media query قديمة؛ اعتمد على قياسات DOM عند الشك.
+- التشغيل: `npm run dev` ثم `http://localhost:3000`. لا حاجة إلى `.env.local`: كل متغيرات Supabase اختيارية، والتطبيق يعمل على المعاينة عند غيابها.
+- **أوقف خادم التطوير/الإنتاج قبل `npm run build`** لتفادي تعارض ملفات `.next` وإغلاق المنفذ المستخدم.
+- على Windows/PowerShell قد يكون `PATH` قديماً: أضف `C:\Program Files\nodejs` و`C:\Program Files\git\cmd`.
+- PowerShell `Invoke-WebRequest` قد يشوّه إخراج UTF-8 للعربية؛ استخدم `curl.exe` أو فحص النص في Node عند التحقق من المحتوى العربي.
+- في Next 16 مع `cacheComponents` قد يعيد مسار منتج غير موجود جسم 404 مع رمز HTTP 200 إذا جرى تدفق الهيكل الثابت أولاً؛ `notFound()` + `error.tsx` + `<title>` تعمل كما هي.
 
-### مشكلات معروفة (مختصر — التفاصيل في السجل، قسم هـ)
+### مشكلات معروفة (مختصر)
 
-- بيانات التواصل في `src/lib/constants.ts` تجريبية (هاتف/بريد/عنوان/ساعات) ولا تُنشر كما هي.
-- البحث في `search-dialog.tsx` يقرأ `DEMO_PRODUCTS` مباشرة، بلا API.
-- `README.md` يذكر «تسعة أقسام» والصحيح عشرة.
+- لا مشروع Supabase بعد؛ كل ما يخص القاعدة/RLS/Auth/Storage غير مختبر حياً.
+- بيانات التواصل في `src/lib/constants.ts` تجريبية (هاتف/بريد/عنوان/ساعات).
+- السلة/المفضلة تُفقد عند إعادة التحميل والمفضلة غير مرتبطة بحساب المستخدم بعد.
+- `README.md` يذكر «تسعة أقسام» والصحيح عشرة، ولا يوثّق المراحل الجديدة بعد.
 - لا Remote على Git، و`embla-carousel-react` وأصول Next الافتراضية غير مستخدمة.
-- لم يبدأ Supabase: لا جداول ولا مصادقة ولا سلة دائمة.
+- لا توجد واجهة إدارة ولا Checkout/طلبات/دفع/إشعارات بعد.
 
 ---
 
 ## 7. تعليمات استئناف العمل
 
 1. اقرأ `HANDOFF.md` (هذا الملف) أولاً.
-2. اقرأ `PROJECT_CHANGELOG.md` لمعرفة تاريخ التعديلات والقرارات والأسباب، و`docs/CACHING.md` قبل أي عمل على جلب البيانات.
-3. افحص الحالة الفعلية: `git log --oneline -5`، `git status --short`، ثم الملفات التي ستعمل عليها.
-4. لا تطلب من صاحب المشروع إعادة شرح ما هو موثّق هنا أو في السجل؛ اطلب فقط القرارات غير المحسومة (مثل بيانات التواصل الحقيقية).
-5. **Phase 2.1 مكتملة.** لا تبدأ Phase 2 (Supabase) إلا بموافقة صاحب المشروع.
-6. عند اكتمال كل بند: حدّث `PROJECT_CHANGELOG.md` وقسم «الحالة الحالية» هنا، ثم أبلغ بما نُفِّذ وما لم يُتحقق منه.
+2. اقرأ `PROJECT_CHANGELOG.md` لمعرفة تاريخ التعديلات والقرارات والأسباب، و`docs/CACHING.md` و`docs/DATABASE.md` قبل أي عمل على البيانات أو التخزين.
+3. افحص الحالة الفعلية: `git log --oneline -8`، `git status --short`، ثم الملفات التي ستعمل عليها.
+4. لا تطلب من صاحب المشروع إعادة شرح ما هو موثّق هنا؛ اطلب فقط القرارات غير المحسومة (مثل بيانات الاتصال الحقيقية، واعتماد تصميم Checkout/الطلبات).
+5. **المرحلة التالية المحتملة هي Checkout/الطلبات/الدفع/لوحة الإدارة** — لا تبدأها قبل عرض التصميم وأخذ الموافقة.
+6. عند اكتمال كل بند: حدّث `PROJECT_CHANGELOG.md` وقسم الحالة هنا، ثم أبلغ بما نُفِّذ وما لم يُتحقق منه.
 
 ### أوامر سريعة للتحقق
 
 ```bash
-git log --oneline -5
+git log --oneline -8
 git status --short
+npm test
+npm run format
 npm run lint
 npm run typecheck
 npm run build
