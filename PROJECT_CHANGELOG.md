@@ -7,7 +7,7 @@
 **آخر تحديث:** 2026-12-16
 **الفرع:** `main`
 **آخر Commit برمجي:** `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests
-**إيداع التوثيق:** يُسجَّل بعده مباشرةً في Git؛ التفاصيل في قسم «حالة المشروع الحالية».
+**إيداع التوثيق:** `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results
 
 ---
 
@@ -559,7 +559,7 @@
 | آخر مرحلة مكتملة في الكود | Phase 5 — Storage والتحقق والاختبارات (`dc009ea`) |
 | آخر تعديل منفَّذ | المراحل 2.2–5 + تحديث `HANDOFF.md` و`docs/*` وهذا السجل |
 | آخر Commit برمجي | `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests |
-| آخر Commit توثيقي | إيداع التوثيق اللاحق لـ`dc009ea` على `main` (يُدرج في تقرير التسليم) |
+| آخر Commit توثيقي | `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results (ثم تحديث ربط لاحق) |
 | حالة Git | working tree clean بعد إيداع التوثيق — لا تعديلات ولا ملفات غير متتبَّعة |
 | الاختبارات | `format` + `lint` + `typecheck` + `npm test` (13/13) + `build` نجحت (2026-12-16)، مع فحص إنتاج محلي لوضع المعاينة وفحص حِزَم العميل ضد الأسرار |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام، 12 منتجاً (بيانات معاينة)، `/search`، 5 صفحات Auth + `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml`، والـproxy |

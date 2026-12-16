@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **آخر Commit برمجي:** `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests
+> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **آخر Commit برمجي:** `dc009ea` · **آخر Commit توثيقي:** `89e8f74`
 
 ---
 
@@ -47,6 +47,7 @@
 | --- | --- |
 | المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) |
 | آخر Commit برمجي | `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests |
+| آخر Commit توثيقي | `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results |
 | الفرع / الريموت | `main` / لا Remote |
 | حالة Git | working tree clean بعد إيداع التوثيق |
 | ما لم يُتحقق منه فعلياً | تطبيق migrations، RLS، Auth، Storage، الاستعلامات الحيّة، الكاش — **كلها تحتاج مشروع Supabase ومفاتيح حقيقية** |
