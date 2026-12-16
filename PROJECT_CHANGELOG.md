@@ -6,8 +6,8 @@
 
 **آخر تحديث:** 2026-12-16
 **الفرع:** `main`
-**آخر Commit برمجي:** `chore(supabase): initialize CLI and resolve order item permissions` — تثبيت Supabase CLI وتهيئة الإعداد المحلي وحل صلاحيات `order_items`
-**إيداع سابق:** `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وإعادة التوجيه
+**آخر Commit برمجي:** `fix(db): order profiles before is_admin and harden grants` — إصلاح ترتيب `profiles` قبل `is_admin()` وتوحيد `REVOKE` واختبار migrations على PGlite
+**إيداع سابق:** `7349aa4` — `chore(supabase): initialize CLI and resolve order item permissions`
 
 ---
 
@@ -40,7 +40,7 @@
 | خطوط | Tajawal (نص) + Cairo (عناوين) | عبر `next/font/google`، متغيّرا CSS: `--font-tajawal`, `--font-cairo` |
 | `@supabase/supabase-js` / `@supabase/ssr` | 2.120.1 / 0.12.7 | عميل المتصفح/السيرفر/الإدارة وكتالوج anon؛ إدارة الجلسة عبر cookies |
 | Supabase CLI | 3.6.0 (devDependency) | `supabase@3.6.0`؛ `supabase/config.jsonc` مهيأ محلياً عبر `supabase init`، لم يُنفَّذ login/link |
-| اختبارات Node | Node.js 26 native test runner | `npm test` → `node --test tests`؛ بلا مكتبة اختبار إضافية |
+| اختبارات Node | Node.js 26 native test runner + `@electric-sql/pglite@0.6.3` | `npm test` → `node --test tests` مع محرك PostgreSQL محلي داخل العملية لاختبار migrations |
 
 ### المكتبات المثبّتة وغير المستخدمة (تحقّق فعلي)
 
@@ -67,7 +67,8 @@
 | Phase 4 — مصادقة العملاء والحساب | منجزة في الكود — غير مختبرة على مشروع حقيقي | `7099644` | 2026-12-16 |
 | Phase 5 — Storage والتحقق والاختبارات | منجزة في الكود + اختبارات ناجحة — لم تُطبَّق حياً | `dc009ea` | 2026-12-16 |
 | تصلب أمني قبل التطبيق (C1–C3 + M2–M5/M7–M14) | منجز في الكود + 19 اختباراً ناجحاً — لم يُطبَّق حياً | `fix(security)` | 2026-12-16 |
-| Phase 2.5A — تهيئة CLI وحل صلاحيات `order_items` | منجزة محلّياً — لم يُنفَّذ login/link/db push | `chore(supabase): initialize CLI and resolve order item permissions` | 2026-12-16 |
+| Phase 2.5A — تهيئة CLI وحل صلاحيات `order_items` | منجزة محلّياً — لم يُنفَّذ login/link/db push | `7349aa4` | 2026-12-16 |
+| Phase 2.5C — مراجعة وإصلاح migrations واختبارها على PGlite | منجزة محلياً — 22/22 اختباراً ناجحاً، لم تُطبَّق على السحابة | `fix(db): order profiles before is_admin and harden grants` | 2026-12-16 |
 | Checkout / الطلبات / الدفع / لوحة الإدارة | **لم تبدأ — بانتظار مراجعة التصميم والموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -84,6 +85,7 @@
 - **Phase 4:** تسجيل/دخول/استعادة/إعادة تعيين كلمة المرور/حساب العميل عبر Server Actions، تحديث الجلسة وحماية `/account` في `proxy.ts`، `/auth/callback`، روابط الحساب في الهيدر والقائمة.
 - **Phase 5:** ثلاث buckets وسياسات Storage (صور عامة للإدارة وإيصالات خاصة للعميل/الإدارة)، تحقق من بايتات الإيصالات وحجمها، رابط موقّع قصير العمر، و13 اختبار Node ناجحاً.
 - **Phase 2.5A:** تثبيت Supabase CLI `3.6.0` كـdevDependency، تهيئة `supabase/config.jsonc` عبر `supabase init` مع استثناء `.temp/` و`.branches/`، إزالة سياسة `order_items_admin_insert` الميتة وتوثيق أن إنشاء الطلبات وبنودها عبر الخادم الموثوق فقط.
+- **Phase 2.5C:** إصلاح ترتيب `public.profiles` قبل `public.is_admin()` في `20261215120000_schema.sql`، توحيد صلاحيات `REVOKE` مع سياسات RLS في `20261215121000_rls.sql`، وإضافة اختبارات PGlite (`@electric-sql/pglite@0.6.3`) في `tests/migrations.test.ts` لتنفيذ migrations الثلاثة داخل معاملات والتحقق من السلوك الفعلي للأدوار والـtriggers.
 - تحسينات إمكانية وصول ضمن المرحلة 1: `role="img"` على دوائر الألوان والتقييم، ورفع تباين نص `ink-400` وشارة الخصم الوردية.
 
 ### 2. الأعمال المخطط لها ولم تُنفَّذ
@@ -539,6 +541,32 @@
 
 ---
 
+### 2026-12-16 — Phase 2.5C: مراجعة وإصلاح Supabase Migrations
+
+**Commit:** `fix(db): order profiles before is_admin and harden grants`
+
+**الهدف:** معالجة سبب فشل `npx supabase db push --remote --yes` (`relation "public.profiles" does not exist` عند إنشاء `public.is_admin()`)، وفحص الاعتماديات وتوافق `GRANT`/`REVOKE` مع RLS في جميع ملفات migrations، والتحقق منها محلياً على قاعدة PostgreSQL نظيفة دون أي اتصال بقاعدة Supabase السحابية.
+
+**التغييرات الرئيسية:**
+- `supabase/migrations/20261215120000_schema.sql`: تقديم `create table public.profiles` قبل `create or replace function public.is_admin()` لأنها مكتوبة بـ`language sql` ويُتحقق من جسمها وقت الإنشاء؛ كما جرى التحقق من بقية الدوال والـtriggers والـforeign keys والبذور وتأكيد ترتيبها السليم بعد الجداول المرجعية.
+- `supabase/migrations/20261215121000_rls.sql`: إضافة `revoke` لصلاحيات الكتابة غير المغطاة بسياسات RLS (`insert, delete` على `profiles` و`store_settings`، و`update` على `wishlist_items` لـ`anon, authenticated`)، وسحب `insert/update/delete` من `anon` على جميع الجداول المتبقية (`categories`, `products`, `product_images`, `product_variants`, `profiles`, `wishlist_items`, `orders`, `order_items`, `payment_proofs`, `store_settings`) لتوحيد طبقة الامتيازات مع سياسات RLS.
+- `package.json` و`package-lock.json`: إضافة `@electric-sql/pglite@0.6.3` كـdevDependency.
+- `tests/migrations.test.ts` (جديد): تشغيل migrations الثلاثة على مثيل PostgreSQL نظيف (`PGlite` مع `pgcrypto` و`pg_trgm` و`SUPABASE_SHIM` يحاكي `auth`/`storage`/`anon`/`authenticated`)، وفحص الجداول والأنواع والدوال والـtriggers والسياسات و`GRANT`/`REVOKE` والبذور، واختبار الترتيب الساكن، واختبار سلوك RLS والـtriggers فعلياً عبر أدوار `anon` و`authenticated` (عميل/عميل آخر/مدير) والخادم.
+- `HANDOFF.md` و`PROJECT_CHANGELOG.md`: تحديث الحالة والاختبارات ونتائج المراجعة.
+
+**الاختبارات (2026-12-16):**
+| الاختبار | النتيجة |
+| --- | --- |
+| `npm run format` | نجح |
+| `npm run lint` | نجح |
+| `npm run typecheck` | نجح |
+| `npm test` | 22/22 اختباراً ناجحاً (بما فيها تشغيل migrations واختبارات RLS/triggers على PGlite) |
+| `npm run build` | نجح — 30 صفحة/مسار |
+
+**ما لم يُنفَّذ / لم يُتحقق:** لم يُتصل بقاعدة Supabase السحابية، ولم يُنفَّذ `db push` أو `db reset` أو `migration repair`؛ كما أن Docker غير مثبت لذا لم يُختبر `supabase start`، والاختبار المحلي على PGlite استخدم shim لـ`auth` و`storage` والأدوار.
+
+---
+
 ## د. القرارات التقنية والتصميمية المعتمدة
 
 | # | القرار | السبب | الحالة |
@@ -631,16 +659,16 @@
 
 | البند | الحالة |
 | --- | --- |
-| آخر مرحلة مكتملة في الكود | Phase 2.5A — تهيئة Supabase CLI وحل صلاحيات `order_items` (بعد التصلب الأمني) |
-| آخر تعديل منفَّذ | تثبيت `supabase@3.6.0`، `supabase init`، إزالة `order_items_admin_insert`، تحديث `docs/DATABASE.md` واختبارات الأمان و`HANDOFF.md` وهذا السجل |
-| آخر Commit برمجي | `chore(supabase): initialize CLI and resolve order item permissions` — تثبيت CLI وحل صلاحيات `order_items` (بالإضافة إلى `bf4b687` السابق) |
-| آخر Commit توثيقي | `chore(supabase): initialize CLI and resolve order item permissions` — يتضمن تحديث التوثيق |
+| آخر مرحلة مكتملة في الكود | Phase 2.5C — مراجعة وإصلاح Supabase Migrations واختبارها على PGlite |
+| آخر تعديل منفَّذ | تقديم `profiles` قبل `is_admin()` في `schema.sql`، توحيد `REVOKE` مع سياسات RLS في `rls.sql`، إضافة `@electric-sql/pglite@0.6.3` و`tests/migrations.test.ts`، وتحديث التوثيق |
+| آخر Commit برمجي | `fix(db): order profiles before is_admin and harden grants` (بالإضافة إلى `7349aa4` السابق) |
+| آخر Commit توثيقي | `fix(db): order profiles before is_admin and harden grants` — يتضمن تحديث التوثيق |
 | حالة Git | working tree clean بعد الإيداع — لا تعديلات ولا ملفات غير متتبَّعة |
-| الاختبارات | `format` + `lint` + `typecheck` + `npm test` (19/19) + `build` نجحت (2026-12-16) |
+| الاختبارات | `format` + `lint` + `typecheck` + `npm test` (22/22) + `build` نجحت (2026-12-16) |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام، 12 منتجاً (بيانات معاينة)، `/search`، 5 صفحات Auth + `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml`، والـproxy |
 | الفروع/الريموت | `main` فقط، لا Remote |
-| ما لم يُتحقق | تطبيق migrations واختبار RLS/Auth/Storage/خدمة الرفع حياً، وربط المشروع (`login`/`link`/`dry-run`/`db push`) — يحتاج `PROJECT_REF` وتسجيل دخول صاحب المشروع وموافقته |
-| الخطوة التالية | `npx supabase login` ثم `npx supabase link --project-ref <PROJECT_REF>` ثم `migration list --remote` و`db push --dry-run --remote`؛ وبعد الموافقة `db push --remote` + إعداد `.env.local` وAuth URLs |
+| ما لم يُتحقق | تطبيق migrations واختبار Auth/Storage على بيئة Supabase السحابية الحقيقية (الاختبار المحلي تم على PGlite مع shim لـ`auth`/`storage`/الأدوار، وDocker غير مثبت) |
+| الخطوة التالية | التحقق من خلو القاعدة السحابية من أي كائنات غير مقصودة (أنواع/إضافات/دوال/سياسات) ثم تجربة `npx supabase db push --dry-run --remote` وبعد الموافقة `npx supabase db push --remote` |
 
 ---
 

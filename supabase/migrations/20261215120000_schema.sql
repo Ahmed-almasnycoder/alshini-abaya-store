@@ -54,23 +54,6 @@ begin
 end;
 $$;
 
--- هل المستخدم الحالي مدير؟ security definer لتجاوز RLS على profiles
--- ولتفادي أي استدعاء متكرر للسياسة نفسها.
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.profiles
-    where id = auth.uid()
-      and role = 'admin'
-  );
-$$;
-
 -- ---------- الملفات الشخصية ----------
 
 create table public.profiles (
@@ -86,6 +69,24 @@ create table public.profiles (
 
 comment on table public.profiles is
   'ملف العميل/المدير، مرتبط بـ auth.users. الدور الافتراضي customer ولا يمكن ترقيته من العميل.';
+
+-- هل المستخدم الحالي مدير؟ security definer لتجاوز RLS على profiles
+-- ولتفادي أي استدعاء متكرر للسياسة نفسها.
+-- تُعرَّف بعد جدول profiles لأن جسم الدالة يُتحقق منه عند الإنشاء.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where id = auth.uid()
+      and role = 'admin'
+  );
+$$;
 
 -- إنشاء ملف شخصي تلقائياً لكل مستخدم Auth جديد.
 create or replace function public.handle_new_user()

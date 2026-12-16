@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **الـCommit الحالي:** `chore(supabase): initialize CLI and resolve order item permissions` (تهيئة CLI وحل صلاحيات `order_items` — لم تُطبَّق أي migration ولم يُنفَّذ login/link بعد)
+> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **المرحلة الحالية:** Phase 2.5C (`fix(db): order profiles before is_admin and harden grants`) — إصلاح ترتيب `profiles` قبل `is_admin()`، وتوحيد `REVOKE` مع سياسات RLS، وإضافة اختبارات PGlite نظيفة (`@electric-sql/pglite`)، دون تنفيذ أي عملية على القاعدة السحابية
 
 ---
 
@@ -36,7 +36,7 @@
 | Lucide (أيقونات) | 1.91.0 |
 | `@supabase/supabase-js` / `@supabase/ssr` | 2.120.1 / 0.12.7 |
 | Supabase CLI (devDependency) | 3.6.0 (مثبّت بدقة؛ الإعداد المحلي `supabase/config.jsonc`) |
-| اختبارات | Node.js 26 native test runner (`node --test tests`) — بلا مكتبة إضافية |
+| اختبارات | Node.js 26 native test runner (`node --test tests`) + `@electric-sql/pglite@0.6.3` (PostgreSQL محلي داخل العملية لاختبار migrations) |
 | الخطوط | Tajawal (نص) + Cairo (عناوين) عبر `next/font/google` |
 
 **إعدادات Next المهمة (لا تُعطَّل):** `cacheComponents: true` و`partialPrefetching: true` في `next.config.ts`. معها تُقرأ `params`/`searchParams`/`cookies` داخل `<Suspense>`، و`generateStaticParams` يجب أن يعيد عنصراً واحداً على الأقل (يُستخدم `__catalog-empty__` كقيمة حارسة عند غياب المنتجات).
@@ -47,13 +47,13 @@
 
 | البند | الحالة |
 | --- | --- |
-| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني C1–C3 + M2–M5/M7–M14 (`fix(security)`) · Phase 2.5A (تهيئة CLI وحل صلاحيات `order_items`) |
-| آخر Commit برمجي/توثيقي | `chore(supabase): initialize CLI and resolve order item permissions` — تثبيت Supabase CLI، تهيئة الإعداد المحلي، وإزالة سياسة `order_items_admin_insert` الميتة وتوثيق قرار الإنشاء عبر الخادم فقط |
+| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني C1–C3 + M2–M5/M7–M14 (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (إصلاح ترتيب migration + توحيد `REVOKE` + اختبارات PGlite) |
+| آخر Commit برمجي/توثيقي | `fix(db): order profiles before is_admin and harden grants` — إصلاح ترتيب `profiles` قبل `is_admin()`، توحيد صلاحيات `REVOKE`، وإضافة `tests/migrations.test.ts` على PGlite |
 | الفرع / الريموت | `main` / لا Remote |
 | حالة Git | working tree clean بعد الإيداع |
-| ما لم يُتحقق منه فعلياً | ربط المشروع (`login`/`link`)، تطبيق migrations، RLS، Auth، Storage، الاستعلامات الحيّة، الكاش — **كلها تحتاج `PROJECT_REF` وبيانات الدخول ومفاتيح حقيقية وموافقة صاحب المشروع**؛ الإصلاحات الأمنية وتهيئة CLI متحققة محلياً/ساكناً فقط |
-| الاختبارات الآلية | `npm test` → 19 اختباراً ناجحاً (تحقق مدخلات Auth وإعادة التوجيه، تحقق ملفات الإيصالات والمسار، سياسات Storage/RLS/التصلب الأمني وغياب INSERT على `order_items`، حاجز الأسرار) |
-| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`test`/`build` ناجحة بعد Phase 2.5A؛ `npx supabase --version` → `3.6.0` |
+| ما لم يُتحقق منه فعلياً | تطبيق migrations فعلياً على مشروع Supabase السحابي (`db push --remote`)، ومراجعة حالة الكائنات السحابية إذا وُجد أي أثر خارجي، وAuth/Storage/الاستعلامات الحية، والكاش — **كلها تحتاج مراجعة/موافقة صاحب المشروع**؛ الاختبار الجديد تحقق من SQL على PGlite محلياً مع محاكاة `auth`/`storage`/`anon`/`authenticated` عبر shim |
+| الاختبارات الآلية | `npm test` → 22 اختباراً ناجحاً (بما فيها تشغيل migrations الثلاثة على PGlite نظيف والتحقق من RLS والـtriggers وGRANT/REVOKE، بالإضافة لاختبارات Auth والإيصالات وحدود الأمان) |
+| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`test`/`build` ناجحة بعد Phase 2.5C؛ `npx supabase --version` → `3.6.0` |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
 
 ### جدول المراحل
@@ -136,6 +136,14 @@
 - `package.json`/`package-lock.json`: `supabase@3.6.0` كـdevDependency؛ `npx supabase init` أنشأ `supabase/config.jsonc` و`.gitignore` و`README.md` (إعداد محلي فقط). `.env.local` و`.temp/` و`.branches/` مستثناة من Git.
 - لم يُنفَّذ `login` أو `link` أو `db push` أو أي اتصال بقاعدة البيانات، ولم تُنشأ `.env.local`، ولم يبدأ Checkout/خدمة إنشاء الطلبات.
 
+### Phase 2.5C — مراجعة وإصلاح Supabase Migrations (2026-12-16)
+
+- **السبب الجذري لفشل `db push`:** الدالة `public.is_admin()` مكتوبة بـ`language sql`، وفي PostgreSQL يُفحص جسم دوال `sql` وقت الإنشاء (`CREATE FUNCTION`). ولأنها كانت مُعرَّفة قبل `create table public.profiles`، فشل تطبيق `20261215120000_schema.sql` بالخطأ `relation "public.profiles" does not exist (42P01)`.
+- **`supabase/migrations/20261215120000_schema.sql`:** نقل `create table public.profiles` قبل `public.is_admin()` مع توثيق السبب؛ بقية الدوال (`handle_new_user`, `prevent_profile_role_escalation`, `enforce_order_totals`, `record_order_status_change`, `prepare_payment_proof_insert`, `prevent_order_audit_delete`) موضوعة بعد الجداول التي تشير إليها.
+- **`supabase/migrations/20261215121000_rls.sql`:** إضافة `revoke` لصلاحيات الكتابة غير المسموحة على `profiles` (`insert, delete`) و`wishlist_items` (`update`) و`store_settings` (`insert, delete`) وسحب صلاحيات الكتابة من `anon` على كل الجداول، ليتوافق مستوى الامتيازات مع سياسات RLS.
+- **`package.json` / `package-lock.json` / `tests/migrations.test.ts`:** إضافة `@electric-sql/pglite@0.6.3` كـdevDependency واختبارات تطبق migrations الثلاثة داخل معاملات على PostgreSQL نظيف (مع محاكاة `auth`/`storage`/`anon`/`authenticated` عبر `SUPABASE_SHIM`) وتتحقق من الجداول والأنواع والدوال والـtriggers والسياسات و`GRANT`/`REVOKE` وسلوك الأدوار الفعلي.
+- لم تُنفَّذ أي أوامر على قاعدة Supabase السحابية (`db push`, `db reset`, `migration repair`, إلخ).
+
 ### ملفات أساسية إضافية
 
 | المسار | الدور |
@@ -168,7 +176,7 @@
 
 ### ما هو غير مختبر بعد (يجب ذكره في أي تقرير)
 
-- تطبيق SQL على PostgreSQL/Supabase فعلي، وسلوك RLS وStorage policies حياً.
+- تطبيق SQL الفعلي على بيئة Supabase السحابية المُدارة (`auth`/`storage` الحقيقيان)، إذ تم الاختبار المحلي على `@electric-sql/pglite` باستخدام shim لـ`auth` و`storage` والأدوار (Docker غير مثبت).
 - تسجيل حساب/تأكيد بريد/دخول/خروج/استعادة كلمة مرور فعلياً.
 - استعلامات وفلاتر الكتالوج على بيانات حقيقية (حالياً فقط بيانات المعاينة).
 - إنشاء روابط موقعة للإيصالات ورفع ملفات فعلياً.

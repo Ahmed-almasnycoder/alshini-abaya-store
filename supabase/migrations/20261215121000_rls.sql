@@ -273,6 +273,19 @@ revoke insert, delete on table public.orders from anon, authenticated;
 revoke insert, delete on table public.order_items from anon, authenticated;
 revoke insert, update, delete on table public.order_status_history from anon, authenticated;
 revoke insert, delete on table public.payment_proofs from anon, authenticated;
+revoke insert, delete on table public.profiles from anon, authenticated;
+revoke update on table public.wishlist_items from anon, authenticated;
+revoke insert, delete on table public.store_settings from anon, authenticated;
+revoke insert, update, delete on table public.categories from anon;
+revoke insert, update, delete on table public.products from anon;
+revoke insert, update, delete on table public.product_images from anon;
+revoke insert, update, delete on table public.product_variants from anon;
+revoke update on table public.profiles from anon;
+revoke insert, delete on table public.wishlist_items from anon;
+revoke update on table public.orders from anon;
+revoke update on table public.order_items from anon;
+revoke update on table public.payment_proofs from anon;
+revoke update on table public.store_settings from anon;
 
 -- is_admin تُستدعى داخل السياسات، فتحتاج صلاحية تنفيذ.
 grant execute on function public.is_admin() to anon, authenticated;
