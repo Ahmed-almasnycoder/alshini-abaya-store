@@ -8,7 +8,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { NAV_LINKS, STORE } from "@/lib/constants";
 
-const MENU_LINKS = [...NAV_LINKS, { label: "الأسئلة الشائعة", href: "/#faq" }];
+const MENU_LINKS = [
+  ...NAV_LINKS,
+  { label: "حسابي", href: "/account" },
+  { label: "الأسئلة الشائعة", href: "/#faq" },
+];
 
 type MobileMenuProps = {
   open: boolean;

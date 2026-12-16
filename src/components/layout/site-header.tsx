@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Search } from "lucide-react";
+import { Menu, Search, UserRound } from "lucide-react";
 
 import { SearchDialog } from "@/components/catalog/search-dialog";
 import { CartButton } from "@/components/layout/cart-button";
@@ -85,6 +85,14 @@ export function SiteHeader() {
               >
                 <Search className="size-5" aria-hidden="true" />
               </button>
+
+              <Link
+                href="/account"
+                className="grid size-11 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ink-900/5 hover:text-ink-950"
+                aria-label="حسابي"
+              >
+                <UserRound className="size-5" aria-hidden="true" />
+              </Link>
 
               <WishlistHeaderButton />
 
