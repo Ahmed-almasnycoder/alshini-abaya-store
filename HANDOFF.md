@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **آخر Commit برمجي:** `dc009ea` · **آخر Commit توثيقي:** `89e8f74`
+> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **الـCommit الحالي:** `fix(security): harden Supabase policies and auth redirects` (إصلاحات أمنية ساكنة — لم تُطبَّق على قاعدة حقيقية بعد)
 
 ---
 
@@ -45,14 +45,13 @@
 
 | البند | الحالة |
 | --- | --- |
-| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) |
-| آخر Commit برمجي | `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests |
-| آخر Commit توثيقي | `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results |
+| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني C1–C3 + M2–M5/M7–M14 (`fix(security)`) |
+| آخر Commit برمجي/توثيقي | `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وخدمة رفع الإيصالات وإعادة التوجيه + توثيق |
 | الفرع / الريموت | `main` / لا Remote |
-| حالة Git | working tree clean بعد إيداع التوثيق |
-| ما لم يُتحقق منه فعلياً | تطبيق migrations، RLS، Auth، Storage، الاستعلامات الحيّة، الكاش — **كلها تحتاج مشروع Supabase ومفاتيح حقيقية** |
-| الاختبارات الآلية | `npm test` → 13 اختباراً ناجحاً (تحقق مدخلات Auth، تحقق ملفات الإيصالات بالبايتات السحرية، سياسات Storage/RLS ساكنة، حاجز الأسرار) |
-| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`build` ناجحة؛ فحص إنتاج محلي على المنفذ 3100 لمسارات الكتالوج والبحث والمنتجات وصفحات Auth أعاد النتائج المتوقعة في وضع المعاينة |
+| حالة Git | working tree clean بعد الإيداع |
+| ما لم يُتحقق منه فعلياً | تطبيق migrations، RLS، Auth، Storage، الاستعلامات الحيّة، الكاش — **كلها تحتاج مشروع Supabase ومفاتيح حقيقية**؛ الإصلاحات الأمنية الجديدة متحققة ساكناً/اختبارات Node فقط |
+| الاختبارات الآلية | `npm test` → 19 اختباراً ناجحاً (تحقق مدخلات Auth وإعادة التوجيه، تحقق ملفات الإيصالات والمسار، سياسات Storage/RLS/التصلب الأمني ساكنة، حاجز الأسرار) |
+| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`test`/`build` ناجحة بعد التصلب الأمني؛ فحص إنتاج محلي سابق على المنفذ 3100 بقي كما هو (لم تتغير الواجهة) |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
 
 ### جدول المراحل
@@ -64,6 +63,7 @@
 | Phase 3 | صفحات الأقسام على بيانات حقيقية/معاينة، صفحة المنتج، `/search` و`/api/search`، أقسام الرئيسية، `sitemap` | `5d2945d` |
 | Phase 4 | تسجيل/دخول/استعادة/إعادة تعيين/حساب، Server Actions، `proxy.ts`، `/auth/callback` | `7099644` |
 | Phase 5 | Buckets وسياسات Storage، تحقق الإيصالات، روابط موقعة، اختبارات Node | `dc009ea` |
+| تصلب أمني | إصلاح C1–C3 وM2–M5/M7–M14: منع تزوير الإيصالات والرفع المباشر، `safeRedirectPath`، triggers الإجماليات/التدقيق، `search_path = ''`، خدمة رفع خادمية | `fix(security)` |
 
 ---
 
@@ -79,7 +79,7 @@
 ### Phase 2.3 — RLS (`f158272`)
 
 - الملف: `supabase/migrations/20261215121000_rls.sql`.
-- الزائر يقرأ الكتالوج المنشور النشط فقط. العميل يقرأ/يحدّث ملفه (الدور محمي بـtrigger)، ويدير مفضلته، ويقرأ طلباته وبنودها وسجل حالاتها وإيصالاته. `orders` ليس فيها سياسة INSERT للعميل (الإنشاء لاحقاً عبر service role). لا UPDATE/DELETE للإيصالات من العميل. الإدارة وحدها تدير الكتالوج والحالات والإيصالات. `is_admin()` security definer. صلاحيات تنفيذ الدوال الداخلية مسحوبة من العملاء.
+- الزائر يقرأ الكتالوج المنشور النشط فقط. العميل يقرأ/يحدّث ملفه (الدور و`id` و`created_at` محمية بـtrigger)، ويدير مفضلته (لمنتج منشور ونشط فقط)، ويقرأ طلباته وبنودها وسجل حالاتها وإيصالاته. `orders` ليس فيها سياسة INSERT للعميل (الإنشاء لاحقاً عبر service role). لا INSERT/UPDATE/DELETE للإيصالات من العميل؛ الرفع عبر خدمة الخادم والإدارة تراجع بـ`UPDATE` فقط، ولا حذف فعلي للطلبات/البنود/السجل/الإيصالات. `is_admin()` security definer، وكل دوال `security definer` بـ`search_path = ''`. صلاحيات تنفيذ الدوال الداخلية وكتابة العميل غير المسموحة مسحوبة من العملاء.
 
 ### Phase 2.4 + 3 — الربط والكتالوج (`d106b8c`, `5d2945d`)
 
@@ -105,14 +105,26 @@
 
 - `supabase/migrations/20261215122000_storage.sql`:
   - `product-images` و`category-images`: عامّان، حد 5 MB، JPEG/PNG/WebP، قراءة عامة وكتابة للإدارة عبر `public.is_admin()`.
-  - `payment-proofs`: خاص (`public = false`)، حد 5 MB، JPEG/PNG/WebP/PDF، مسار `{user_id}/{order_id}/{file_name}`. SELECT لصاحب المجلد أو الإدارة؛ INSERT للعميل فقط في مساره ولمجلدين وطلب يملكه وغير ملغى؛ UPDATE/DELETE للإدارة فقط. لا وصول لـ`anon`.
-- `src/lib/storage/validation.ts` (نقي، بلا اعتماديات): `detectPaymentProofMime()` بالبايتات السحرية، `validatePaymentProofFile()` للتحقق من الحجم والنوع المعلن والامتداد، و`parsePaymentProofStoragePath()` لصيغة المسار. الثوابت تطابق قيود القاعدة والـbucket.
+  - `payment-proofs`: خاص (`public = false`)، حد 5 MB، JPEG/PNG/WebP/PDF. بعد التصلب الأمني: SELECT لصاحب المجلد أو الإدارة؛ لا INSERT ولا DELETE لأي جلسة عميل (الرفع عبر خدمة الخادم بمفتاح `service role`)؛ UPDATE للإدارة فقط. لا وصول لـ`anon`.
+- `src/lib/storage/validation.ts` (نقي، بلا اعتماديات): `detectPaymentProofMime()` بالبايتات السحرية، `validatePaymentProofFile()` للتحقق من الحجم والنوع المعلن والامتداد، `parsePaymentProofStoragePath()` لصيغة المسار، `isPaymentProofUuid()` و`canUserUploadPaymentProof()` و`buildPaymentProofStoragePath()` لخدمة الرفع. الثوابت تطابق قيود القاعدة والـbucket.
+- `src/lib/storage/payment-proof-upload.ts` (`server-only`): `uploadPaymentProofForCurrentUser()` تتحقق من جلسة المستخدم وملكية الطلب وحالته وملفه، ثم ترفع بمفتاح service role وتنشئ صف الإيصال بحالة `pending` وبيانات خادمية، وتنظّف الكائن عند فشل حفظ الصف. لا تُستدعى من واجهة بعد.
 - `src/lib/storage/payment-proof-url.ts` (`server-only`): `createPaymentProofSignedUrl()` ينشئ رابطاً موقّعاً بجلسة المستخدم (تحترم RLS) عبر `getSupabaseServerClient()`، مدة افتراضية 300 ثانية ومحصورة 30–3600 ثانية، ويعيد `null` عند الفشل/عدم الإعداد. لا يستخدم service role ولا يوجد رابط عام للإيصالات.
-- `tests/`: 13 اختباراً عبر Node native TS test runner (`npm test`):
-  - `payment-proof.test.ts` (البايتات السحرية، الحجم، التنكّر، المسار)
-  - `auth-validation.test.ts` (التحقق وإعادة التوجيه الآمن)
-  - `security-boundaries.test.ts` (سياسات Storage/RLS ساكنة، حظر الأسرار، حاجز `server-only`)
+- `tests/`: 19 اختباراً عبر Node native TS test runner (`npm test`):
+  - `payment-proof.test.ts` (البايتات السحرية، الحجم، التنكّر، المسار، الملكية وبناء المسار)
+  - `auth-validation.test.ts` (التحقق وإعادة التوجيه الآمن ومحارف التحكم)
+  - `security-boundaries.test.ts` (سياسات Storage/RLS والتصلب الأمني ساكنة، حظر الأسرار، حاجز `server-only`)
 - `tsconfig.json`: `allowImportingTsExtensions: true` (لازم لاستيراد `.ts` في اختبارات Node). `package.json`: سكربت `test`.
+
+### تصلب أمني بعد مراجعة ما قبل التطبيق (2026-12-16 — `fix(security)`)
+
+- **C1 — منع تزوير الإيصالات:** أُزيلت سياسة `payment_proofs_insert_own_order` وسُحبت صلاحيات INSERT/DELETE على `payment_proofs` من `anon`/`authenticated`. أُضيف trigger `payment_proofs_prepare_insert` (search_path فارغ) يفرض `status = 'pending'`، ويصفّر `reviewed_by`/`reviewed_at`/`review_note`، ويتحقق من مسار `{user_id}/{order_id}/{file_name}` وتطابق `file_name` مع الكائن وملكية الطلب وعدم إلغائه. أُنشئت خدمة خادمية `src/lib/storage/payment-proof-upload.ts` (`server-only`) تنشئ الصف بقيم خادمية فقط بعد التحقق من الجلسة والملكية والملف.
+- **C2 — منع الرفع المباشر:** أُزيلت سياسة INSERT على `storage.objects` لـ`payment-proofs` وسياسة حذف الإدارة، وبقي bucket خاصاً (`public = false`) بلا سياسة `anon`. الخدمة الخادمية ترفع بمفتاح `service role` عبر `getSupabaseAdminClient()` بعد `validatePaymentProofFile()` وتوليد المسار من الخادم عبر `buildPaymentProofStoragePath()` (UUID/امتداد)، وتُنظّف الكائن عند فشل حفظ الصف. لا واجهة رفع بعد.
+- **C3 — إعادة التوجيه:** `safeRedirectPath()` ترفض كل محارف التحكم U+0000–U+001F وU+007F، وتتحقق عبر `new URL` مقابل أصل ثابت وترفض أي أصل مختلف؛ اختبارات تغطي `/\t/evil.com` و`/\n/evil.com` وبقية المحارف مع بقاء المسارات الداخلية.
+- **M2/M3/M5:** trigger `orders_enforce_totals` يرفض تحديث إجماليات الطلب إن لم تطابق `subtotal` مجموع `order_items.line_total` و`total` المعادلة؛ trigger الملف الشخصي يمنع تغيير `created_at`؛ سياسة إضافة المفضلة تشترط منتجاً `is_published` و`is_active`.
+- **M4:** أُزيلت سياسات DELETE للطلبات وبنودها وسجل حالاتها وإيصالاتها (وStorage للإيصالات)، وأُضيفت triggers `*_prevent_delete` ترفض الحذف الفعلي؛ الإلغاء عبر الحالة أو الأرشفة.
+- **M7–M10:** توحيد تعليمات تطبيق migrations في `docs/DATABASE.md` (مسار CLI واحد أو يدوي بمعاملة واحدة، و`storage.sql` مرة واحدة)، وإضافة `NEXT_PUBLIC_SITE_URL` وRedirect URLs بصيغة `**` لتغطية `?next=...`، وتحديث `.env.example`.
+- **M12–M14:** `handle_new_user` يقتطع `full_name`/`phone` إلى 120/20 بعد `btrim`؛ جميع دوال `security definer` تستخدم `set search_path = ''` مع تأهيل كامل للمراجع؛ توثيق تصميم Checkout المستقبلي (حساب المجاميع في الخادم، معاملة واحدة، مسار الإيصال مربوط بالمستخدم والطلب).
+- **الاختبارات:** أُضيفت اختبارات انحدار في `tests/security-boundaries.test.ts` و`tests/auth-validation.test.ts` و`tests/payment-proof.test.ts` (19 اختباراً ناجحاً)، ولا تزال كل الاختبارات الحيوية على Supabase مؤجلة.
 
 ### ملفات أساسية إضافية
 
@@ -136,13 +148,13 @@
 ### ما يلزم قبل أي اختبار حقيقي
 
 1. إنشاء مشروع Supabase ونسخ `.env.example` إلى `.env.local` وملء:
-   `NEXT_PUBLIC_SUPABASE_URL`، `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`، `SUPABASE_SECRET_KEY`.
-2. تطبيق migrations الثلاثة بالترتيب (`supabase link` ثم `supabase db push`، أو SQL Editor يدوياً).
-3. ضبط Authentication → URL Configuration (Site URL + Redirect URLs `/auth/callback` محلياً وعلى النطاق).
-4. إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً:
-   `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>';`
+   `NEXT_PUBLIC_SITE_URL` (نطاق الموقع في الإنتاج)، `NEXT_PUBLIC_SUPABASE_URL`، `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`، `SUPABASE_SECRET_KEY`.
+2. تطبيق migrations الثلاثة بالترتيب **مرة واحدة** (`supabase link` ثم `supabase db push`، أو SQL Editor يدوياً داخل معاملة لكل ملف)؛ راجع `docs/DATABASE.md` §1 و§7 ولا تخلط المسارين.
+3. ضبط Authentication → URL Configuration: Site URL، وRedirect URLs مثل `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` لتغطية `?next=...`.
+4. إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً داخل معاملة مع التحقق من صف واحد:
+   `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;`
 5. إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
-6. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build` واختبار RLS/Auth/Storage فعلياً بحسابات زائر/عميل/مدير.
+6. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build` واختبار RLS/Auth/Storage فعلياً بحسابات زائر/عميل/مدير، ومحاولة رفع إيصال مباشرة (يجب أن تفشل) وإدخال إيصال بحالة `approved` من العميل (يجب أن يفشل)، ورفض `next=/\t/evil.com`.
 
 ### ما هو غير مختبر بعد (يجب ذكره في أي تقرير)
 
@@ -167,7 +179,7 @@
 9. **لا تبدأ مرحلة جديدة دون موافقة صاحب المشروع**.
 10. الأسرار في `.env.local` فقط — لا مفاتيح ولا بيانات حقيقية داخل المستودع. الاختبارات تفحص المصدر آلياً ضد أنماط التسريب.
 11. لا تُجرِ Checkout/إنشاء طلبات/دفع/إشعارات قبل عرض التصميم وأخذ الموافقة؛ ولا تحذف بيانات المعاينة حتى يُتحقق من الربط الحقيقي.
-12. مجاميع الطلب تُحسب في الخادم فقط، و`order_items` يحفظ نسخة الاسم والسعر والكمية، والإيصالات خاصة دائماً.
+12. مجاميع الطلب تُحسب في الخادم فقط، و`order_items` يحفظ نسخة الاسم والسعر والكمية، والإيصالات خاصة دائماً؛ لا كتابة مباشرة للعميل على الطلبات أو الإيصالات، ولا حذف فعلي لسجل التدقيق.
 
 ---
 
@@ -189,7 +201,7 @@
 | `src/lib/` | `env.ts`، `env.server.ts`، `catalog/*`، `data/*`، `supabase/*`، `auth/*`، `storage/*`، `constants.ts`، `site.ts`، `utils.ts` |
 | `src/types/` | `domain.ts`، `database.ts`، `server-only.d.ts` |
 | `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql` |
-| `tests/` | اختبارات Node: ملفات الإيصالات، تحقق Auth، حدود الأمان وRLS/Storage |
+| `tests/` | اختبارات Node: ملفات الإيصالات، تحقق Auth وإعادة التوجيه، حدود الأمان والتصلب الأمني (RLS/Storage/Auth) |
 | `docs/` | `CACHING.md`، `DATABASE.md` |
 | `public/patterns/` | زخارف SVG مستخدمة في الخلفيات |
 

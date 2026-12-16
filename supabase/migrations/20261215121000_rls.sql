@@ -140,7 +140,16 @@ create policy "wishlist_items_insert_own"
 on public.wishlist_items
 for insert
 to authenticated
-with check (user_id = auth.uid());
+with check (
+  user_id = auth.uid()
+  and exists (
+    select 1
+    from public.products p
+    where p.id = product_id
+      and p.is_published
+      and p.is_active
+  )
+);
 
 create policy "wishlist_items_delete_own"
 on public.wishlist_items
@@ -166,11 +175,7 @@ to authenticated
 using (public.is_admin())
 with check (public.is_admin());
 
-create policy "orders_admin_delete"
-on public.orders
-for delete
-to authenticated
-using (public.is_admin());
+-- لا سياسة DELETE: الطلبات وسجل التدقيق لا تُحذف؛ الإلغاء عبر status = 'cancelled'.
 
 -- ---------- بنود الطلب ----------
 
@@ -187,12 +192,20 @@ using (
   )
 );
 
-create policy "order_items_admin_all"
+create policy "order_items_admin_insert"
 on public.order_items
-for all
+for insert
+to authenticated
+with check (public.is_admin());
+
+create policy "order_items_admin_update"
+on public.order_items
+for update
 to authenticated
 using (public.is_admin())
 with check (public.is_admin());
+
+-- لا سياسة DELETE: بنود الطلب وسجل التدقيق غير قابلة للحذف.
 
 -- ---------- سجل حالات الطلب ----------
 
@@ -228,20 +241,9 @@ using (
   )
 );
 
-create policy "payment_proofs_insert_own_order"
-on public.payment_proofs
-for insert
-to authenticated
-with check (
-  uploaded_by = auth.uid()
-  and exists (
-    select 1
-    from public.orders o
-    where o.id = order_id
-      and o.user_id = auth.uid()
-      and o.status <> 'cancelled'
-  )
-);
+-- لا سياسة INSERT للعميل: السجل يُنشأ عبر خدمة الخادم (service role) بعد التحقق من
+-- ملكية الطلب والملف، وtrigger payment_proofs_prepare_insert يفرض status = 'pending'
+-- ويمنع تعيين reviewed_by/reviewed_at/review_note من العميل.
 
 -- المراجعة والتعديل للإدارة فقط.
 create policy "payment_proofs_admin_update"
@@ -251,11 +253,7 @@ to authenticated
 using (public.is_admin())
 with check (public.is_admin());
 
-create policy "payment_proofs_admin_delete"
-on public.payment_proofs
-for delete
-to authenticated
-using (public.is_admin());
+-- لا سياسة DELETE: الإيصالات جزء من سجل التدقيق ولا تُحذف؛ الرفض عبر status = 'rejected'.
 
 -- ---------- إعدادات المتجر ----------
 
@@ -274,6 +272,12 @@ with check (public.is_admin());
 
 -- ---------- صلاحيات الدوال ----------
 
+-- سحب صلاحيات الكتابة المباشرة غير المسموحة من أدوار العميل.
+revoke insert, delete on table public.orders from anon, authenticated;
+revoke insert, delete on table public.order_items from anon, authenticated;
+revoke insert, update, delete on table public.order_status_history from anon, authenticated;
+revoke insert, delete on table public.payment_proofs from anon, authenticated;
+
 -- is_admin تُستدعى داخل السياسات، فتحتاج صلاحية تنفيذ.
 grant execute on function public.is_admin() to anon, authenticated;
 
@@ -282,3 +286,6 @@ revoke all on function public.handle_new_user() from public, anon, authenticated
 revoke all on function public.prevent_profile_role_escalation() from public, anon, authenticated;
 revoke all on function public.record_order_status_change() from public, anon, authenticated;
 revoke all on function public.set_updated_at() from public, anon, authenticated;
+revoke all on function public.enforce_order_totals() from public, anon, authenticated;
+revoke all on function public.prepare_payment_proof_insert() from public, anon, authenticated;
+revoke all on function public.prevent_order_audit_delete() from public, anon, authenticated;

@@ -3,7 +3,10 @@ import { test } from "node:test";
 
 import {
   PAYMENT_PROOF_MAX_BYTES,
+  buildPaymentProofStoragePath,
+  canUserUploadPaymentProof,
   detectPaymentProofMime,
+  isPaymentProofUuid,
   parsePaymentProofStoragePath,
   validatePaymentProofFile,
 } from "../src/lib/storage/validation.ts";
@@ -144,4 +147,44 @@ test("parsePaymentProofStoragePath يفرض بنية {user_id}/{order_id}/{file_
   assert.equal(parsePaymentProofStoragePath(`${userId}/${orderId}/.hidden.jpg`), null);
   assert.equal(parsePaymentProofStoragePath(`not-a-uuid/${orderId}/receipt.jpg`), null);
   assert.equal(parsePaymentProofStoragePath(`${userId}/${orderId}/ملف.jpg`), null);
+});
+
+test("isPaymentProofUuid وcanUserUploadPaymentProof يفرضان الملكية وحالة الطلب", () => {
+  const userId = "11111111-1111-4111-8111-111111111111";
+  const otherUser = "33333333-3333-4333-8333-333333333333";
+  const orderId = "22222222-2222-4222-8222-222222222222";
+
+  assert.equal(isPaymentProofUuid(userId), true);
+  assert.equal(isPaymentProofUuid(userId.toUpperCase()), true);
+  assert.equal(isPaymentProofUuid("not-a-uuid"), false);
+  assert.equal(isPaymentProofUuid(`${orderId}/receipt.jpg`), false);
+
+  assert.equal(canUserUploadPaymentProof(userId, { userId, status: "pending" }), true);
+  assert.equal(canUserUploadPaymentProof(userId, { userId, status: "confirmed" }), true);
+  assert.equal(canUserUploadPaymentProof(userId, { userId, status: "cancelled" }), false);
+  assert.equal(canUserUploadPaymentProof(userId, { userId: otherUser, status: "pending" }), false);
+  assert.equal(canUserUploadPaymentProof(userId, { userId: null, status: "pending" }), false);
+  assert.equal(canUserUploadPaymentProof("", { userId: "", status: "pending" }), false);
+});
+
+test("buildPaymentProofStoragePath يولّد مساراً خادمياً بأجزاء UUID صغيرة", () => {
+  const userId = "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA";
+  const orderId = "BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBBBB";
+  const fileId = "CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCCCC";
+
+  assert.equal(
+    buildPaymentProofStoragePath(userId, orderId, "jpg", fileId),
+    `${userId.toLowerCase()}/${orderId.toLowerCase()}/${fileId.toLowerCase()}.jpg`,
+  );
+  assert.equal(
+    buildPaymentProofStoragePath(userId, orderId, "webp", fileId)?.endsWith(".webp"),
+    true,
+  );
+  assert.equal(buildPaymentProofStoragePath("not-uuid", orderId, "jpg", fileId), null);
+  assert.equal(buildPaymentProofStoragePath(userId, "not-uuid", "jpg", fileId), null);
+  assert.equal(buildPaymentProofStoragePath(userId, orderId, "jpg", "not-uuid"), null);
+  assert.equal(
+    buildPaymentProofStoragePath(userId, orderId, "pdf", fileId)?.endsWith(".pdf"),
+    true,
+  );
 });

@@ -85,10 +85,10 @@ test("migration التخزين يعرّف 3 buckets بالحدود الصحيح�
   assert.deepEqual(proofs.mimeTypes, ["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 });
 
-test("سياسات Storage: العامة قراءة فقط والإدارة تكتب، والإيصالات خاصة", () => {
+test("سياسات Storage: العامة قراءة/كتابة إدارية، والإيصالات بلا كتابة مباشرة من العميل", () => {
   const sql = read("supabase/migrations/20261215122000_storage.sql");
   const policies = storagePolicies(sql);
-  assert.equal(policies.length, 12, "يجب أن تكون كل سياسات storage.objects معرّفة");
+  assert.equal(policies.length, 10, "يجب أن تكون كل سياسات storage.objects معرّفة");
 
   for (const bucketId of ["product-images", "category-images"]) {
     const blocks = policies.filter((block) => block.includes(`'${bucketId}'`));
@@ -109,11 +109,25 @@ test("سياسات Storage: العامة قراءة فقط والإدارة تك
   }
 
   const proofPolicies = policies.filter((block) => block.includes("'payment-proofs'"));
-  assert.equal(proofPolicies.length, 4, "سياسات payment-proofs يجب أن تكون 4");
+  assert.equal(
+    proofPolicies.length,
+    2,
+    "سياسات payment-proofs يجب أن تكون SELECT وUPDATE إداري فقط",
+  );
   assert.equal(
     proofPolicies.some((block) => /\bto\b[^;]*\banon\b/i.test(block)),
     false,
     "لا يُسمح للزائر بأي سياسة على الإيصالات",
+  );
+  assert.equal(
+    proofPolicies.some((block) => /\bfor insert\b/i.test(block)),
+    false,
+    "لا يُسمح برفع مباشر إلى payment-proofs من جلسة العميل",
+  );
+  assert.equal(
+    proofPolicies.some((block) => /\bfor delete\b/i.test(block)),
+    false,
+    "لا يُسمح بحذف كائنات الإيصالات من جلسة العميل أو الإدارة",
   );
 
   for (const block of proofPolicies) {
@@ -125,19 +139,24 @@ test("سياسات Storage: العامة قراءة فقط والإدارة تك
   assert.match(selectPolicy, /\(storage\.foldername\(name\)\)\[1\]\s*=\s*auth\.uid\(\)::text/);
   assert.match(selectPolicy, /public\.is_admin\(\)/);
 
-  const insertPolicy = proofPolicies.find((block) => /\bfor insert\b/i.test(block));
-  assert.ok(insertPolicy);
-  assert.match(insertPolicy, /array_length\(storage\.foldername\(name\), 1\)\s*=\s*2/);
-  assert.match(insertPolicy, /\(storage\.foldername\(name\)\)\[1\]\s*=\s*auth\.uid\(\)::text/);
-  assert.match(insertPolicy, /from public\.orders o/);
-  assert.match(insertPolicy, /o\.user_id\s*=\s*auth\.uid\(\)/);
-  assert.match(insertPolicy, /o\.status\s*<>\s*'cancelled'/);
-
   const updatePolicy = proofPolicies.find((block) => /\bfor update\b/i.test(block));
-  const deletePolicy = proofPolicies.find((block) => /\bfor delete\b/i.test(block));
-  assert.ok(updatePolicy && deletePolicy);
-  assert.match(updatePolicy, /public\.is_admin\(\)/);
-  assert.match(deletePolicy, /public\.is_admin\(\)/);
+  assert.ok(updatePolicy);
+  assert.match(updatePolicy, /bucket_id = 'payment-proofs' and public\.is_admin\(\)/);
+  assert.match(
+    updatePolicy,
+    /with check \(bucket_id = 'payment-proofs' and public\.is_admin\(\)\)/i,
+  );
+
+  assert.match(
+    sql,
+    /drop policy if exists "payment_proofs_storage_insert_own_order" on storage\.objects;/i,
+  );
+  assert.match(
+    sql,
+    /drop policy if exists "payment_proofs_storage_admin_delete" on storage\.objects;/i,
+  );
+  assert.doesNotMatch(sql, /create policy "payment_proofs_storage_insert_own_order"/i);
+  assert.doesNotMatch(sql, /create policy "payment_proofs_storage_admin_delete"/i);
 });
 
 test("RLS: لا إنشاء طلب أو ملف شخصي من العميل ولا ترقية دور أو تعديل إيصال", () => {
@@ -151,6 +170,11 @@ test("RLS: لا إنشاء طلب أو ملف شخصي من العميل ولا 
     false,
     "orders لا تقبل INSERT من anon/authenticated",
   );
+  assert.equal(
+    orderPolicies.some((block) => /\bfor delete\b/i.test(block)),
+    false,
+    "orders لا تُحذف؛ الإلغاء عبر الحالة",
+  );
 
   const profilePolicies = tablePolicies(rls, "profiles");
   assert.equal(
@@ -160,38 +184,181 @@ test("RLS: لا إنشاء طلب أو ملف شخصي من العميل ولا 
   );
 
   const proofPolicies = tablePolicies(rls, "payment_proofs");
+  assert.equal(
+    proofPolicies.some((block) => /\bfor insert\b/i.test(block)),
+    false,
+    "إيصال بحالة approved من العميل مرفوض: لا توجد سياسة INSERT على payment_proofs",
+  );
+  assert.equal(
+    proofPolicies.some((block) => /\bfor delete\b/i.test(block)),
+    false,
+    "payment_proofs لا تُحذف؛ الرفض عبر status = 'rejected'",
+  );
+
   const proofWrites = proofPolicies.filter(
     (block) => /\bfor update\b/i.test(block) || /\bfor delete\b/i.test(block),
   );
-  assert.ok(proofWrites.length >= 2);
+  assert.equal(proofWrites.length, 1, "الكتابة الوحيدة المتبقية للإدارة هي UPDATE");
   for (const block of proofWrites) {
     assert.match(block, /public\.is_admin\(\)/);
   }
 
-  const proofUpdateOrDeleteForCustomers = proofPolicies.filter(
-    (block) =>
-      (/\bfor update\b/i.test(block) || /\bfor delete\b/i.test(block)) &&
-      !/public\.is_admin\(\)/i.test(block),
+  const wishlistInsert = tablePolicies(rls, "wishlist_items").find((block) =>
+    /\bfor insert\b/i.test(block),
   );
-  assert.equal(proofUpdateOrDeleteForCustomers.length, 0);
+  assert.ok(wishlistInsert);
+  assert.match(wishlistInsert, /user_id = auth\.uid\(\)/);
+  assert.match(wishlistInsert, /p\.is_published/);
+  assert.match(wishlistInsert, /p\.is_active/);
+
+  for (const table of ["orders", "order_items", "order_status_history", "payment_proofs"]) {
+    assert.doesNotMatch(
+      rls,
+      new RegExp(`create policy[^;]*\\bon\\s+public\\.${table}\\b[^;]*\\bfor delete\\b`, "i"),
+      `${table} لا تقبل الحذف`,
+    );
+  }
+
+  assert.match(rls, /revoke insert, delete on table public\.orders from anon, authenticated;/i);
+  assert.match(
+    rls,
+    /revoke insert, delete on table public\.order_items from anon, authenticated;/i,
+  );
+  assert.match(
+    rls,
+    /revoke insert, update, delete on table public\.order_status_history from anon, authenticated;/i,
+  );
+  assert.match(
+    rls,
+    /revoke insert, delete on table public\.payment_proofs from anon, authenticated;/i,
+  );
 
   assert.match(schema, /create trigger profiles_prevent_role_escalation/);
   assert.match(schema, /if auth\.uid\(\) is not null and not public\.is_admin\(\) then/);
+  assert.match(schema, /if new\.created_at is distinct from old\.created_at then/);
   assert.match(schema, /check \(total = subtotal \+ shipping_fee - discount_total\)/);
+
+  for (const table of ["orders", "order_items", "order_status_history", "payment_proofs"]) {
+    assert.match(
+      schema,
+      new RegExp(
+        `create trigger ${table}_prevent_delete\\s+before delete on public\\.${table}\\b[\\s\\S]*?execute function public\\.prevent_order_audit_delete\\(\\);`,
+        "i",
+      ),
+      `trigger منع الحذف مفقود على ${table}`,
+    );
+  }
+});
+
+test("C1: trigger الإيصال يفرض pending ويمنع حقول المراجعة ويطابق المسار بالطلب والمستخدم", () => {
+  const schema = read("supabase/migrations/20261215120000_schema.sql");
+  const prepareBlock =
+    schema.match(
+      /create or replace function public\.prepare_payment_proof_insert\(\)[\s\S]*?\$\$;/,
+    )?.[0] ?? "";
+
+  assert.ok(prepareBlock, "دالة prepare_payment_proof_insert مفقودة");
+  assert.match(prepareBlock, /new\.status\s*:=\s*'pending';/);
+  assert.match(prepareBlock, /new\.reviewed_by\s*:=\s*null;/);
+  assert.match(prepareBlock, /new\.reviewed_at\s*:=\s*null;/);
+  assert.match(prepareBlock, /new\.review_note\s*:=\s*null;/);
+  assert.match(
+    prepareBlock,
+    /split_part\(new\.storage_path, '\/', 1\) is distinct from new\.uploaded_by::text/,
+  );
+  assert.match(
+    prepareBlock,
+    /split_part\(new\.storage_path, '\/', 2\) is distinct from new\.order_id::text/,
+  );
+  assert.match(
+    prepareBlock,
+    /new\.file_name is distinct from split_part\(new\.storage_path, '\/', 3\)/,
+  );
+  assert.match(prepareBlock, /from public\.orders o/);
+  assert.match(prepareBlock, /o\.user_id = new\.uploaded_by/);
+  assert.match(prepareBlock, /o\.status <> 'cancelled'/);
+
+  assert.match(
+    schema,
+    /create trigger payment_proofs_prepare_insert\s+before insert on public\.payment_proofs[\s\S]*?execute function public\.prepare_payment_proof_insert\(\);/i,
+  );
+});
+
+test("M2: تحديث إجمالي الطلب يجب أن يطابق مجموع البنود والشحن والخصم", () => {
+  const schema = read("supabase/migrations/20261215120000_schema.sql");
+  const enforceBlock =
+    schema.match(/create or replace function public\.enforce_order_totals\(\)[\s\S]*?\$\$;/)?.[0] ??
+    "";
+
+  assert.ok(enforceBlock, "دالة enforce_order_totals مفقودة");
+  assert.match(enforceBlock, /select coalesce\(sum\(oi\.line_total\), 0\)/);
+  assert.match(enforceBlock, /from public\.order_items oi/);
+  assert.match(enforceBlock, /if new\.subtotal::bigint is distinct from items_subtotal then/);
+  assert.match(
+    enforceBlock,
+    /if new\.total::bigint is distinct from\s+\(items_subtotal \+ new\.shipping_fee - new\.discount_total\) then/,
+  );
+  assert.match(
+    schema,
+    /create trigger orders_enforce_totals\s+before update of subtotal, shipping_fee, discount_total, total on public\.orders[\s\S]*?execute function public\.enforce_order_totals\(\);/i,
+  );
+});
+
+test("M12/M13: search_path فارغ لكل دوال security definer وحدود metadata مفروضة", () => {
+  const schema = read("supabase/migrations/20261215120000_schema.sql");
+  assert.doesNotMatch(schema, /set search_path\s*=\s*public/i);
+
+  const functions = [...schema.matchAll(/create or replace function[\s\S]*?\$\$;/g)].map(
+    (match) => match[0],
+  );
+  const definerFunctions = functions.filter((block) => /security definer/i.test(block));
+  assert.ok(definerFunctions.length >= 6, "يجب فحص جميع دوال security definer");
+
+  for (const block of definerFunctions) {
+    assert.match(block, /set search_path = ''/, "دالة security definer بلا search_path فارغ");
+  }
+
+  const handleNewUser =
+    schema.match(/create or replace function public\.handle_new_user\(\)[\s\S]*?\$\$;/)?.[0] ?? "";
+  assert.match(handleNewUser, /pg_catalog\.left\([\s\S]*?120\s*\)/);
+  assert.match(handleNewUser, /pg_catalog\.left\([\s\S]*?20\s*\)/);
+  assert.match(handleNewUser, /pg_catalog\.btrim\(new\.raw_user_meta_data ->> 'full_name'\)/);
+  assert.match(handleNewUser, /pg_catalog\.btrim\(new\.raw_user_meta_data ->> 'phone'\)/);
+});
+
+test("C2: خدمة رفع الإيصالات خادمية فقط وبمفتاح service role ولا تكشف الأسرار", () => {
+  const uploadService = read("src/lib/storage/payment-proof-upload.ts");
+
+  assert.match(uploadService, /^\s*import\s+["']server-only["']/m);
+  assert.match(uploadService, /getSupabaseAdminClient/);
+  assert.match(uploadService, /getCurrentUser/);
+  assert.match(uploadService, /validatePaymentProofFile\(/);
+  assert.match(uploadService, /canUserUploadPaymentProof\(/);
+  assert.match(uploadService, /buildPaymentProofStoragePath\(/);
+  assert.match(uploadService, /status:\s*"pending"/);
+  assert.match(uploadService, /upsert:\s*false/);
+  assert.match(uploadService, /\.remove\(\[storagePath\]\)/);
+  assert.doesNotMatch(uploadService, /getSupabaseBrowserClient|getSupabaseServerClient/);
+  assert.doesNotMatch(uploadService, /SUPABASE_SECRET_KEY|secretKey/);
+  assert.doesNotMatch(uploadService, /console\.log/);
 });
 
 test("حدود الأمان: لا أسرار في الملفات المصدرية والوحدات الحساسة على السيرفر فقط", () => {
   const scannedRoots = ["src", "supabase", "docs", "tests"];
-  const extraFiles = ["HANDOFF.md", "PROJECT_CHANGELOG.md", "README.md", "next.config.ts"].filter(
-    (file) => {
-      try {
-        read(file);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-  );
+  const extraFiles = [
+    "HANDOFF.md",
+    "PROJECT_CHANGELOG.md",
+    "README.md",
+    "next.config.ts",
+    ".env.example",
+  ].filter((file) => {
+    try {
+      read(file);
+      return true;
+    } catch {
+      return false;
+    }
+  });
 
   const files = [
     ...scannedRoots.flatMap((dir) => walk(dir, (file) => TEXT_EXTENSIONS.test(file))),
@@ -229,6 +396,7 @@ test("حدود الأمان: لا أسرار في الملفات المصدري�
     "@/lib/supabase/admin",
     "@/lib/supabase/server",
     "@/lib/storage/payment-proof-url",
+    "@/lib/storage/payment-proof-upload",
     '"server-only"',
     "'server-only'",
   ];
@@ -245,6 +413,7 @@ test("حدود الأمان: لا أسرار في الملفات المصدري�
     "src/lib/supabase/admin.ts",
     "src/lib/supabase/server.ts",
     "src/lib/storage/payment-proof-url.ts",
+    "src/lib/storage/payment-proof-upload.ts",
   ];
 
   for (const file of serverOnlyModules) {
@@ -262,4 +431,11 @@ test("حدود الأمان: لا أسرار في الملفات المصدري�
 
   const publicStorageHelper = read("src/lib/supabase/storage.ts");
   assert.doesNotMatch(publicStorageHelper, /payment-proofs/);
+
+  const publicEnvModule = read("src/lib/env.ts");
+  assert.doesNotMatch(publicEnvModule, /SUPABASE_SECRET_KEY/);
+
+  const envExample = read(".env.example");
+  assert.match(envExample, /^SUPABASE_SECRET_KEY=\s*$/m);
+  assert.match(envExample, /^NEXT_PUBLIC_SITE_URL=\S+/m);
 });

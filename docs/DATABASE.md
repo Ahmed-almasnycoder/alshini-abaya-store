@@ -18,13 +18,18 @@
 ### الطريقة الموصى بها — Supabase CLI
 
 ```bash
+supabase login
 supabase link --project-ref <PROJECT_REF>
 supabase db push
 ```
 
+تطبّق هذه الطريقة الملفات الثلاثة **مرة واحدة** بالترتيب الزمني وتُسجّل تاريخ الترحيلات في `supabase_migrations.schema_migrations`.
+
 ### الطريقة اليدوية — SQL Editor
 
-نفّذ الملفات بالترتيب نفسه داخل SQL Editor. لا تعُد تشغيل ملفاً سبق تطبيقه؛ أنشئ migration جديدة للتعديلات.
+نفّذ الملفات الثلاثة بالترتيب نفسه، كل ملف **مرة واحدة** وداخل معاملة (`begin; ... commit;`). لا تُعِد تشغيل ملف سبق تطبيقه؛ أنشئ migration جديدة للتعديلات.
+
+> **اختر مساراً واحداً:** عند التنفيذ اليدوي لا تُسجَّل الترحيلات في تاريخ Supabase، لذلك قد يعيد `supabase db push` لاحقاً محاولة تطبيق `schema.sql`/`rls.sql` (غير الـidempotent) ويفشل. إمّا تلتزم بالـCLI من البداية، أو تبقى يدوياً وتوثّق الإصدارات المطبقة. لا تخلط بين المسارين. **ملف `storage.sql` يُطبَّق مرة واحدة فقط ضمن هذه القائمة** (لا خطوة منفصلة لإعادة تطبيقه).
 
 > **لا يوجد مشروع Supabase مرتبط بعد.** حتى تُنشأ `.env.local` بمفاتيح المشروع وتُطبَّق الملفات، تبقى الواجهة على بيانات المعاينة المحلية.
 
@@ -50,16 +55,16 @@ store_settings (صف واحد)
 
 | الجدول | المبرر | قرارات مهمة |
 | --- | --- | --- |
-| `profiles` | دور العميل/المدير وبياناته | الدور الافتراضي `customer`؛ trigger يمنع ترقية الذات |
+| `profiles` | دور العميل/المدير وبياناته | الدور الافتراضي `customer`؛ trigger يمنع ترقية الذات وتغيير `created_at` |
 | `categories` | تصنيفات فرعية داخل الأقسام الثلاثة | `department` يحدد `/abayas` و`/cosmetics` و`/accessories` |
 | `products` | المنتج الأساسي وسعره ومخزونه | `is_published` و`is_active` يحددان الظهور العام |
 | `product_images` | صور المنتج في Storage | صورة أساسية واحدة عبر unique partial index |
 | `product_variants` | المقاسات والألوان ومخزونها | عند وجود متغيرات نشطة تصبح مصدر الإتاحة |
-| `wishlist_items` | مفضلة العميل المسجّل | الزائر يبقى في الذاكرة؛ لا جدول للزوار |
-| `orders` | الطلب وإجمالياته وحالتاه | الإجمالي = `subtotal + shipping_fee - discount_total` بقيد قاعدة بيانات |
-| `order_items` | بنود الطلب ونسخته التاريخية | `line_total` عمود محسوب؛ لا تعديل من العميل |
-| `order_status_history` | تدقيق تغيرات الحالة والدفع | يُكتب عبر trigger؛ غير قابل للتعديل |
-| `payment_proofs` | إيصالات التحويل البنكي | الحالة تبدأ `pending`؛ الرفع ليس دليلاً على الدفع |
+| `wishlist_items` | مفضلة العميل المسجّل | تُضاف فقط منتجات منشورة ونشطة؛ الزائر يبقى في الذاكرة |
+| `orders` | الطلب وإجمالياته وحالتاه | الإجمالي = `subtotal + shipping_fee - discount_total`، وtrigger يمنع تحديث الإجماليات بما لا يطابق `order_items` |
+| `order_items` | بنود الطلب ونسخته التاريخية | `line_total` عمود محسوب؛ لا تعديل من العميل ولا حذف |
+| `order_status_history` | تدقيق تغيرات الحالة والدفع | يُكتب عبر trigger؛ غير قابل للتعديل أو الحذف |
+| `payment_proofs` | إيصالات التحويل البنكي | الحالة تبدأ `pending`؛ الرفع ليس دليلاً على الدفع؛ يُنشأ من الخادم فقط ولا يُحذف |
 | `store_settings` | العملة والضريبة والتحويل البنكي | صف واحد (`id = true`)؛ الضريبة معطلة افتراضياً |
 
 ### جداول لم تُنشأ — ولماذا
@@ -74,7 +79,8 @@ store_settings (صف واحد)
 - `compare_at_price > price` عند وجوده.
 - `quantity > 0` في `order_items`، و`line_total = unit_price * quantity`.
 - `total = subtotal + shipping_fee - discount_total` مفروض في قاعدة البيانات.
-- إيصال الدفع: الحد الأقصى 5 MB والأنواع `image/jpeg`, `image/png`, `image/webp`, `application/pdf` مفروضة في الجدول وStorage.
+- **اتساق إجماليات الطلب (M2/M14):** trigger `orders_enforce_totals` يرفض أي `UPDATE` على `subtotal`/`shipping_fee`/`discount_total`/`total` إذا لم يطابق `subtotal` مجموع `order_items.line_total` أو لم يطابق `total` المعادلة. **تصميم Checkout المستقبلي:** يحسب الخادم أسعار البنود والمجموع والشحن والخصم والمخزون ويتحقق منها، ثم يكتب الطلب وبنوده في معاملة واحدة؛ لا يُقبل أي مبلغ من العميل، وتبقى `order_items` نسخة تاريخية.
+- **إيصال الدفع (C1/M14):** الحد الأقصى 5 MB والأنواع `image/jpeg`, `image/png`, `image/webp`, `application/pdf` مفروضة في الجدول وStorage. عند الإنشاء يفرض trigger `payment_proofs_prepare_insert`: `status = 'pending'`، و`reviewed_by`/`reviewed_at`/`review_note = NULL`، وأن `storage_path` بالصيغة `{user_id}/{order_id}/{file_name}` ومطابقاً لـ`uploaded_by` و`order_id`، و`file_name` مطابقاً لاسم الكائن، وأن الطلب يملكه الرافع وغير ملغى. قيمة `file_size` و`mime_type` تأتي من تحقق الخادم وتقيّدها check constraints.
 - فهارس: تصنيف المنتج، حالة النشر، المنتجات المميزة، `created_at`، بحث trigram على الاسم والوصف، طلبات المستخدم، حالات الطلب، وإيصالات كل طلب.
 
 ## 5. ملخص RLS
@@ -84,22 +90,26 @@ store_settings (صف واحد)
 | `categories` | قراءة النشط | قراءة النشط | كل شيء |
 | `products` | قراءة المنشور والنشط | قراءة المنشور والنشط | كل شيء |
 | `product_images` / `product_variants` | قراءة التابع لمنتج منشور | نفس الشيء | كل شيء |
-| `profiles` | — | قراءة/تعديل ملفه (الدور محمي) | قراءة وتعديل الكل |
-| `wishlist_items` | — | قراءة/إضافة/حذف عناصره | عبر service role |
-| `orders` | — | قراءة طلباته فقط | قراءة وتعديل الحالات |
-| `order_items` | — | قراءة بنود طلباته | كل شيء |
+| `profiles` | — | قراءة/تعديل ملفه (الدور و`id` و`created_at` محمية) | قراءة وتعديل الكل |
+| `wishlist_items` | — | قراءة/إضافة/حذف عناصره؛ الإضافة لمنتج منشور ونشط فقط | عبر service role |
+| `orders` | — | قراءة طلباته فقط | قراءة وتعديل الحالات والإجماليات المتسقة |
+| `order_items` | — | قراءة بنود طلباته | قراءة وإضافة وتعديل |
 | `order_status_history` | — | قراءة سجل طلباته | قراءة الكل (الكتابة عبر trigger) |
-| `payment_proofs` | — | قراءة/رفع لطلبه غير الملغى | مراجعة وتعديل وحذف |
+| `payment_proofs` | — | قراءة إيصالات طلباته فقط | قراءة ومراجعة (`UPDATE` فقط) |
 | `store_settings` | قراءة | قراءة | تعديل |
+
+> **الحذف الفعلي ممنوع (M4):** لا سياسات `DELETE` للطلبات وبنودها وسجل حالاتها وإيصالاتها، وتوجد triggers `*_prevent_delete` ترفض الحذف. الإلغاء عبر `orders.status = 'cancelled'`، والرفض عبر `payment_proofs.status = 'rejected'`، والأرشفة مستقبلاً عبر أعمدة/حالة لا بحذف صفوف التدقيق.
 
 ### نقاط أمنية مقصودة
 
-- `orders` **لا** تقبل INSERT من `anon` أو `authenticated`؛ الإنشاء عبر `service role` بعد التحقق الخادمي من السعر والمخزون.
-- العميل لا يملك UPDATE على `orders` أو `payment_proofs`؛ تغيير `payment_status` أو `status` للإدارة فقط.
+- `orders` **لا** تقبل INSERT من `anon` أو `authenticated`؛ الإنشاء عبر `service role` بعد التحقق الخادمي من السعر والمخزون، مع `revoke insert, delete` احتياطياً.
+- العميل لا يملك INSERT/UPDATE/DELETE على `payment_proofs`، ولا كتابة على `orders`/`order_items`/`order_status_history`؛ `revoke` يسحب صلاحيات الكتابة المباشرة غير المسموحة من `anon` و`authenticated`.
+- **C1:** لا سياسة INSERT للعميل على `payment_proofs`. الصف يُنشأ من الخادم فقط (`src/lib/storage/payment-proof-upload.ts`) عبر `service role`؛ وtrigger `payment_proofs_prepare_insert` يفرض `pending` ويمنع تزوير حقول المراجعة أو مسار/اسم ملف غير مطابق حتى لو أُدخل الصف من دور خادمي.
 - `is_admin()` دالة `security definer` ثابتة تقرأ `profiles` لتجنب تكرار السياسة.
-- `profiles` لا تقبل INSERT من العميل؛ trigger على `auth.users` ينشئ الملف بدور `customer`.
-- trigger `prevent_profile_role_escalation` يرفض أي تغيير للدور من غير مدير أو `service_role`، حتى لو تعدّلت السياسة مستقبلاً.
-- سجل الحالات يُكتب بدالة `security definer` مع إلغاء صلاحية تنفيذها من العملاء.
+- `profiles` لا تقبل INSERT من العميل؛ trigger على `auth.users` ينشئ الملف بدور `customer`. trigger `handle_new_user` يقتطع `full_name` إلى 120 و`phone` إلى 20 حرفاً بعد `btrim` حتى لا تُفشل بيانات metadata الطويلة إنشاء الحساب (M12).
+- trigger `prevent_profile_role_escalation` يرفض أي تغيير للدور من غير مدير أو `service_role`، أو تغيير `id` أو `created_at`، حتى لو تعدّلت السياسة مستقبلاً (M3).
+- `wishlist_items_insert_own` لا تسمح بإضافة عنصر إلا لمنتج `is_published` و`is_active` (M5).
+- سجل الحالات يُكتب بدالة `security definer` مع إلغاء صلاحية تنفيذها من العملاء. جميع دوال `security definer` تستخدم `set search_path = ''` مع تأهيل المراجع بالكامل (`public.*`, `auth.uid()`, `pg_catalog.*`) (M13).
 - لا تُخزَّن مفاتيح أو أسرار في القاعدة؛ إعدادات التحويل البنكي بيانات عرض مقصودة.
 
 ## 6. التخزين — Storage (المرحلة 5)
@@ -117,48 +127,67 @@ store_settings (صف واحد)
 | العملية | `product-images` و`category-images` | `payment-proofs` |
 | --- | --- | --- |
 | SELECT | `anon` و`authenticated` (قراءة/قائمة عامة) | `authenticated` فقط: صاحب المجلد `(foldername)[1] = auth.uid()::text` أو `public.is_admin()` |
-| INSERT | `authenticated` بشرط `public.is_admin()` | `authenticated` فقط: المسار `{user_id}/{order_id}/{file_name}` (مجلدان بالضبط)، المجلد الأول = `auth.uid()`، والطلب في `orders` يملكه المستخدم وحالته ليست `cancelled` |
-| UPDATE | `authenticated` بشرط `public.is_admin()` | `public.is_admin()` فقط (لا يستبدل العميل إيصالاً مرفوعاً) |
-| DELETE | `authenticated` بشرط `public.is_admin()` | `public.is_admin()` فقط |
+| INSERT | `authenticated` بشرط `public.is_admin()` | **لا سياسة INSERT:** لا رفع مباشر من جلسة العميل؛ الرفع عبر خدمة الخادم بمفتاح `service role` |
+| UPDATE | `authenticated` بشرط `public.is_admin()` | `public.is_admin()` فقط داخل bucket `payment-proofs` (لا يستبدل العميل إيصالاً مرفوعاً) |
+| DELETE | `authenticated` بشرط `public.is_admin()` | **لا سياسة DELETE:** لا حذف من العميل ولا من جلسة الإدارة |
 
 - `payment-proofs` ليس له أي سياسة لـ`anon` ولا يُستخدم معه أي رابط عام. القراءة تكون عبر روابط موقعة قصيرة العمر.
-- **التحقق من الملف قبل الرفع:** `src/lib/storage/validation.ts` يتحقق من البايتات السحرية الفعلية (JPEG/PNG/WebP/PDF)، والحجم (5 MB)، وتطابق النوع المعلن وامتداد الاسم — لا يُعتمد على نوع MIME القادم من المتصفح وحده. هذه الوحدة نقية ومغطاة باختبارات في `tests/payment-proof.test.ts`.
+- **منع الرفع المباشر (C2):** أُزيلت سياسة INSERT القديمة (`drop policy if exists "payment_proofs_storage_insert_own_order"`) وسياسة حذف الإدارة (`payment_proofs_storage_admin_delete`)؛ bucket `payment-proofs` يبقى خاصاً (`public = false`) ولا توجد سياسة كتابة للعميل عليه.
+- **خدمة الرفع الخادمية (C2/M14):** `src/lib/storage/payment-proof-upload.ts` محمي بـ`server-only` وغير مستدعى من أي واجهة بعد (مؤجل إلى Checkout). `uploadPaymentProofForCurrentUser()`:
+  1. يقرأ المستخدم من الجلسة عبر `getCurrentUser()` (وليس من مدخلات العميل).
+  2. يتحقق من `orderId` (UUID) ومن أن الطلب يملكه المستخدم وحالته ليست `cancelled` (عبر `canUserUploadPaymentProof`).
+  3. يتحقق من الملف كاملاً عبر `validatePaymentProofFile()`: الحجم (5 MB)، النوع الحقيقي من البايتات السحرية، تطابق النوع المعلن والامتداد.
+  4. يولّد اسم كائن ومسار `{user_id}/{order_id}/{uuid}.{ext}` من الخادم عبر `buildPaymentProofStoragePath()` (لا يستخدم اسم ملف العميل في المسار).
+  5. يرفع عبر `getSupabaseAdminClient().storage.from("payment-proofs").upload(..., { upsert: false })` بمفتاح `service role` غير المكشوف للعميل.
+  6. يُدخل صف `payment_proofs` بقيم خادمية فقط: `status: "pending"`، `reviewed_by/reviewed_at/review_note: null`، `file_name` = اسم الكائن المولّد، و`mime_type`/`file_size` من نتيجة التحقق. عند فشل الإدخال يُزال الكائن المرفوع.
+  7. trigger `payment_proofs_prepare_insert` يعيد فرض `pending` وتصفير حقول المراجعة والتحقق من تطابق المسار مع المستخدم والطلب والطلب المملوك وغير الملغى.
+- **التحقق من الملف قبل الرفع:** `src/lib/storage/validation.ts` يتحقق من البايتات السحرية الفعلية (JPEG/PNG/WebP/PDF)، والحجم (5 MB)، وتطابق النوع المعلن وامتداد الاسم. هذه الوحدة نقية ومغطاة باختبارات في `tests/payment-proof.test.ts`؛ لكن إلزامها لا يتم إلا عبر خدمة الخادم أعلاه لأن العميل لا يستطيع الرفع المباشر.
 - **روابط الإيصالات الموقعة:** `createPaymentProofSignedUrl()` في `src/lib/storage/payment-proof-url.ts` (محمي بـ`server-only`) ينشئ رابطاً بجلسة المستخدم الحالي عبر `getSupabaseServerClient()` (تحترم RLS: الصاحب أو الإدارة فقط)، بمدة افتراضية 300 ثانية ومحصورة بين 30 و3600 ثانية. لا يستخدم مفتاح service role ولا يعيد رابطاً عند فشل الصلاحية.
-- **مسار الإيصال:** `parsePaymentProofStoragePath()` يتحقق من الصيغة `{user_id}/{order_id}/{file_name}` (UUID للمجلدين، اسم ملف ASCII آمن بامتداد مسموح) قبل إنشاء الرابط.
-- رفع الإيصالات وواجهتها مؤجلان إلى مرحلة Checkout/الطلبات؛ الموجود الآن هو الجدول والسياسات والتحقق والرابط الموقّع والاختبارات.
+- **مسار الإيصال:** `parsePaymentProofStoragePath()` يتحقق من الصيغة `{user_id}/{order_id}/{file_name}` (UUID للمجلدين، اسم ملف ASCII آمن بامتداد مسموح) قبل إنشاء الرابط؛ الخدمة الخادمية تولّد الاسم بصيغة `{uuid}.{ext}`.
+- رفع الإيصالات وواجهتها مؤجلان إلى مرحلة Checkout/الطلبات؛ الموجود الآن هو الجدول والسياسات وخدمة الرفع الخادمية والتحقق والرابط الموقّع والاختبارات.
 
 ## 7. ما يحتاج إعداداً يدوياً
 
-1. إنشاء مشروع Supabase وربطه (أو `supabase link`).
-2. تطبيق ملفات migration بالترتيب.
-3. ضبط `.env.local`:
+1. إنشاء مشروع Supabase وربطه (`supabase link --project-ref <PROJECT_REF>`) أو تجهيز SQL Editor للطريقة اليدوية.
+2. تطبيق ملفات migration الثلاثة بالترتيب **مرة واحدة** وفق القسم 1 (لا تُعِد تطبيق `storage.sql` في خطوة لاحقة).
+3. ضبط `.env.local` (انسخه من `.env.example`؛ لا تضع قيماً حقيقية في Git):
    ```env
+   NEXT_PUBLIC_SITE_URL=https://<النطاق>        # محلياً: http://localhost:3000
    NEXT_PUBLIC_SUPABASE_URL=...
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
-   SUPABASE_SECRET_KEY=...
+   SUPABASE_SECRET_KEY=...                      # سري — للسيرفر فقط
    ```
-4. إنشاء حساب المدير الأول من لوحة Supabase (Authentication → Users)، ثم ترقية دوره يدوياً:
+   `NEXT_PUBLIC_SITE_URL` مهم في الإنتاج لأن روابط Auth و`emailRedirectTo` تُبنى منه؛ تركه على الافتراضي `http://localhost:3000` يعطّل روابط البريد على النطاق الحقيقي (M9).
+4. ضبط **Authentication → URL Configuration**:
+   - Site URL: `https://<النطاق>` في الإنتاج (`http://localhost:3000` محلياً).
+   - Redirect URLs: أضف `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` (بـ`**` لتغطية معامل `?next=...` الذي تضيفه روابط البريد؛ إن كانت نسخة Supabase لا تدعم النمط فاختبر الرابط الكامل وأضف صيغته الدقيقة) (M10).
+   - روابط التأكيد واستعادة كلمة المرور تمر عبر `/auth/callback` ثم `/account` أو `/reset-password`، و`safeRedirectPath()` ترفض أي مسار خارجي أو محارف تحكم.
+5. التأكد من تفعيل تأكيد البريد الإلكتروني (Email Confirmation) في إعدادات Auth، ومن أن قالب البريد يحتوي الرابط القياسي لـSupabase (يتضمن `token_hash`/`code`).
+6. إنشاء حساب المدير الأول من لوحة Supabase (Authentication → Users)، ثم ترقية دوره يدوياً في SQL Editor داخل معاملة مع التحقق من صف واحد فقط:
    ```sql
-   update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>';
+   begin;
+   select id, email from auth.users where email = '<ADMIN_EMAIL>';
+   update public.profiles
+      set role = 'admin'
+    where id = '<AUTH_USER_ID>'
+    returning id, role;
+   -- يجب أن يعيد صفاً واحداً فقط؛ وإلا rollback
+   commit;
    ```
-   لا يوجد تسجيل إدارة عام، والترقية لا تتم من الواجهة.
-5. ضبط **Authentication → URL Configuration**:
-   - Site URL: `http://localhost:3000` محلياً (والنطاق الحقيقي عند النشر).
-   - Redirect URLs: أضف `http://localhost:3000/auth/callback` و`https://<النطاق>/auth/callback`.
-   - روابط التأكيد واستعادة كلمة المرور تمر عبر `/auth/callback` ثم `/account` أو `/reset-password`.
-6. التأكد من تفعيل تأكيد البريد الإلكتروني (Email Confirmation) في إعدادات Auth، ومن أن قالب البريد يحتوي الرابط القياسي لـSupabase (يتضمن `token_hash`/`code`).
-7. إدخال التصنيفات الفرعية والمنتجات من لوحة Supabase أو لوحة الإدارة لاحقاً (لا توجد بيانات منتجات وهمية في القاعدة).
-8. تطبيق migration التخزين ثم رفع الصور إلى `product-images` / `category-images`؛ إيصالات الدفع تُرفع لاحقاً من مرحلة الطلبات بعد التحقق من الملف في الخادم.
-9. التحقق بعد التطبيق (يدوياً على مشروع حقيقي — لم يُنفَّذ بعد):
+   لا يوجد تسجيل إدارة عام، والترقية لا تتم من الواجهة. عامل SQL Editor بلا JWT (`auth.uid()` فارغ) فيمر trigger حماية الدور للترقية الإدارية فقط.
+7. إدخال التصنيفات الفرعية والمنتجات من لوحة Supabase أو لوحة الإدارة لاحقاً (لا توجد بيانات منتجات وهمية في القاعدة)، ورفع صورها إلى `product-images`/`category-images` بجلسة إدارية أو `service role` (buckets مطبقة ضمن الخطوة 2).
+8. التحقق بعد التطبيق (يدوياً على مشروع حقيقي — لم يُنفَّذ بعد):
    - تشغيل `npm test` ثم `npm run build` وفحص الصفحات بمفاتيح المشروع.
-   - اختبار RLS بحساب زائر وحساب عميل وحساب مدير (لا وصول لطلبات/إيصالات الغير، ولا كتابة كتالوج من العميل).
-   - اختبار تسجيل/دخول/خروج/استعادة كلمة مرور عبر البريد، ورفع إيصال ثم إنشاء رابط موقّع.
+   - اختبار RLS بحساب زائر وحساب عميل وحساب مدير: لا وصول لطلبات/إيصالات الغير، ولا كتابة كتالوج من العميل، ولا ترقية دور أو تغيير `created_at`، ولا إدخال/رفع مباشر إلى `payment_proofs`/`payment-proofs` من العميل، ولا إضافة منتج غير منشور للمفضلة، ولا حذف طلب/إيصال.
+   - اختبار تحديث إجمالي طلب من المدير بقيمة لا تطابق بنوده (يجب أن يرفضه trigger)، وتغيير حالة عبر الإلغاء بدل الحذف.
+   - اختبار تسجيل/دخول/خروج/استعادة كلمة مرور عبر البريد، ورفض `next=/\t/evil.com`، ورفع إيصال عبر خدمة الخادم فقط ثم إنشاء رابط موقّع بعد ربط Checkout.
 
 ## 8. قرارات تحتاج مراجعة صاحب المشروع
 
 - **`cart` في القاعدة**: مؤجلة إلى Checkout.
 - **`product_reviews`**: مؤجلة إلى واجهة المراجعات.
-- **سياسات حذف إيصال الدفع من العميل**: غير مسموحة حالياً للحفاظ على سجل التدقيق؛ يمكن إضافتها لاحقاً بشرط `pending` فقط إن رُئي ذلك ضرورياً.
+- **حذف الإيصالات**: ممنوع حالياً للحفاظ على سجل التدقيق (لا سياسة DELETE للجدول ولا لكائنات Storage، وtrigger يمنع الحذف)؛ الرفض عبر `status = 'rejected'`.
+- **تصميم Checkout (M14):** المجاميع تُحسب في الخادم وتُكتب الطلبات/البنود في معاملة واحدة، ومسار إيصال الدفع يُولَّد من الخادم مرتبطاً بـ`{user_id}/{order_id}` ولا يُقبل من العميل؛ يحتاج موافقة قبل التنفيذ.
 - **حدود التخزين (5 MB والأنواع)**: مطبقة في القاعدة والـbucket؛ تعديلها مستقبلاً يتطلب migration جديدة وتحديث `validation.ts`.
 - **`order_status_history` و`payment_proofs`**: الكتابة عبر الخادم/الدوال فقط؛ لا واجهة إدارة بعد.
 - **تسمية المفتاح السري**: `SUPABASE_SECRET_KEY` (النمط الحديث). إن كان المشروع يستخدم `service_role` القديم، تُعدَّل وحدة البيئة فقط.

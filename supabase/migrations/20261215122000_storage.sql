@@ -6,13 +6,13 @@
 -- - صور المنتجات والتصنيفات عامة للقراءة، والكتابة للإدارة فقط.
 -- - إيصالات الدفع في bucket خاص تماماً: لا روابط عامة إطلاقاً.
 -- - مسار إيصال الدفع: {auth.uid()}/{order_id}/{file_name}
--- - العميل يرفع لطلب يملكه وغير ملغى، ولا يعدّل/يحذف إيصالاً بعد رفعه.
--- - قراءة الإيصال لصاحبه أو للإدارة فقط؛ التعديل والحذف للإدارة فقط.
+-- - لا كتابة مباشرة للعميل على payment-proofs (لا INSERT في RLS)؛ الرفع عبر خدمة الخادم.
+-- - قراءة الإيصال لصاحبه أو للإدارة فقط؛ التحديث للإدارة فقط، ولا حذف.
 -- - RLS على storage.objects مفعّل افتراضياً في Supabase Storage.
 --
--- ملاحظة: PostgreSQL يتحقق من نوع MIME المعلن وحجمه وامتداد المسار،
--- أما التحقق من البايتات السحرية الفعلية للملف فيتم في الخادم قبل الرفع
--- عبر src/lib/storage/validation.ts.
+-- ملاحظة: PostgreSQL يتحقق من نوع MIME المعلن وحجمه،
+-- أما التحقق من البايتات السحرية الفعلية والامتداد فيتم في خدمة الخادم
+-- قبل الرفع عبر src/lib/storage/validation.ts وpayment-proof-upload.ts.
 -- =============================================================
 
 -- ---------- Buckets ----------
@@ -126,27 +126,15 @@ using (
   )
 );
 
--- الرفع: للعميل في مجلده فقط، وبنيَة مسار من ثلاثة أجزاء، ولطلب يملكه وغير ملغى.
--- لا سياسة UPDATE: لا يمكن استبدال إيصال مرفوع.
+-- لا سياسة INSERT للعميل: الرفع يتم عبر خدمة الخادم بمفتاح service role
+-- بعد التحقق من ملكية الطلب وحالة الملف (انظر src/lib/storage/payment-proof-upload.ts).
+-- السياسة القديمة تُزال إن وُجدت في بيئة سابقة.
 drop policy if exists "payment_proofs_storage_insert_own_order" on storage.objects;
-create policy "payment_proofs_storage_insert_own_order"
-on storage.objects
-for insert
-to authenticated
-with check (
-  bucket_id = 'payment-proofs'
-  and array_length(storage.foldername(name), 1) = 2
-  and (storage.foldername(name))[1] = auth.uid()::text
-  and exists (
-    select 1
-    from public.orders o
-    where o.id::text = (storage.foldername(name))[2]
-      and o.user_id = auth.uid()
-      and o.status <> 'cancelled'
-  )
-);
 
--- المراجعة/الحذف للإدارة فقط.
+-- لا سياسة DELETE: الإيصالات جزء من سجل التدقيق ولا تُحذف من العميل ولا من جلسة الإدارة.
+drop policy if exists "payment_proofs_storage_admin_delete" on storage.objects;
+
+-- المراجعة/التحديث للإدارة فقط، ولا يمكن نقل الكائن إلى bucket آخر.
 drop policy if exists "payment_proofs_storage_admin_update" on storage.objects;
 create policy "payment_proofs_storage_admin_update"
 on storage.objects
@@ -154,10 +142,3 @@ for update
 to authenticated
 using (bucket_id = 'payment-proofs' and public.is_admin())
 with check (bucket_id = 'payment-proofs' and public.is_admin());
-
-drop policy if exists "payment_proofs_storage_admin_delete" on storage.objects;
-create policy "payment_proofs_storage_admin_delete"
-on storage.objects
-for delete
-to authenticated
-using (bucket_id = 'payment-proofs' and public.is_admin());

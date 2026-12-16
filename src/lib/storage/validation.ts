@@ -24,6 +24,13 @@ export type PaymentProofMimeType = (typeof PAYMENT_PROOF_MIME_TYPES)[number];
 
 export type PaymentProofExtension = "jpg" | "png" | "webp" | "pdf";
 
+export const PAYMENT_PROOF_EXTENSIONS: readonly PaymentProofExtension[] = [
+  "jpg",
+  "png",
+  "webp",
+  "pdf",
+];
+
 const MIME_TO_EXTENSION: Record<PaymentProofMimeType, PaymentProofExtension> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -41,6 +48,40 @@ const EXTENSION_TO_MIME: Record<string, PaymentProofMimeType> = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAFE_FILE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+export function isPaymentProofUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
+/** هل يملك المستخدم رفع إيصال لهذا الطلب؟ (الطلب مملوك له وغير ملغى) */
+export function canUserUploadPaymentProof(
+  userId: string,
+  order: { readonly userId: string | null; readonly status: string },
+): boolean {
+  return Boolean(userId) && order.userId === userId && order.status !== "cancelled";
+}
+
+/**
+ * يولّد مسار تخزين من الخادم: `{user_id}/{order_id}/{file_id}.{extension}`.
+ * جميع الأجزاء مُتحقق منها؛ لا يُستخدم اسم ملف العميل في المسار.
+ */
+export function buildPaymentProofStoragePath(
+  userId: string,
+  orderId: string,
+  extension: PaymentProofExtension,
+  fileId: string,
+): string | null {
+  if (
+    !UUID_PATTERN.test(userId) ||
+    !UUID_PATTERN.test(orderId) ||
+    !UUID_PATTERN.test(fileId) ||
+    !PAYMENT_PROOF_EXTENSIONS.includes(extension)
+  ) {
+    return null;
+  }
+
+  return `${userId.toLowerCase()}/${orderId.toLowerCase()}/${fileId.toLowerCase()}.${extension}`;
+}
 
 function startsWithBytes(bytes: Uint8Array, signature: readonly number[], offset = 0): boolean {
   if (bytes.length < offset + signature.length) {

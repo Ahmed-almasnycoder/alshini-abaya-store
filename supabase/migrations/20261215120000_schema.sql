@@ -46,7 +46,7 @@ create type public.payment_proof_status as enum ('pending', 'approved', 'rejecte
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -61,7 +61,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
   select exists (
     select 1
@@ -92,14 +92,20 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   insert into public.profiles (id, full_name, phone)
   values (
     new.id,
-    nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
-    nullif(btrim(new.raw_user_meta_data ->> 'phone'), '')
+    pg_catalog.left(
+      nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'full_name'), ''),
+      120
+    ),
+    pg_catalog.left(
+      nullif(pg_catalog.btrim(new.raw_user_meta_data ->> 'phone'), ''),
+      20
+    )
   )
   on conflict (id) do nothing;
 
@@ -117,11 +123,15 @@ create or replace function public.prevent_profile_role_escalation()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if new.id is distinct from old.id then
     raise exception 'تغيير معرّف الملف الشخصي غير مسموح';
+  end if;
+
+  if new.created_at is distinct from old.created_at then
+    raise exception 'تغيير تاريخ إنشاء الحساب غير مسموح';
   end if;
 
   if new.role is distinct from old.role then
@@ -402,6 +412,39 @@ comment on table public.order_items is
 create index order_items_order_idx on public.order_items (order_id);
 create index order_items_product_idx on public.order_items (product_id);
 
+-- إجمالي الطلب لا يُحدَّث إلا إذا طابق مجموع البنود + الشحن - الخصم.
+create or replace function public.enforce_order_totals()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  items_subtotal bigint;
+begin
+  select coalesce(sum(oi.line_total), 0)
+    into items_subtotal
+    from public.order_items oi
+    where oi.order_id = new.id;
+
+  if new.subtotal::bigint is distinct from items_subtotal then
+    raise exception 'مجموع الطلب يجب أن يطابق مجموع بنوده';
+  end if;
+
+  if new.total::bigint is distinct from
+     (items_subtotal + new.shipping_fee - new.discount_total) then
+    raise exception 'إجمالي الطلب يجب أن يطابق البنود والشحن والخصم';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger orders_enforce_totals
+before update of subtotal, shipping_fee, discount_total, total on public.orders
+for each row
+execute function public.enforce_order_totals();
+
 -- سجل حالات الطلب والدفع.
 create table public.order_status_history (
   id uuid primary key default gen_random_uuid(),
@@ -424,7 +467,7 @@ create or replace function public.record_order_status_change()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if tg_op = 'INSERT' then
@@ -475,6 +518,84 @@ comment on table public.payment_proofs is
 
 create index payment_proofs_order_idx on public.payment_proofs (order_id, created_at desc);
 create index payment_proofs_status_idx on public.payment_proofs (status);
+
+-- الإيصال يُنشأ من الخادم فقط بحالة pending، وبمسار يطابق المستخدم والطلب.
+create or replace function public.prepare_payment_proof_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.uploaded_by is null then
+    raise exception 'معرّف رافع الإيصال مطلوب';
+  end if;
+
+  if new.storage_path !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'
+     or split_part(new.storage_path, '/', 1) is distinct from new.uploaded_by::text
+     or split_part(new.storage_path, '/', 2) is distinct from new.order_id::text then
+    raise exception 'مسار إيصال الدفع يجب أن يكون {user_id}/{order_id}/{file_name} ومطابقًا للطلب والمستخدم';
+  end if;
+
+  if new.file_name is distinct from split_part(new.storage_path, '/', 3) then
+    raise exception 'اسم ملف الإيصال يجب أن يطابق اسم الكائن في مسار التخزين';
+  end if;
+
+  if not exists (
+    select 1
+    from public.orders o
+    where o.id = new.order_id
+      and o.user_id = new.uploaded_by
+      and o.status <> 'cancelled'
+  ) then
+    raise exception 'الإيصال يجب أن يخص طلبًا يملكه الرافع وغير ملغى';
+  end if;
+
+  new.status := 'pending';
+  new.reviewed_by := null;
+  new.reviewed_at := null;
+  new.review_note := null;
+
+  return new;
+end;
+$$;
+
+create trigger payment_proofs_prepare_insert
+before insert on public.payment_proofs
+for each row
+execute function public.prepare_payment_proof_insert();
+
+-- ---------- منع الحذف الفعلي للطلبات وسجل التدقيق ----------
+
+create or replace function public.prevent_order_audit_delete()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  raise exception 'حذف الطلبات وسجل التدقيق غير مسموح؛ استخدمي الإلغاء أو الأرشفة';
+end;
+$$;
+
+create trigger orders_prevent_delete
+before delete on public.orders
+for each row
+execute function public.prevent_order_audit_delete();
+
+create trigger order_items_prevent_delete
+before delete on public.order_items
+for each row
+execute function public.prevent_order_audit_delete();
+
+create trigger order_status_history_prevent_delete
+before delete on public.order_status_history
+for each row
+execute function public.prevent_order_audit_delete();
+
+create trigger payment_proofs_prevent_delete
+before delete on public.payment_proofs
+for each row
+execute function public.prevent_order_audit_delete();
 
 -- ---------- بذور الإعدادات الأساسية ----------
 -- الأقسام الثلاثة العليا فقط؛ المنتجات والتصنيفات الفرعية يدخلها المدير لاحقاً.

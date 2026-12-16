@@ -81,10 +81,14 @@ export function validateConfirmPasswordField(password: string, confirm: string):
   return null;
 }
 
-/**
- * يمنع إعادة التوجيه المفتوح: يسمح بمسار داخلي فقط.
- * `//evil.com` و`https://evil.com` يُرفضان.
+/*
+ * يمنع إعادة التوجيه المفتوح: مسار داخلي فقط وبلا أحرف تحكم.
+ * يرفض `//evil.com` و`https://evil.com` و`/\t/evil.com` (Tab يُحذف من محلل URL
+ * فيتحول إلى `//evil.com`) و`\\` وكل U+0000–U+001F وU+007F.
  */
+const REDIRECT_CHECK_ORIGIN = "https://internal.invalid";
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/;
+
 export function safeRedirectPath(value: string | null | undefined, fallback = "/account"): string {
   if (!value) {
     return fallback;
@@ -94,10 +98,26 @@ export function safeRedirectPath(value: string | null | undefined, fallback = "/
     !value.startsWith("/") ||
     value.startsWith("//") ||
     value.includes("\\") ||
-    /[\r\n]/.test(value)
+    CONTROL_CHAR_PATTERN.test(value)
   ) {
     return fallback;
   }
 
-  return value.slice(0, 200);
+  try {
+    const parsed = new URL(value, REDIRECT_CHECK_ORIGIN);
+
+    if (parsed.origin !== REDIRECT_CHECK_ORIGIN) {
+      return fallback;
+    }
+
+    const safePath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+
+    if (!safePath.startsWith("/") || safePath.startsWith("//")) {
+      return fallback;
+    }
+
+    return safePath.slice(0, 200);
+  } catch {
+    return fallback;
+  }
 }

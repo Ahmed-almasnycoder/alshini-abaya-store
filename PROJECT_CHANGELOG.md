@@ -6,8 +6,8 @@
 
 **آخر تحديث:** 2026-12-16
 **الفرع:** `main`
-**آخر Commit برمجي:** `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests
-**إيداع التوثيق:** `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results
+**آخر Commit برمجي:** `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وإعادة التوجيه
+**إيداع سابق:** `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results
 
 ---
 
@@ -65,6 +65,7 @@
 | Phase 3 — الكتالوج الحقيقي وصفحة المنتج والبحث | منجزة (بيانات معاينة محلياً) | `5d2945d` | 2026-12-16 |
 | Phase 4 — مصادقة العملاء والحساب | منجزة في الكود — غير مختبرة على مشروع حقيقي | `7099644` | 2026-12-16 |
 | Phase 5 — Storage والتحقق والاختبارات | منجزة في الكود + اختبارات ناجحة — لم تُطبَّق حياً | `dc009ea` | 2026-12-16 |
+| تصلب أمني قبل التطبيق (C1–C3 + M2–M5/M7–M14) | منجز في الكود + 19 اختباراً ناجحاً — لم يُطبَّق حياً | `fix(security)` | 2026-12-16 |
 | Checkout / الطلبات / الدفع / لوحة الإدارة | **لم تبدأ — بانتظار مراجعة التصميم والموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -466,6 +467,42 @@
 
 ---
 
+### 2026-12-16 — تصلب أمني قبل تطبيق Supabase (C1–C3 + M2–M5/M7–M14)
+
+**Commit:** `fix(security): harden Supabase policies and auth redirects`
+
+**الهدف:** إغلاق نتائج مراجعة ما قبل التطبيق: منع تزوير إيصالات الدفع والرفع المباشر إلى `payment-proofs`، إصلاح إعادة التوجيه عبر محارف التحكم، ومعالجة ملاحظات سلامة البيانات والتوثيق — دون تطبيق أي migration على قاعدة حقيقية ودون بدء Checkout أو واجهة رفع الإيصالات.
+
+**التغييرات الرئيسية:**
+- `supabase/migrations/20261215120000_schema.sql`:
+  - `prepare_payment_proof_insert` + trigger `payment_proofs_prepare_insert`: يفرض `status = 'pending'`، ويصفّر `reviewed_by`/`reviewed_at`/`review_note`، ويتحقق من صيغة مسار `{user_id}/{order_id}/{file_name}` وتطابق `file_name` وملكية الطلب وعدم إلغائه (C1/M14).
+  - `enforce_order_totals` + trigger `orders_enforce_totals`: يرفض تحديث إجماليات الطلب إن لم تطابق `subtotal` مجموع `order_items.line_total` و`total` المعادلة (M2).
+  - `prevent_profile_role_escalation`: يمنع تغيير `created_at` إضافة إلى الدور و`id` (M3).
+  - `prevent_order_audit_delete` + triggers `*_prevent_delete` على الطلبات وبنودها وسجل حالاتها وإيصالاتها (M4).
+  - `handle_new_user`: قصّ `full_name` إلى 120 و`phone` إلى 20 عبر `pg_catalog.left`/`pg_catalog.btrim` (M12).
+  - جميع دوال `security definer` تستخدم `set search_path = ''` مع تأهيل المراجع بالكامل (M13).
+- `supabase/migrations/20261215121000_rls.sql`: إزالة سياسة INSERT على `payment_proofs` وسياسات DELETE للطلبات/البنود/سجل الحالات/الإيصالات؛ إضافة شروط `is_published` و`is_active` لسياسة إضافة المفضلة (M5)؛ سحب صلاحيات INSERT/DELETE/UPDATE غير المسموحة من `anon`/`authenticated` وسحب تنفيذ الدوال الداخلية الجديدة.
+- `supabase/migrations/20261215122000_storage.sql`: إزالة سياسة INSERT على `payment-proofs` وسياسة حذف الإدارة مع `drop policy if exists` للسياسات القديمة؛ بقاء public bucket policies (4 لكل bucket) دون تغيير، وبقاء `payment-proofs` خاصاً وبلا `anon`.
+- `src/lib/storage/payment-proof-upload.ts` (جديد، `server-only`): خدمة `uploadPaymentProofForCurrentUser()` تتحقق من جلسة المستخدم وملكية الطلب/حالته والملف (بايتات سحرية، حجم، نوع، امتداد)، تولّد المسار من الخادم، ترفع بمفتاح `service role` عبر `getSupabaseAdminClient()`، وتُدخل الصف بقيم خادمية (`pending` وحقول مراجعة `null`) وتنظّف الكائن عند فشل الحفظ (C1/C2/M14). غير مستدعاة من الواجهة.
+- `src/lib/storage/validation.ts`: إضافة `isPaymentProofUuid`, `canUserUploadPaymentProof`, `buildPaymentProofStoragePath` (تطبيع UUIDات لحروف صغيرة) و`PAYMENT_PROOF_EXTENSIONS`.
+- `src/lib/auth/validation.ts`: `safeRedirectPath()` ترفض كل محارف التحكم U+0000–U+001F وU+007F وتتحقق عبر `new URL` مقابل أصل ثابت وترفض أي أصل خارجي، مع إبقاء المسارات الداخلية (C3).
+- `docs/DATABASE.md` و`.env.example`: توحيد تعليمات تطبيق migrations (CLI واحد أو يدوي داخل معاملة، `storage.sql` مرة واحدة)، تحديث سياسات RLS/Storage، توثيق `NEXT_PUBLIC_SITE_URL` وRedirect URLs بصيغة `**`، وتصميم Checkout المستقبلي (M7–M10/M14).
+- `tests/security-boundaries.test.ts`, `tests/auth-validation.test.ts`, `tests/payment-proof.test.ts`: اختبارات انحدار للإصلاحات (رفض `approved` من العميل، غياب الرفع المباشر، محارف التحكم وإعادة التوجيه الداخلية، سياسات الصور العامة، `search_path`/metadata، عدم تسرب المفتاح السري).
+- `HANDOFF.md`: تحديث الحالة والاختبارات وخطوات ما قبل الاختبار الحي.
+
+**الاختبارات (2026-12-16):**
+| الاختبار | النتيجة |
+| --- | --- |
+| `npm run format` | نجح |
+| `npm run lint` | نجح |
+| `npm run typecheck` | نجح |
+| `npm test` | 19/19 اختباراً ناجحاً |
+| `npm run build` | نجح — لم تتغير المسارات (30 صفحة/مسار) |
+
+**ما لم يُتحقق:** تطبيق migrations على مشروع Supabase حقيقي، اختبار RLS/Storage/Auth حياً، اختبار رفع الإيصال عبر الخدمة الخادمية أو الروابط الموقعة فعلياً؛ لم تُنشأ واجهة رفع ولم يبدأ Checkout. الاختبارات المضافة ساكنة/وحدوية لأن لا مشروع Supabase ولا `.env.local` متاحين.
+
+---
+
 ### 2026-12-16 — توثيق المراحل 2.2 – 5
 
 **تغييرات:** تحديث `HANDOFF.md` و`PROJECT_CHANGELOG.md` و`docs/DATABASE.md` (قسم Storage والإعداد اليدوي) و`docs/CACHING.md` (الحالة الحالية)، وربط الإدخالات برقم Commit البرمجي `dc009ea` وما قبله. لا تغيير في الكود أو الوظائف.
@@ -501,6 +538,13 @@
 | 22 | 3 buckets: `product-images`/`category-images` عامّان و`payment-proofs` خاص؛ مسار الإيصال `{user_id}/{order_id}/{file_name}`، حد 5 MB، تحقق بالبايتات السحرية، ورابط موقّع بجلسة المستخدم | فصل الصور العامة عن الإيصالات الخاصة، ومنع رفع ملفات متنكرة أو قراءتها من الغير | معتمد |
 | 23 | اختبارات Node native test runner بلا مكتبة إضافية + فحص ساكن للسياسات والأسرار | تغطية التحقق والحدود الأمنية دون إضافة اعتماديات جديدة | معتمد |
 | 24 | `generateStaticParams` يعيد `__catalog-empty__` عند غياب المنتجات | منع فشل Next 16 عند وجود مسار ديناميكي بقائمة فارغة | معتمد |
+| 25 | لا INSERT/UPDATE/DELETE للعميل على `payment_proofs`؛ الرفع عبر خدمة خادمية بمفتاح `service role` وtrigger يفرض `pending` وحقول مراجعة `null` ومسار `{user_id}/{order_id}/{file}` | منع تزوير اعتماد الإيصال أو تجاوز تحقق الملفات عبر الرفع المباشر (C1/C2) | معتمد |
+| 26 | `safeRedirectPath()` ترفض محارف التحكم U+0000–U+001F/U+007F وتتحقق من الأصل عبر `URL` | منع تجاوز `/\t/evil.com` وتحويله إلى `//evil.com` (C3) | معتمد |
+| 27 | trigger `orders_enforce_totals` يربط تحديث إجماليات الطلب بمجموع `order_items` والمعادلة | منع تحديثات إدارية غير متسقة قبل بناء Checkout (M2/M14) | معتمد |
+| 28 | منع الحذف الفعلي للطلبات والبنود وسجل الحالات والإيصالات (سياسات + triggers) | الحفاظ على سجل التدقيق؛ الإلغاء/الرفض عبر الحالة والأرشفة لاحقاً (M4) | معتمد |
+| 29 | `created_at` غير قابل للتعديل، والمفضلة لا تقبل إلا منتجاً منشوراً ونشطاً، وmetadata تُقصّ إلى حدود المخطط | إغلاق تلاعب منخفض/متوسط دون تغيير الواجهة (M3/M5/M12) | معتمد |
+| 30 | جميع دوال `security definer` بـ`search_path = ''` وتأهيل كامل للمراجع | تقليل سطح اختطاف الدوال واتباع أفضل ممارسة PostgreSQL (M13) | معتمد |
+| 31 | مسار تطبيق migrations واحد (CLI أو يدوي داخل معاملة) و`storage.sql` مرة واحدة، وتوثيق `NEXT_PUBLIC_SITE_URL` وRedirect URLs بـ`**` | منع إعادة التطبيق/الفشل عند `db push` وضمان عمل روابط البريد (M7–M10) | معتمد |
 
 ### اقتراحات لم تُعتمد بعد
 
@@ -514,7 +558,7 @@
 
 ### المشكلات المعروفة
 
-1. **قاعدة البيانات والمصادقة**: أكواد Supabase وMigrations وRLS وAuth وStorage جاهزة، لكن لا يوجد مشروع Supabase ولا `.env.local`؛ كل شيء يعمل على المعاينة، ولم تُختبر القاعدة/السياسات/تسجيل الدخول حياً.
+1. **قاعدة البيانات والمصادقة**: أكواد Supabase وMigrations وRLS وAuth وStorage جاهزة ومصلّحة أمنياً ساكناً (`fix(security)`)، لكن لا يوجد مشروع Supabase ولا `.env.local`؛ كل شيء يعمل على المعاينة، ولم تُختبر القاعدة/السياسات/تسجيل الدخول حياً.
 2. **البحث** أصبح عبر `/api/search` وطبقة الكتالوج (حُلَّت الحاجة لاستيراد `DEMO_PRODUCTS` داخل الواجهة).
 3. **~~`ProductCardData` يخلط العرض بالبيانات~~** — حُلَّت في Phase 2.1: `Product` + `ProductMedia` مع Mapper.
 4. **~~حاجز ESLint يستثني مجلدات كاملة~~** — حُلَّت في Phase 2.1: خمسة ملفات معاينة محددة فقط، ثم حُصر في `src/lib/data/demo-fallback.ts` فقط في Phase 3.
@@ -523,7 +567,7 @@
 7. **~~تضارب تسمية مفاتيح Supabase~~** — حُلَّت في Phase 2.1: اعتُمدت `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` و`SUPABASE_SECRET_KEY`.
 8. **~~لا Remote لمستودع Git~~** — ما زال قائماً: كل العمل محلي فقط.
 9. **سلوك `prefers-reduced-motion`** يوقف الحركة لكنه لا يخفي أي محتوى يعتمد على الظهور التدريجي (لا يوجد حالياً محتوى كذلك).
-10. **رفع الإيصالات من الواجهة ولوحة الإدارة وCheckout** غير مبنية بعد؛ Storage جاهز في القاعدة/الكود فقط.
+10. **رفع الإيصالات من الواجهة ولوحة الإدارة وCheckout** غير مبنية بعد؛ Storage وسياساته وخدمة الرفع الخادمية (`payment-proof-upload.ts`) جاهزة في الكود فقط وغير مختبرة حياً.
 11. **المصادقة تحتاج ضبط عناوين إعادة التوجيه** في لوحة Supabase (Site URL + Redirect URLs) قبل أن تعمل روابط البريد.
 
 ### الأعمال المؤجلة
@@ -556,15 +600,15 @@
 
 | البند | الحالة |
 | --- | --- |
-| آخر مرحلة مكتملة في الكود | Phase 5 — Storage والتحقق والاختبارات (`dc009ea`) |
-| آخر تعديل منفَّذ | المراحل 2.2–5 + تحديث `HANDOFF.md` و`docs/*` وهذا السجل |
-| آخر Commit برمجي | `dc009ea` — feat(storage): add buckets, payment proof validation, signed URLs, and tests |
-| آخر Commit توثيقي | `89e8f74` — docs: record phases 2.2-5 status, storage setup, and test results (ثم تحديث ربط لاحق) |
-| حالة Git | working tree clean بعد إيداع التوثيق — لا تعديلات ولا ملفات غير متتبَّعة |
-| الاختبارات | `format` + `lint` + `typecheck` + `npm test` (13/13) + `build` نجحت (2026-12-16)، مع فحص إنتاج محلي لوضع المعاينة وفحص حِزَم العميل ضد الأسرار |
+| آخر مرحلة مكتملة في الكود | تصلب أمني قبل التطبيق — C1–C3 + M2–M5/M7–M14 (`fix(security)`) |
+| آخر تعديل منفَّذ | إصلاحات المراجعة الأمنية + تحديث `docs/DATABASE.md` و`.env.example` و`HANDOFF.md` وهذا السجل |
+| آخر Commit برمجي | `fix(security): harden Supabase policies and auth redirects` — تصلب سياسات Supabase وإعادة التوجيه (بالإضافة إلى `dc009ea` السابق) |
+| آخر Commit توثيقي | `fix(security): harden Supabase policies and auth redirects` — يتضمن تحديث التوثيق (والـcommit التوثيقي السابق `89e8f74`) |
+| حالة Git | working tree clean بعد إيداع التصلب الأمني — لا تعديلات ولا ملفات غير متتبَّعة |
+| الاختبارات | `format` + `lint` + `typecheck` + `npm test` (19/19) + `build` نجحت (2026-12-16)، واختبارات الانحدار الساكنة تغطي C1/C2/C3 والملاحظات المتوسطة؛ فحص الإنتاج المحلي السابق بقي كما هو |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام، 12 منتجاً (بيانات معاينة)، `/search`، 5 صفحات Auth + `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml`، والـproxy |
 | الفروع/الريموت | `main` فقط، لا Remote |
-| ما لم يُتحقق | تطبيق migrations واختبار RLS/Auth/Storage حياً — يحتاج مشروع Supabase ومفاتيح حقيقية (غير متوفرة) |
+| ما لم يُتحقق | تطبيق migrations واختبار RLS/Auth/Storage/خدمة الرفع حياً — يحتاج مشروع Supabase ومفاتيح حقيقية (غير متوفرة) |
 | الخطوة التالية | **مراجعة تصميم Checkout/الطلبات/الدفع/الإدارة قبل البدء** + توفير مشروع Supabase للاختبار الحي |
 
 ---
