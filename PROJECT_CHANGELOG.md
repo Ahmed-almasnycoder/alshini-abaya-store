@@ -6,8 +6,8 @@
 
 **آخر تحديث:** 2026-12-18
 **الفرع:** `main`
-**آخر Commit برمجي:** `fix(db): add explicit least-privilege table grants for Supabase PG17` — إضافة `20261218183000_grants.sql` وتحديث اختبارات PGlite بعد تشخيص Phase 2.7 الحي
-**إيداع سابق:** `60cc0d7` — `fix(db): order profiles before is_admin and harden grants`
+**آخر Commit:** `docs: record Phase 2.7 live Supabase verification results` — توثيق تطبيق `20261218183000_grants.sql` ونجاح 42/42 اختباراً حياً والبناء وفحص المسارات
+**إيداع برمجي سابق:** `c24fea4` — `fix(db): add explicit least-privilege table grants for Supabase PG17`
 
 ---
 
@@ -69,7 +69,8 @@
 | تصلب أمني قبل التطبيق (C1–C3 + M2–M5/M7–M14) | منجز في الكود + 19 اختباراً ناجحاً — لم يُطبَّق حياً | `fix(security)` | 2026-12-16 |
 | Phase 2.5A — تهيئة CLI وحل صلاحيات `order_items` | منجزة محلّياً — لم يُنفَّذ login/link/db push | `7349aa4` | 2026-12-16 |
 | Phase 2.5C — مراجعة وإصلاح migrations واختبارها على PGlite | منجزة محلياً — 22/22 اختباراً ناجحاً | `60cc0d7` | 2026-12-16 |
-| Phase 2.6 + تشخيص 2.7 — تطبيق migrations واختبار حي وإضافة `grants` | migrations مطبقة و`.env.local` جاهز؛ اختبار حي 24/30 كشف غياب `GRANT`s صريحة؛ `20261218183000_grants.sql` جاهزة بانتظار الدفع | `fix(db): add explicit least-privilege table grants for Supabase PG17` | 2026-12-18 |
+| Phase 2.6 + تشخيص 2.7 — تطبيق migrations واختبار حي وإضافة `grants` | منجزة — `grants` مطبَّقة على السحابة | `c24fea4` | 2026-12-18 |
+| Phase 2.7 — الاختبار الحي الكامل لـSupabase ومسارات Next.js | **منجزة — 42/42 اختباراً حياً + فحص البناء والمسارات** | `docs: record Phase 2.7 live Supabase verification results` | 2026-12-18 |
 | Checkout / الطلبات / الدفع / لوحة الإدارة | **لم تبدأ — بانتظار مراجعة التصميم والموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -542,6 +543,30 @@
 
 ---
 
+### 2026-12-18 — Phase 2.7 (إغلاق): تطبيق `20261218183000_grants.sql` والاختبار الحي الكامل
+
+**Commit:** `docs: record Phase 2.7 live Supabase verification results`
+
+**النتائج الفعلية بعد موافقة صاحب المشروع:**
+- **تطبيق migration الرابعة:** سُجّلت `20261218183000` (`grants`) في `supabase_migrations.schema_migrations` بجانب `schema` و`rls` و`storage` (4 ترحيلات إجمالاً). *(ملاحظة: انقطع اتصال Supavisor أثناء إرجاع رد `db push` رغم إتمام التطبيق على الخادم؛ تم التأكد مباشرةً عبر `db query --read-only`).*
+- **التحقق من الامتيازات (`has_table_privilege`):** جميع الجداول الأحد عشر تطابق سياسات RLS بدقة (`anon` قراءة فقط للكتالوج/الإعدادات، `authenticated` بلا `INSERT`/`DELETE` على الطلبات وبنودها وإيصالاتها وملفات المستخدمين والإعدادات، و`service_role` كامل).
+- **الاختبار الحي الكامل لـSupabase (`live-smoke.mjs`):** **42/42 ناجح** (بمستخدمَين مؤقتَين وكائن Storage مؤقت حُذفت جميعها بعد الاختبار):
+  - `anon`: قراءة `categories` (3)، `products` (0)، `store_settings` (1)، `rpc('is_admin')` = `false`، رفض `42501` لكل الجداول الخاصة والكتابات.
+  - `Auth`: إنشاء حسابَين مؤقتَين، عمل `on_auth_user_created` (`role='customer'` + تطابق الاسم والهاتف)، `signInWithPassword`، توليد رابط `recovery`، `signOut`.
+  - `RLS` و`Triggers`: عزل تام بين العميلة أ والعميلة ب (قراءة وتحديث = 0 صفوف)، نجاح تعديل الاسم، رفض ترقية الدور برسالة trigger (`P0001: تغيير الدور غير مسموح`)، رفض تغيير `created_at` (`P0001`)، رفض `INSERT` المباشر على `orders`/`order_items`/`payment_proofs`/`categories` (`42501`)، ورفض تحديث `store_settings` (0 صفوف).
+  - `Storage`: الـ3 buckets بالحدود الصحيحة، قراءة `product-images`/`category-images` لـ`anon`، حجب `payment-proofs` (`http_status=400` للرابط العام)، رفض رفع مباشر لـ`payment-proofs` و`product-images` من العميل، نجاح الرفع والرابط الموقّع من `service_role`، ورفض العميلة أ توقيع إيصال العميلة ب (`Object not found`).
+- **البناء وفحص مسارات Next.js الحيّة:**
+  - `npm run build` (متصلاً بـ`.env.local` الحي): **نجح** — توليد 19 مساراً (مع `/products/__catalog-empty__` لأن جدول `products` الحقيقي فارغ بعد).
+  - فحص `.next/static`: خالٍ تماماً من `SUPABASE_SECRET_KEY`/`sb_secret_`/مساعدات الخادم.
+  - فحص HTTP على `next start` (`127.0.0.1:3105`): `/`, `/abayas`, `/cosmetics`, `/accessories`, `/search`, `/api/search?q=test`, `/login`, `/register`, `/forgot-password`, `/reset-password` → `200`؛ `/account` → `307 /login?next=/account`؛ `/auth/callback` و`?code=bad` → `307 /login?error=invalid_link`؛ `/login?next=/%09/evil.com` → `200`.
+
+**ما لم يُختبر بعد (يتطلب إجراءً يدوياً من صاحب المشروع):**
+- إضافة `http://localhost:3000/auth/callback**` في **Authentication → URL Configuration → Redirect URLs** واختبار استلام بريد تأكيد/استعادة فعلي.
+- إنشاء أول حساب مدير وترقيته يدوياً في SQL Editor ثم اختبار صلاحيات دور `admin` حياً.
+- إدخال منتجات حقيقية وصورها في Storage، وبانتظار موافقة تصميم المرحلة السادسة (السلة والطلبات وحالة `returned` وسياسة إيصال الزائر).
+
+---
+
 ### 2026-12-18 — Phase 2.6 + تشخيص Phase 2.7: تطبيق migrations وربط البيئة وإضافة `GRANT`s صريحة
 
 **Commit:** `fix(db): add explicit least-privilege table grants for Supabase PG17`
@@ -674,16 +699,13 @@
 
 | البند | الحالة |
 | --- | --- |
-| آخر مرحلة مكتملة في الكود | Phase 2.5C — مراجعة وإصلاح Supabase Migrations واختبارها على PGlite |
-| آخر تعديل منفَّذ | تقديم `profiles` قبل `is_admin()` في `schema.sql`، توحيد `REVOKE` مع سياسات RLS في `rls.sql`، إضافة `@electric-sql/pglite@0.6.3` و`tests/migrations.test.ts`، وتحديث التوثيق |
-| آخر Commit برمجي | `fix(db): order profiles before is_admin and harden grants` (بالإضافة إلى `7349aa4` السابق) |
-| آخر Commit توثيقي | `fix(db): order profiles before is_admin and harden grants` — يتضمن تحديث التوثيق |
-| حالة Git | working tree clean بعد الإيداع — لا تعديلات ولا ملفات غير متتبَّعة |
-| الاختبارات | `format` + `lint` + `typecheck` + `npm test` (22/22) + `build` نجحت (2026-12-16) |
-| حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام، 12 منتجاً (بيانات معاينة)، `/search`، 5 صفحات Auth + `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml`، والـproxy |
-| الفروع/الريموت | `main` فقط، لا Remote |
-| ما لم يُتحقق | تطبيق migrations واختبار Auth/Storage على بيئة Supabase السحابية الحقيقية (الاختبار المحلي تم على PGlite مع shim لـ`auth`/`storage`/الأدوار، وDocker غير مثبت) |
-| الخطوة التالية | التحقق من خلو القاعدة السحابية من أي كائنات غير مقصودة (أنواع/إضافات/دوال/سياسات) ثم تجربة `npx supabase db push --dry-run --remote` وبعد الموافقة `npx supabase db push --remote` |
+| آخر مرحلة مكتملة | **Phase 2.6 + Phase 2.7** (الربط السحابي وتطبيق الترحيلات الـ4 والاختبار الحي 42/42 وفحص Next.js) |
+| آخر تعديل منفَّذ | تطبيق `20261218183000_grants.sql`، التحقق من `has_table_privilege`، اجتياز 42/42 اختباراً حياً والبناء الحي وفحص `.next/static` ومسارات HTTP |
+| آخر Commit برمجي | `c24fea4` — `fix(db): add explicit least-privilege table grants for Supabase PG17` |
+| آخر Commit توثيقي | `docs: record Phase 2.7 live Supabase verification results` |
+| حالة Git | working tree clean بعد الإيداع |
+| الاختبارات | `npm test` (22/22 PGlite) + اختبار Supabase الحي (**42/42**) + `npm run build` الحي (19 مساراً) + فحص `.next/static` ومسارات HTTP |
+| الخطوة التالية | إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase، وترقية أول مدير يدوياً (اختياري قبل/أثناء المرحلة السادسة)، ثم مراجعة واعتماد تصميم المرحلة السادسة (السلة المستمرة والطلبات وحالة `returned` وإيصال الزائر) |
 
 ---
 

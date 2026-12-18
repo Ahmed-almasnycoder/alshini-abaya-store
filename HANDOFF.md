@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-18 · **الفرع:** `main` · **المرحلة الحالية:** Phase 2.6 + تشخيص Phase 2.7 (`fix(db): add explicit least-privilege table grants for Supabase PG17`) — طُبِّقت migrations الثلاثة وتأكد وجود `.env.local` المستثنى من Git، وكشف الاختبار الحي غياب `GRANT`s الصريحة على جداول `public` في Supabase PG17 (24/30)، فأُنشئت `20261218183000_grants.sql` واجتازت PGlite (22/22) وبانتظار موافقة الدفع إلى السحابة
+> **آخر تحديث:** 2026-12-18 · **الفرع:** `main` · **المرحلة الحالية:** **اكتمال Phase 2.6 + Phase 2.7** (`docs: record Phase 2.7 live Supabase verification results`) — جميع الترحيلات الـ4 مطبَّقة على Supabase السحابي، واجتاز الاختبار الحي **42/42**، ونجح البناء واختبار مسارات Next.js الحيّة وحماية `/account` وفحص `.next/static` دون أي تسريب؛ متوقف قبل المرحلة السادسة بانتظار قرارات التصميم وموافقة صاحب المشروع
 
 ---
 
@@ -14,9 +14,9 @@
 | الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، يجمع العبايات الراقية ومستحضرات التجميل الأصلية والإكسسوارات التي تُكمل الإطلالة |
 | الأقسام | العبايات `/abayas` · مستحضرات التجميل `/cosmetics` · الإكسسوارات `/accessories` |
 | العملة | الريال اليمني (YER) — أسعار صحيحة بلا كسور |
-| حالة البيانات | **طبقة Supabase جاهزة + `.env.local` مهيأ محلياً** (مستثنى من Git)؛ migrations الثلاثة مطبقة على `ncknmtdrbjoduxljlsii`، وبانتظار تطبيق `20261218183000_grants.sql` لإتاحة القراءة/الكتابة عبر Data API |
-| حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ `schema`/`rls`/`storage` مطبقة في `schema_migrations`؛ `20261218183000_grants.sql` معلّقة للمعاينة (`dry-run` ناجح) |
-| المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` وتحديث الجلسة مكتوبة ومنجَزة في الكود؛ **غير مختبرة على مشروع Supabase حقيقي** |
+| حالة البيانات | **متصل فعلياً بـSupabase السحابي (`ncknmtdrbjoduxljlsii`)** مع `.env.local` محلي (مستثنى من Git)؛ الترحيلات الـ4 مطبقة، و`categories` فيها 3 أقسام و`store_settings` صف واحد و`products` فارغ (0 منتجات حقيقية بعد) |
+| حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ الترحيلات الـ4 (`schema`, `rls`, `storage`, `grants`) مطبقة ومسجّلة في `schema_migrations` |
+| المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` + `/auth/callback` **مختبرة فعلياً ضد Supabase الحي** (دخول، خروج، رابط recovery، حماية `/account` بـ307، رفض رمز PKCE غير صالح)؛ **متبقي:** إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase وإرسال بريد فعلي |
 | السلة/المفضلة | تعمل في الذاكرة فقط (React Context)، تُفقد عند إعادة التحميل — الحفظ الدائم مؤجل لمرحلة الطلبات |
 | حالة النشر | محلي فقط، لا نطاق منشور ولا Remote على Git |
 | ما لم يبدأ | Checkout، إنشاء الطلبات، الدفع، رفع الإيصالات من الواجهة، تتبع الطلب، لوحة الإدارة، الإشعارات |
@@ -47,13 +47,13 @@
 
 | البند | الحالة |
 | --- | --- |
-| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني C1–C3 + M2–M5/M7–M14 (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (إصلاح ترتيب migration + توحيد `REVOKE` + اختبارات PGlite) |
-| آخر Commit برمجي/توثيقي | `fix(db): order profiles before is_admin and harden grants` — إصلاح ترتيب `profiles` قبل `is_admin()`، توحيد صلاحيات `REVOKE`، وإضافة `tests/migrations.test.ts` على PGlite |
+| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (`60cc0d7`) · Phase 2.6 + 2.7 (`c24fea4` + التحقق الحي الكامل) |
+| آخر Commit برمجي/توثيقي | `docs: record Phase 2.7 live Supabase verification results` — بعد `c24fea4` وتطبيق `20261218183000_grants.sql` واجتياز 42/42 اختباراً حياً |
 | الفرع / الريموت | `main` / لا Remote |
 | حالة Git | working tree clean بعد الإيداع |
-| ما لم يُتحقق منه فعلياً | إعادة الاختبار الحي بعد تطبيق `20261218183000_grants.sql`، إضافة Redirect URLs في لوحة Supabase (`additional_redirect_urls` حالياً `[]`)، اختبار `/account` وصفحات Auth عبر Next.js الحي بعد تطبيق `grants`، وترقية أول حساب مدير يدوياً |
+| ما لم يُتحقق منه فعلياً | إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase (`additional_redirect_urls` حالياً `[]`) وتأكيد البريد الإلكتروني الفعلي، ترقية أول حساب مدير يدوياً ثم اختبار دور `admin` حياً، إدخال منتجات حقيقية وصورها |
 | الاختبارات الآلية | `npm test` → 22/22 اختباراً ناجحاً على PGlite بدون صلاحيات جداول افتراضية (مطابق لـSupabase PG17) |
-| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 قبل `grants`): 24/30 ناجح، 6 فاشل بسبب `42501 permission denied` لعدم وجود `GRANT`s صريحة على `public.*`؛ `prettier --check tests/migrations.test.ts` و`lint` ناجحان |
+| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `has_table_privilege` مطابق لـRLS؛ `npm run build` حي (19 مساراً مع `__catalog-empty__` لخلو جدول `products`)؛ فحص `.next/static` خالٍ من الأسرار؛ اختبار HTTP حي لكل مسارات Next.js (`/`..`/account`..`/auth/callback`) |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
 
 ### جدول المراحل
