@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-16 · **الفرع:** `main` · **المرحلة الحالية:** Phase 2.5C (`fix(db): order profiles before is_admin and harden grants`) — إصلاح ترتيب `profiles` قبل `is_admin()`، وتوحيد `REVOKE` مع سياسات RLS، وإضافة اختبارات PGlite نظيفة (`@electric-sql/pglite`)، دون تنفيذ أي عملية على القاعدة السحابية
+> **آخر تحديث:** 2026-12-18 · **الفرع:** `main` · **المرحلة الحالية:** Phase 2.6 + تشخيص Phase 2.7 (`fix(db): add explicit least-privilege table grants for Supabase PG17`) — طُبِّقت migrations الثلاثة وتأكد وجود `.env.local` المستثنى من Git، وكشف الاختبار الحي غياب `GRANT`s الصريحة على جداول `public` في Supabase PG17 (24/30)، فأُنشئت `20261218183000_grants.sql` واجتازت PGlite (22/22) وبانتظار موافقة الدفع إلى السحابة
 
 ---
 
@@ -14,8 +14,8 @@
 | الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، يجمع العبايات الراقية ومستحضرات التجميل الأصلية والإكسسوارات التي تُكمل الإطلالة |
 | الأقسام | العبايات `/abayas` · مستحضرات التجميل `/cosmetics` · الإكسسوارات `/accessories` |
 | العملة | الريال اليمني (YER) — أسعار صحيحة بلا كسور |
-| حالة البيانات | **طبقة Supabase جاهزة في الكود + بديل معاينة محلي** (`src/data/demo` عبر `demo-fallback.ts` فقط)؛ لا مشروع Supabase مربوط ولا `.env.local` بعد |
-| حالة الربط | Supabase CLI `3.6.0` مثبّت كـdevDependency و`supabase/config.jsonc` مهيأ محلياً؛ **لم يُنفَّذ** `login` أو `link` أو `db push` |
+| حالة البيانات | **طبقة Supabase جاهزة + `.env.local` مهيأ محلياً** (مستثنى من Git)؛ migrations الثلاثة مطبقة على `ncknmtdrbjoduxljlsii`، وبانتظار تطبيق `20261218183000_grants.sql` لإتاحة القراءة/الكتابة عبر Data API |
+| حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ `schema`/`rls`/`storage` مطبقة في `schema_migrations`؛ `20261218183000_grants.sql` معلّقة للمعاينة (`dry-run` ناجح) |
 | المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` وتحديث الجلسة مكتوبة ومنجَزة في الكود؛ **غير مختبرة على مشروع Supabase حقيقي** |
 | السلة/المفضلة | تعمل في الذاكرة فقط (React Context)، تُفقد عند إعادة التحميل — الحفظ الدائم مؤجل لمرحلة الطلبات |
 | حالة النشر | محلي فقط، لا نطاق منشور ولا Remote على Git |
@@ -51,9 +51,9 @@
 | آخر Commit برمجي/توثيقي | `fix(db): order profiles before is_admin and harden grants` — إصلاح ترتيب `profiles` قبل `is_admin()`، توحيد صلاحيات `REVOKE`، وإضافة `tests/migrations.test.ts` على PGlite |
 | الفرع / الريموت | `main` / لا Remote |
 | حالة Git | working tree clean بعد الإيداع |
-| ما لم يُتحقق منه فعلياً | تطبيق migrations فعلياً على مشروع Supabase السحابي (`db push --remote`)، ومراجعة حالة الكائنات السحابية إذا وُجد أي أثر خارجي، وAuth/Storage/الاستعلامات الحية، والكاش — **كلها تحتاج مراجعة/موافقة صاحب المشروع**؛ الاختبار الجديد تحقق من SQL على PGlite محلياً مع محاكاة `auth`/`storage`/`anon`/`authenticated` عبر shim |
-| الاختبارات الآلية | `npm test` → 22 اختباراً ناجحاً (بما فيها تشغيل migrations الثلاثة على PGlite نظيف والتحقق من RLS والـtriggers وGRANT/REVOKE، بالإضافة لاختبارات Auth والإيصالات وحدود الأمان) |
-| الاختبارات اليدوية | `format`/`lint`/`typecheck`/`test`/`build` ناجحة بعد Phase 2.5C؛ `npx supabase --version` → `3.6.0` |
+| ما لم يُتحقق منه فعلياً | إعادة الاختبار الحي بعد تطبيق `20261218183000_grants.sql`، إضافة Redirect URLs في لوحة Supabase (`additional_redirect_urls` حالياً `[]`)، اختبار `/account` وصفحات Auth عبر Next.js الحي بعد تطبيق `grants`، وترقية أول حساب مدير يدوياً |
+| الاختبارات الآلية | `npm test` → 22/22 اختباراً ناجحاً على PGlite بدون صلاحيات جداول افتراضية (مطابق لـSupabase PG17) |
+| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 قبل `grants`): 24/30 ناجح، 6 فاشل بسبب `42501 permission denied` لعدم وجود `GRANT`s صريحة على `public.*`؛ `prettier --check tests/migrations.test.ts` و`lint` ناجحان |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
 
 ### جدول المراحل

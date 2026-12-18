@@ -4,10 +4,10 @@
 > يُقرأ قبل بدء أي مهمة جديدة، ويُحدَّث **قبل** إعلان اكتمال المهمة.
 > لا يُسجَّل فيه إلا ما نُفِّذ فعلاً، ولا تُسجَّل أي اختبارات لم تُشغَّل.
 
-**آخر تحديث:** 2026-12-16
+**آخر تحديث:** 2026-12-18
 **الفرع:** `main`
-**آخر Commit برمجي:** `fix(db): order profiles before is_admin and harden grants` — إصلاح ترتيب `profiles` قبل `is_admin()` وتوحيد `REVOKE` واختبار migrations على PGlite
-**إيداع سابق:** `7349aa4` — `chore(supabase): initialize CLI and resolve order item permissions`
+**آخر Commit برمجي:** `fix(db): add explicit least-privilege table grants for Supabase PG17` — إضافة `20261218183000_grants.sql` وتحديث اختبارات PGlite بعد تشخيص Phase 2.7 الحي
+**إيداع سابق:** `60cc0d7` — `fix(db): order profiles before is_admin and harden grants`
 
 ---
 
@@ -68,7 +68,8 @@
 | Phase 5 — Storage والتحقق والاختبارات | منجزة في الكود + اختبارات ناجحة — لم تُطبَّق حياً | `dc009ea` | 2026-12-16 |
 | تصلب أمني قبل التطبيق (C1–C3 + M2–M5/M7–M14) | منجز في الكود + 19 اختباراً ناجحاً — لم يُطبَّق حياً | `fix(security)` | 2026-12-16 |
 | Phase 2.5A — تهيئة CLI وحل صلاحيات `order_items` | منجزة محلّياً — لم يُنفَّذ login/link/db push | `7349aa4` | 2026-12-16 |
-| Phase 2.5C — مراجعة وإصلاح migrations واختبارها على PGlite | منجزة محلياً — 22/22 اختباراً ناجحاً، لم تُطبَّق على السحابة | `fix(db): order profiles before is_admin and harden grants` | 2026-12-16 |
+| Phase 2.5C — مراجعة وإصلاح migrations واختبارها على PGlite | منجزة محلياً — 22/22 اختباراً ناجحاً | `60cc0d7` | 2026-12-16 |
+| Phase 2.6 + تشخيص 2.7 — تطبيق migrations واختبار حي وإضافة `grants` | migrations مطبقة و`.env.local` جاهز؛ اختبار حي 24/30 كشف غياب `GRANT`s صريحة؛ `20261218183000_grants.sql` جاهزة بانتظار الدفع | `fix(db): add explicit least-privilege table grants for Supabase PG17` | 2026-12-18 |
 | Checkout / الطلبات / الدفع / لوحة الإدارة | **لم تبدأ — بانتظار مراجعة التصميم والموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -538,6 +539,20 @@
 | `npm run build` | نجح |
 
 **ما لم يُنفَّذ / لم يُتحقق:** لم يُنفَّذ `supabase login` أو `link` أو `migration list` أو `db push --dry-run` أو `db push`، ولم يُنشأ `.env.local`، ولم تُطبَّق أي migration على مشروع Supabase الحقيقي، ولم تُختبر RLS/Auth/Storage حياً. `order_items` لم يُنشأ له Checkout أو خدمة إنشاء طلبات (مؤجل بانتظار الموافقة).
+
+---
+
+### 2026-12-18 — Phase 2.6 + تشخيص Phase 2.7: تطبيق migrations وربط البيئة وإضافة `GRANT`s صريحة
+
+**Commit:** `fix(db): add explicit least-privilege table grants for Supabase PG17`
+
+**النتائج الفعلية على مشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`):**
+- طُبِّقت migrations الثلاثة بنجاح عبر `npx supabase db push --remote --yes`: 11 جدولاً مفعَّل عليها RLS، 6 أنواع `enum`، 8 دوال، 15 trigger (منها `on_auth_user_created`)، 23 سياسة في `public`، 10 سياسات في `storage`، 3 buckets (`product-images`/`category-images` عامّان، `payment-proofs` خاص)، وبذور `categories` (3) و`store_settings` (1).
+- ملف `.env.local` موجود ومستثنى من Git (`.gitignore:34:.env*`) ويضم المتغيرات الأربعة المطلوبة؛ `SUPABASE_SECRET_KEY` محصور في `src/lib/env.server.ts`.
+- **نتيجة الاختبار الحي (Phase 2.7):** **24/30 ناجح** — كشف 6 حالات فاشلة سببها الجذري واحد: `information_schema.role_table_grants` فارغ على جداول `public` في Supabase PG17، ما يرجع `42501 permission denied for table ...` حتى لـ`service_role` و`anon` على الجداول العامة. (كما أن `auth.additional_redirect_urls` على السحابة ما زال `[]` ويلزم إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase).
+- **الحل المحلي:** إنشاء migration جديدة `supabase/migrations/20261218183000_grants.sql` تمنح أقل صلاحيات لازمة صراحةً لـ`service_role` و`anon` و`authenticated` بما يطابق سياسات RLS دون أي `INSERT`/`DELETE` للعملاء أو الإدارة على الطلبات وبنودها وإيصالاتها. لم تُعدَّل migrations المطبَّقة سابقاً.
+- **تحديث الاختبارات:** إزالة `alter default privileges ... grant all on tables` من `tests/migrations.test.ts` وإضافة `service_role` و`20261218183000_grants.sql` لمحاكاة سلوك Supabase PG17 الفعلي؛ **22/22 اختباراً ناجحاً**.
+- **معاينة الدفع (`db push --dry-run --remote`):** تؤكد أن `20261218183000_grants.sql` فقط معلّقة. بانتظار موافقة صاحب المشروع لتطبيقها وإعادة الاختبار الحي.
 
 ---
 
