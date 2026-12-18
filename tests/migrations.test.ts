@@ -15,6 +15,7 @@ const MIGRATION_FILES = [
   "20261215121000_rls.sql",
   "20261215122000_storage.sql",
   "20261218183000_grants.sql",
+  "20261218230000_phase6_cart_orders.sql",
 ];
 
 function readMigration(file: string): string {
@@ -104,6 +105,8 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
     assert.deepEqual(
       tables.rows.map((row) => row.tablename),
       [
+        "cart_items",
+        "carts",
         "categories",
         "order_items",
         "order_status_history",
@@ -151,14 +154,18 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
     assert.deepEqual(
       functions.rows.map((row) => row.proname),
       [
+        "create_order_atomic",
+        "enforce_guest_cod_only",
         "enforce_order_totals",
         "handle_new_user",
         "is_admin",
+        "merge_guest_cart_atomic",
         "prepare_payment_proof_insert",
         "prevent_order_audit_delete",
         "prevent_profile_role_escalation",
         "record_order_status_change",
         "set_updated_at",
+        "validate_cart_item",
       ],
     );
 
@@ -170,8 +177,10 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
       where n.nspname = 'public' and not t.tgisinternal
       order by t.tgname
     `);
-    assert.equal(triggers.rows.length, 14);
+    assert.equal(triggers.rows.length, 18);
     assert.ok(triggers.rows.some((row) => row.tgname === "orders_enforce_totals"));
+    assert.ok(triggers.rows.some((row) => row.tgname === "orders_enforce_guest_cod_only"));
+    assert.ok(triggers.rows.some((row) => row.tgname === "cart_items_validate_product_variant"));
     assert.ok(triggers.rows.some((row) => row.tgname === "payment_proofs_prepare_insert"));
     assert.ok(triggers.rows.some((row) => row.tgname === "profiles_prevent_role_escalation"));
 
@@ -192,7 +201,7 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
       from pg_policies
       where schemaname = 'public'
     `);
-    assert.equal(policies.rows[0].count, 23);
+    assert.equal(policies.rows[0].count, 31);
 
     const itemPolicies = await db.query<{ policyname: string; cmd: string }>(`
       select policyname, cmd
@@ -633,6 +642,383 @@ test("سلوك RLS والـtriggers والصلاحيات يعمل فعلياً �
       `insert into storage.objects (bucket_id, name, owner) values ('product-images', 'abaya-1.webp', $1)`,
       [adminId],
     );
+    await db.exec("rollback;");
+  } finally {
+    await db.close();
+  }
+});
+
+test("Phase 6.1: السلة المستمرة، حالة returned، خصم المخزون، منع التكرار، دمج السلال، وصلاحيات SECURITY DEFINER", async () => {
+  const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
+
+  async function expectReject(sql: string, params?: unknown[]) {
+    await db.exec("savepoint sp;");
+    try {
+      await assert.rejects(db.query(sql, params));
+    } finally {
+      await db.exec("rollback to savepoint sp; release savepoint sp;");
+    }
+  }
+
+  try {
+    await db.exec(SUPABASE_SHIM);
+    for (const file of MIGRATION_FILES) {
+      await db.exec(`begin;\n${readMigration(file)}\ncommit;`);
+    }
+
+    // 1. التحقق من وجود قيمة returned في order_status
+    const enumValues = await db.query<{ enumlabel: string }>(`
+      select e.enumlabel
+      from pg_enum e
+      join pg_type t on t.oid = e.enumtypid
+      join pg_namespace n on n.oid = t.typnamespace
+      where n.nspname = 'public' and t.typname = 'order_status'
+      order by e.enumsortorder
+    `);
+    assert.deepEqual(
+      enumValues.rows.map((r) => r.enumlabel),
+      ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"],
+    );
+
+    // 2. التحقق من أن كل دوال SECURITY DEFINER تملك search_path = ''
+    const secDefFns = await db.query<{ proname: string; proconfig: string[] | null }>(`
+      select p.proname, p.proconfig
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef = true
+      order by p.proname
+    `);
+    assert.ok(secDefFns.rows.length >= 8);
+    for (const fn of secDefFns.rows) {
+      assert.ok(
+        fn.proconfig?.some((entry) => /^search_path=(""|''|)$/.test(entry)),
+        `الدالة SECURITY DEFINER ${fn.proname} يجب أن تملك search_path = '' (الفعلي: ${JSON.stringify(fn.proconfig)})`,
+      );
+    }
+
+    // 3. إعداد بيانات اختبار (مستخدمون، تصنيف، منتجات، متغيرات، إعدادات شحن)
+    const userA = "11111111-1111-4111-8111-111111111111";
+    const userB = "22222222-2222-4222-8222-222222222222";
+    const userDel = "44444444-4444-4444-8444-444444444444";
+    const guestHashA = "a".repeat(64);
+    const guestHashB = "b".repeat(64);
+
+    await db.query(
+      `insert into auth.users (id, raw_user_meta_data) values ($1, '{}'::jsonb), ($2, '{}'::jsonb), ($3, '{}'::jsonb)`,
+      [userA, userB, userDel],
+    );
+    await db.query(
+      `update public.store_settings set shipping_fee = 2000, free_shipping_threshold = 50000 where id = true`,
+    );
+
+    const cat = await db.query<{ id: string }>(
+      `select id from public.categories where slug = 'abayas' limit 1`,
+    );
+    const categoryId = cat.rows[0].id;
+
+    // منتج بسيط بلا متغيرات (مخزون 5)
+    const prodSimple = (
+      await db.query<{ id: string }>(
+        `insert into public.products (category_id, slug, name, price, stock_quantity, is_published, is_active)
+         values ($1, 'perfume-oud', 'عطر عود', 15000, 5, true, true) returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+
+    // منتج بمتغيرات (مخزون المتغير 3، price_delta = 5000)
+    const prodVar = (
+      await db.query<{ id: string }>(
+        `insert into public.products (category_id, slug, name, price, stock_quantity, is_published, is_active)
+         values ($1, 'abaya-luxury', 'عباية فاخرة', 25000, 0, true, true) returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+    const varM = (
+      await db.query<{ id: string }>(
+        `insert into public.product_variants (product_id, size, color_name, price_delta, stock_quantity, is_active)
+         values ($1, 'M', 'أسود', 5000, 3, true) returning id`,
+        [prodVar],
+      )
+    ).rows[0].id;
+
+    // منتج غير منشور ومنتج نافد المخزون
+    const prodDraft = (
+      await db.query<{ id: string }>(
+        `insert into public.products (category_id, slug, name, price, stock_quantity, is_published, is_active)
+         values ($1, 'draft-item', 'مسودة', 10000, 5, false, true) returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+    const prodZero = (
+      await db.query<{ id: string }>(
+        `insert into public.products (category_id, slug, name, price, stock_quantity, is_published, is_active)
+         values ($1, 'sold-out', 'نافد', 10000, 0, true, true) returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+
+    // 4. منع anon وauthenticated من تنفيذ دوال SECURITY DEFINER الحساسة أو وصول anon للسلة
+    await db.exec("begin; set local role anon;");
+    await expectReject(`select id from public.carts`);
+    await expectReject(`select id from public.cart_items`);
+    await expectReject(
+      `select public.create_order_atomic(null, $1, 'idem-key-1234567890', 'زائر', '777', null, 'صنعاء', null, null, 'cod', '[]'::jsonb)`,
+      [guestHashA],
+    );
+    await expectReject(`select public.merge_guest_cart_atomic($1, $2)`, [userA, guestHashA]);
+    await db.exec("rollback;");
+
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userA]);
+    await expectReject(
+      `select public.create_order_atomic($1, null, 'idem-key-1234567890', 'أمل', '777', null, 'صنعاء', null, null, 'cod', '[]'::jsonb)`,
+      [userA],
+    );
+    await expectReject(`select public.merge_guest_cart_atomic($1, $2)`, [userA, guestHashA]);
+    // العميل لا يستطيع إنشاء سلة لمستخدم آخر أو وضع guest_token_hash
+    await expectReject(`insert into public.carts (user_id) values ($1)`, [userB]);
+    await expectReject(`insert into public.carts (user_id, guest_token_hash) values ($1, $2)`, [
+      userA,
+      guestHashA,
+    ]);
+    await expectReject(`insert into public.carts (guest_token_hash) values ($1)`, [guestHashA]);
+    // العميل ينشئ سلته ويدير بنودها فقط
+    const ownCartId = (
+      await db.query<{ id: string }>(
+        `insert into public.carts (user_id) values ($1) returning id`,
+        [userA],
+      )
+    ).rows[0].id;
+    // validate_cart_item يرفض: منتج غير منشور، منتج بمتغيرات بدون variant_id، أو متغير لمنتج آخر
+    await expectReject(
+      `insert into public.cart_items (cart_id, product_id, quantity) values ($1, $2, 1)`,
+      [ownCartId, prodDraft],
+    );
+    await expectReject(
+      `insert into public.cart_items (cart_id, product_id, quantity) values ($1, $2, 1)`,
+      [ownCartId, prodVar],
+    );
+    await expectReject(
+      `insert into public.cart_items (cart_id, product_id, variant_id, quantity) values ($1, $2, $3, 1)`,
+      [ownCartId, prodSimple, varM],
+    );
+    await db.query(
+      `insert into public.cart_items (cart_id, product_id, variant_id, quantity) values ($1, $2, $3, 2)`,
+      [ownCartId, prodVar, varM],
+    );
+    await db.exec("rollback;");
+
+    // 5. اختبار دمج السلال (merge_guest_cart_atomic): جمع، قصّ حسب المخزون، تخطي نافد/غير متاح، حذف سلة الزائر
+    await db.query(`insert into public.carts (user_id) values ($1)`, [userA]);
+    const userACartId = (
+      await db.query<{ id: string }>(`select id from public.carts where user_id = $1`, [userA])
+    ).rows[0].id;
+    await db.query(
+      `insert into public.cart_items (cart_id, product_id, variant_id, quantity) values ($1, $2, $3, 2)`,
+      [userACartId, prodVar, varM],
+    );
+
+    const guestCartId = (
+      await db.query<{ id: string }>(
+        `insert into public.carts (guest_token_hash) values ($1) returning id`,
+        [guestHashA],
+      )
+    ).rows[0].id;
+    await db.query(
+      `insert into public.cart_items (cart_id, product_id, variant_id, quantity) values
+       ($1, $2, $3, 2),
+       ($1, $4, null, 2),
+       ($1, $5, null, 1)`,
+      [guestCartId, prodVar, varM, prodSimple, prodZero],
+    );
+
+    const mergeRes = (
+      await db.query<{
+        res: {
+          merged_count: number;
+          capped_count: number;
+          skipped_count: number;
+          user_cart_id: string;
+        };
+      }>(`select public.merge_guest_cart_atomic($1, $2) as res`, [userA, guestHashA])
+    ).rows[0].res;
+    assert.equal(mergeRes.merged_count, 2);
+    assert.equal(mergeRes.capped_count, 1); // prodVar: 2 + 2 -> مقصوصة إلى مخزون 3
+    assert.equal(mergeRes.skipped_count, 1); // prodZero: مخزون 0
+    assert.equal(mergeRes.user_cart_id, userACartId);
+
+    const mergedLines = await db.query<{ product_id: string; quantity: number }>(
+      `select product_id, quantity from public.cart_items where cart_id = $1 order by quantity desc`,
+      [userACartId],
+    );
+    assert.deepEqual(mergedLines.rows, [
+      { product_id: prodVar, quantity: 3 },
+      { product_id: prodSimple, quantity: 2 },
+    ]);
+    const guestCartAfter = await db.query(`select id from public.carts where id = $1`, [
+      guestCartId,
+    ]);
+    assert.equal(guestCartAfter.rows.length, 0);
+
+    // 6. اختبار create_order_atomic: الزائر COD فقط، رفض الكميات السالبة قبل التجميع، خصم المخزون، منع التكرار
+    await db.exec("begin;");
+    // زائر بتحويل بنكي -> مرفوض
+    await expectReject(
+      `select public.create_order_atomic(null, $1, 'guest-bank-123456', 'زائر', '777111222', null, 'صنعاء', null, null, 'bank_transfer', $2::jsonb)`,
+      [guestHashB, JSON.stringify([{ product_id: prodSimple, quantity: 1 }])],
+    );
+    // كمية سالبة مع كمية موجبة لإخفائها بالتجميع -> مرفوضة!
+    await expectReject(
+      `select public.create_order_atomic(null, $1, 'guest-neg-1234567', 'زائر', '777111222', null, 'صنعاء', null, null, 'cod', $2::jsonb)`,
+      [
+        guestHashB,
+        JSON.stringify([
+          { product_id: prodSimple, quantity: -2 },
+          { product_id: prodSimple, quantity: 3 },
+        ]),
+      ],
+    );
+    // كمية كسرية -> مرفوضة!
+    await expectReject(
+      `select public.create_order_atomic(null, $1, 'guest-flt-1234567', 'زائر', '777111222', null, 'صنعاء', null, null, 'cod', $2::jsonb)`,
+      [guestHashB, JSON.stringify([{ product_id: prodSimple, quantity: 1.5 }])],
+    );
+    // نقص مخزون أحد البنود يتراجع عن خصم البند الأول بالكامل
+    await expectReject(
+      `select public.create_order_atomic(null, $1, 'guest-oos-1234567', 'زائر', '777111222', null, 'صنعاء', null, null, 'cod', $2::jsonb)`,
+      [
+        guestHashB,
+        JSON.stringify([
+          { product_id: prodSimple, quantity: 2 },
+          { product_id: prodVar, variant_id: varM, quantity: 10 },
+        ]),
+      ],
+    );
+    const simpleStockUnchanged = (
+      await db.query<{ stock_quantity: number }>(
+        `select stock_quantity from public.products where id = $1`,
+        [prodSimple],
+      )
+    ).rows[0].stock_quantity;
+    assert.equal(simpleStockUnchanged, 5);
+    await db.exec("rollback;");
+
+    // طلب زائر ناجح مع حقن سعر وهمي في JSON (يُتجاهل كلياً) وبنود مكررة تُجمع
+    const guestCartB = (
+      await db.query<{ id: string }>(
+        `insert into public.carts (guest_token_hash) values ($1) returning id`,
+        [guestHashB],
+      )
+    ).rows[0].id;
+    await db.query(
+      `insert into public.cart_items (cart_id, product_id, quantity) values ($1, $2, 2)`,
+      [guestCartB, prodSimple],
+    );
+
+    const guestOrder = (
+      await db.query<{
+        res: {
+          order_id: string;
+          subtotal: number;
+          shipping_fee: number;
+          total: number;
+          is_duplicate: boolean;
+        };
+      }>(
+        `select public.create_order_atomic(null, $1, 'guest-ok-12345678', 'زائر كريم', '777111222', null, 'صنعاء', 'صنعاء', null, 'cod', $2::jsonb, $3, $1) as res`,
+        [
+          guestHashB,
+          JSON.stringify([
+            { product_id: prodSimple, quantity: 1, unit_price: 1 },
+            { product_id: prodSimple, quantity: 1, price: 1 },
+          ]),
+          guestCartB,
+        ],
+      )
+    ).rows[0].res;
+    assert.equal(guestOrder.is_duplicate, false);
+    assert.equal(guestOrder.subtotal, 30000); // 15000 * 2 (تجاهل السعر المزوّر)
+    assert.equal(guestOrder.shipping_fee, 2000); // أقل من 50000
+    assert.equal(guestOrder.total, 32000);
+
+    // إعادة الإرسال بنفس idempotency_key -> يعيد نفس الطلب دون خصم مخزون إضافي
+    const dupOrder = (
+      await db.query<{ res: { order_id: string; is_duplicate: boolean } }>(
+        `select public.create_order_atomic(null, $1, 'guest-ok-12345678', 'زائر كريم', '777111222', null, 'صنعاء', 'صنعاء', null, 'cod', $2::jsonb) as res`,
+        [guestHashB, JSON.stringify([{ product_id: prodSimple, quantity: 1 }])],
+      )
+    ).rows[0].res;
+    assert.equal(dupOrder.is_duplicate, true);
+    assert.equal(dupOrder.order_id, guestOrder.order_id);
+
+    // إعادة استخدام نفس المفتاح من مستخدم آخر -> مرفوضة!
+    await db.exec("begin;");
+    await expectReject(
+      `select public.create_order_atomic($1, null, 'guest-ok-12345678', 'أمل', '777000000', null, 'عدن', null, null, 'cod', $2::jsonb)`,
+      [userA, JSON.stringify([{ product_id: prodSimple, quantity: 1 }])],
+    );
+    await db.exec("rollback;");
+
+    // التحقق من خصم المخزون وتفريغ سلة الزائر مرة واحدة فقط
+    assert.equal(
+      (
+        await db.query<{ stock_quantity: number }>(
+          `select stock_quantity from public.products where id = $1`,
+          [prodSimple],
+        )
+      ).rows[0].stock_quantity,
+      3,
+    );
+    assert.equal(
+      (await db.query(`select id from public.cart_items where cart_id = $1`, [guestCartB])).rows
+        .length,
+      0,
+    );
+
+    // التحقق من أن orders_enforce_totals ينجح على الطلب المنشأ، وأن حالة returned مسموحة وتُسجَّل بالتدقيق
+    await db.query(`update public.orders set status = 'returned' where id = $1`, [
+      guestOrder.order_id,
+    ]);
+    await db.query(`update public.orders set discount_total = 1000, total = 31000 where id = $1`, [
+      guestOrder.order_id,
+    ]);
+    const hist = await db.query<{ status: string }>(
+      `select status::text from public.order_status_history where order_id = $1 order by created_at asc`,
+      [guestOrder.order_id],
+    );
+    assert.deepEqual(
+      hist.rows.map((r) => r.status),
+      ["pending", "returned"],
+    );
+
+    // 7. طلب تحويل بنكي للعميل المسجّل (شحن مجاني فوق 50000) ثم حذف المستخدم (ON DELETE SET NULL لا ينكسر!)
+    const bankOrder = (
+      await db.query<{
+        res: { order_id: string; subtotal: number; shipping_fee: number; total: number };
+      }>(
+        `select public.create_order_atomic($1, null, 'user-bank-1234567', 'عميلة محذوفة', '777999888', null, 'تعز', null, null, 'bank_transfer', $2::jsonb) as res`,
+        [userDel, JSON.stringify([{ product_id: prodVar, variant_id: varM, quantity: 2 }])],
+      )
+    ).rows[0].res;
+    assert.equal(bankOrder.subtotal, 60000); // (25000 + 5000) * 2
+    assert.equal(bankOrder.shipping_fee, 0); // >= 50000
+    assert.equal(bankOrder.total, 60000);
+
+    // حذف المستخدم: يجب ألا يُفشله orders_enforce_guest_cod_only
+    await db.query(`delete from auth.users where id = $1`, [userDel]);
+    const orphanOrder = (
+      await db.query<{ user_id: string | null; payment_method: string }>(
+        `select user_id, payment_method::text from public.orders where id = $1`,
+        [bankOrder.order_id],
+      )
+    ).rows[0];
+    assert.equal(orphanOrder.user_id, null);
+    assert.equal(orphanOrder.payment_method, "bank_transfer");
+    // لكن تعديل طلب زائر لتحويل بنكي لاحقاً مرفوض!
+    await db.exec("begin;");
+    await expectReject(`update public.orders set payment_method = 'bank_transfer' where id = $1`, [
+      guestOrder.order_id,
+    ]);
     await db.exec("rollback;");
   } finally {
     await db.close();

@@ -9,7 +9,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type UserRole = "customer" | "admin";
 export type ProductBadgeDb = "new" | "bestseller" | "sale" | "exclusive";
 export type OrderStatusDb =
-  "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
+  "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
 export type PaymentStatusDb = "unpaid" | "awaiting_review" | "paid" | "rejected" | "refunded";
 export type PaymentMethodDb = "cod" | "bank_transfer";
 export type PaymentProofStatusDb = "pending" | "approved" | "rejected";
@@ -87,10 +87,30 @@ export type WishlistItemRow = {
   created_at: string;
 };
 
+export type CartRow = {
+  id: string;
+  user_id: string | null;
+  guest_token_hash: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CartItemRow = {
+  id: string;
+  cart_id: string;
+  product_id: string;
+  variant_id: string | null;
+  quantity: number;
+  created_at: string;
+  updated_at: string;
+};
+
 export type OrderRow = {
   id: string;
   order_number: string;
   user_id: string | null;
+  idempotency_key: string | null;
+  guest_access_token_hash: string | null;
   customer_name: string;
   customer_phone: string;
   customer_email: string | null;
@@ -205,6 +225,12 @@ export type Tables = {
     InsertOf<WishlistItemRow, "user_id" | "product_id">,
     Partial<WishlistItemRow>
   >;
+  carts: TableDefinition<CartRow, Partial<CartRow>, Partial<CartRow>>;
+  cart_items: TableDefinition<
+    CartItemRow,
+    InsertOf<CartItemRow, "cart_id" | "product_id" | "quantity">,
+    Partial<CartItemRow>
+  >;
   orders: TableDefinition<
     OrderRow,
     InsertOf<
@@ -251,6 +277,31 @@ export type Database = {
       is_admin: {
         Args: Record<string, never>;
         Returns: boolean;
+      };
+      create_order_atomic: {
+        Args: {
+          p_user_id: string | null;
+          p_guest_access_token_hash: string | null;
+          p_idempotency_key: string;
+          p_customer_name: string;
+          p_customer_phone: string;
+          p_customer_email: string | null;
+          p_shipping_address: string;
+          p_city: string | null;
+          p_notes: string | null;
+          p_payment_method: PaymentMethodDb;
+          p_items: Json;
+          p_clear_cart_id?: string | null;
+          p_clear_cart_guest_token_hash?: string | null;
+        };
+        Returns: Json;
+      };
+      merge_guest_cart_atomic: {
+        Args: {
+          p_user_id: string;
+          p_guest_token_hash: string;
+        };
+        Returns: Json;
       };
     };
     Enums: {

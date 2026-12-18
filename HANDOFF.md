@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-18 · **الفرع:** `main` · **المرحلة الحالية:** **اكتمال Phase 2.6 + Phase 2.7** (`docs: record Phase 2.7 live Supabase verification results`) — جميع الترحيلات الـ4 مطبَّقة على Supabase السحابي، واجتاز الاختبار الحي **42/42**، ونجح البناء واختبار مسارات Next.js الحيّة وحماية `/account` وفحص `.next/static` دون أي تسريب؛ متوقف قبل المرحلة السادسة بانتظار قرارات التصميم وموافقة صاحب المشروع
+> **آخر تحديث:** 2026-12-18 · **الفرع:** `main` · **المرحلة الحالية:** **Phase 6.1 (Database — محلياً)** (`feat(db): add Phase 6 carts, returned status, idempotency, and atomic RPCs`) — الترحيلات الـ4 السابقة مطبقة على Supabase (42/42 اختباراً حياً)، وميجريشن `20261218230000_phase6_cart_orders.sql` جاهزة ومختبرة محلياً على PGlite (**23/23**) **ولم تُطبَّق سحابياً بعد** بانتظار موافقة صاحب المشروع
 
 ---
 
@@ -52,7 +52,7 @@
 | الفرع / الريموت | `main` / لا Remote |
 | حالة Git | working tree clean بعد الإيداع |
 | ما لم يُتحقق منه فعلياً | إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase (`additional_redirect_urls` حالياً `[]`) وتأكيد البريد الإلكتروني الفعلي، ترقية أول حساب مدير يدوياً ثم اختبار دور `admin` حياً، إدخال منتجات حقيقية وصورها |
-| الاختبارات الآلية | `npm test` → 22/22 اختباراً ناجحاً على PGlite بدون صلاحيات جداول افتراضية (مطابق لـSupabase PG17) |
+| الاختبارات الآلية | `npm test` → **23/23** اختباراً ناجحاً على PGlite بدون صلاحيات جداول افتراضية (تشمل اختبارات `carts`, `cart_items`, `returned`, `idempotency_key`, `create_order_atomic`, `merge_guest_cart_atomic`, وصلاحيات `SECURITY DEFINER`) |
 | الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `has_table_privilege` مطابق لـRLS؛ `npm run build` حي (19 مساراً مع `__catalog-empty__` لخلو جدول `products`)؛ فحص `.next/static` خالٍ من الأسرار؛ اختبار HTTP حي لكل مسارات Next.js (`/`..`/account`..`/auth/callback`) |
 | حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
 
@@ -143,6 +143,17 @@
 - **`supabase/migrations/20261215121000_rls.sql`:** إضافة `revoke` لصلاحيات الكتابة غير المسموحة على `profiles` (`insert, delete`) و`wishlist_items` (`update`) و`store_settings` (`insert, delete`) وسحب صلاحيات الكتابة من `anon` على كل الجداول، ليتوافق مستوى الامتيازات مع سياسات RLS.
 - **`package.json` / `package-lock.json` / `tests/migrations.test.ts`:** إضافة `@electric-sql/pglite@0.6.3` كـdevDependency واختبارات تطبق migrations الثلاثة داخل معاملات على PostgreSQL نظيف (مع محاكاة `auth`/`storage`/`anon`/`authenticated` عبر `SUPABASE_SHIM`) وتتحقق من الجداول والأنواع والدوال والـtriggers والسياسات و`GRANT`/`REVOKE` وسلوك الأدوار الفعلي.
 - لم تُنفَّذ أي أوامر على قاعدة Supabase السحابية (`db push`, `db reset`, `migration repair`, إلخ).
+
+### Phase 6.1 — قاعدة بيانات السلة والطلبات الذرية (2026-12-18 — محلياً فقط)
+
+- **الملف:** `supabase/migrations/20261218230000_phase6_cart_orders.sql` (**إضافية بالكامل وغير مدمرة — لم تُطبَّق على السحابة بعد**).
+- إضافة `'returned'` إلى `public.order_status` وتوسعة `orders` بـ`idempotency_key` (فهرس فريد جزئي) و`guest_access_token_hash` (SHA-256).
+- Trigger `orders_enforce_guest_cod_only` (`BEFORE INSERT OR UPDATE`) يمنع طلب الزائر بغير `cod` أو إرفاق رمز زائر بطلب مستخدم مسجّل، دون تعطيل `ON DELETE SET NULL` عند حذف حساب عميل سابق.
+- جدولا `carts` (`carts_owner_xor`) و`cart_items` (بلا أسعار، `quantity` 1..99، فهرس فريد جزئي، وtrigger `validate_cart_item`) مع `revoke all` من `public, anon` وRLS كامل لـ`authenticated`.
+- الدالتان الذريتان (`security definer`, `set search_path = ''`, متاحتان لـ**`service_role` فقط**):
+  - `create_order_atomic`: تحقق كل عنصر خام قبل التجميع (يمنع الكميات السالبة والكسرية)، قفل استشاري بنطاق مخصص لـ`idempotency_key`، ترتيب حتمي للأقفال (`FOR UPDATE`) لمنع deadlock، شرط `stock_quantity >= quantity` في `UPDATE`، حساب `bigint` لمنع overflow، حساب السعر والشحن على الخادم، وتفريغ السلة بعد قفلها والتحقق من ملكيتها.
+  - `merge_guest_cart_atomic`: أقفال استشارية بترتيب ثابت، دمج البنود بحد `least(qty, stock, 99)`، تخطي المنتجات غير المتاحة/النافدة دون إفشال تسجيل الدخول، وحذف سلة الزائر في نفس المعاملة.
+- تحديث `src/types/database.ts` و`tests/migrations.test.ts` (**23/23 ناجحة** على PGlite).
 
 ### ملفات أساسية إضافية
 

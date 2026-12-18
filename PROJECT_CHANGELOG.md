@@ -6,8 +6,8 @@
 
 **آخر تحديث:** 2026-12-18
 **الفرع:** `main`
-**آخر Commit:** `docs: record Phase 2.7 live Supabase verification results` — توثيق تطبيق `20261218183000_grants.sql` ونجاح 42/42 اختباراً حياً والبناء وفحص المسارات
-**إيداع برمجي سابق:** `c24fea4` — `fix(db): add explicit least-privilege table grants for Supabase PG17`
+**آخر Commit:** `feat(db): add Phase 6 carts, returned status, idempotency, and atomic RPCs` — Phase 6.1 محلياً (لم تُطبَّق سحابياً بعد)
+**إيداع سابق:** `c8679b8` — `docs: record Phase 2.7 live Supabase verification results`
 
 ---
 
@@ -70,8 +70,9 @@
 | Phase 2.5A — تهيئة CLI وحل صلاحيات `order_items` | منجزة محلّياً — لم يُنفَّذ login/link/db push | `7349aa4` | 2026-12-16 |
 | Phase 2.5C — مراجعة وإصلاح migrations واختبارها على PGlite | منجزة محلياً — 22/22 اختباراً ناجحاً | `60cc0d7` | 2026-12-16 |
 | Phase 2.6 + تشخيص 2.7 — تطبيق migrations واختبار حي وإضافة `grants` | منجزة — `grants` مطبَّقة على السحابة | `c24fea4` | 2026-12-18 |
-| Phase 2.7 — الاختبار الحي الكامل لـSupabase ومسارات Next.js | **منجزة — 42/42 اختباراً حياً + فحص البناء والمسارات** | `docs: record Phase 2.7 live Supabase verification results` | 2026-12-18 |
-| Checkout / الطلبات / الدفع / لوحة الإدارة | **لم تبدأ — بانتظار مراجعة التصميم والموافقة** | — | — |
+| Phase 2.7 — الاختبار الحي الكامل لـSupabase ومسارات Next.js | **منجزة — 42/42 اختباراً حياً + فحص البناء والمسارات** | `c8679b8` | 2026-12-18 |
+| Phase 6.1 — قاعدة بيانات السلة والطلبات الذرية | **منجزة محلياً — 23/23 اختباراً على PGlite، لم تُطبَّق سحابياً** | `feat(db): add Phase 6 carts, returned status, idempotency, and atomic RPCs` | 2026-12-18 |
+| Phase 6.2–6.5 — السلة/الطلبات/الدفع/الواجهة | **بانتظار موافقة تطبيق Phase 6.1 سحابياً أو متابعة 6.2** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
 
@@ -540,6 +541,31 @@
 | `npm run build` | نجح |
 
 **ما لم يُنفَّذ / لم يُتحقق:** لم يُنفَّذ `supabase login` أو `link` أو `migration list` أو `db push --dry-run` أو `db push`، ولم يُنشأ `.env.local`، ولم تُطبَّق أي migration على مشروع Supabase الحقيقي، ولم تُختبر RLS/Auth/Storage حياً. `order_items` لم يُنشأ له Checkout أو خدمة إنشاء طلبات (مؤجل بانتظار الموافقة).
+
+---
+
+### 2026-12-18 — Phase 6.1: قاعدة بيانات السلة والطلبات الذرية (محلياً)
+
+**Commit:** `feat(db): add Phase 6 carts, returned status, idempotency, and atomic RPCs`
+
+**التغييرات الرئيسية:**
+- `supabase/migrations/20261218230000_phase6_cart_orders.sql` (جديد، إضافي بالكامل وغير مدمر — **لم يُطبَّق على السحابة بعد**):
+  - إضافة قيمة `'returned'` إلى `public.order_status`.
+  - إضافة `idempotency_key` (مع فهرس فريد جزئي وقيد صيغة) و`guest_access_token_hash` (SHA-256) إلى `public.orders`.
+  - دالة وtrigger `orders_enforce_guest_cod_only` (`BEFORE INSERT OR UPDATE`) لمنع طلبات الزوار بغير `cod` ومنع إرفاق رمز تتبع زائر بمستخدم مسجّل، مع السماح بـ`ON DELETE SET NULL` عند حذف حساب عميل سابق.
+  - جدولا `public.carts` (`carts_owner_xor`) و`public.cart_items` (بلا أسعار، فهرس فريد جزئي، trigger `validate_cart_item`) مع `revoke all` من `public, anon` وRLS كامل لـ`authenticated` على سلته فقط.
+  - `public.create_order_atomic` (`security definer`, `set search_path = ''`, متاحة لـ`service_role` فقط): تحقق صارم لكل عنصر خام قبل التجميع (منع الكميات السالبة/الكسرية)، `pg_advisory_xact_lock` بنطاق مخصص، ترتيب أقفال حتمي `FOR UPDATE` لمنع deadlock، شرط `stock_quantity >= quantity` في `UPDATE`، حسابات `bigint` لمنع overflow، تجاهل أي أسعار قادمة من المتصفح، حساب الشحن من `store_settings`، وتفريغ السلة بعد قفل صفها والتحقق من ملكيتها.
+  - `public.merge_guest_cart_atomic` (`security definer`, `set search_path = ''`, متاحة لـ`service_role` فقط): أقفال استشارية بترتيب ثابت، دمج البنود بحد `least(existing + guest, stock, 99)`، تخطي المنتجات غير المتاحة أو النافدة دون إفشال تسجيل الدخول، وحذف سلة الزائر في نفس المعاملة.
+- `src/types/database.ts`: إضافة أنواع `CartRow`/`CartItemRow` وقيمة `'returned'` وعمودَي `orders` الجديدَين وتوقيع RPC لـ`create_order_atomic` و`merge_guest_cart_atomic`.
+- `tests/migrations.test.ts`: اختبار شامل لـPhase 6.1 على PGlite بدون صلاحيات جداول افتراضية (**23/23 ناجحة**).
+
+**الاختبارات (2026-12-18):**
+| الاختبار | النتيجة |
+| --- | --- |
+| `npx prettier --write` / `--check` | نجح |
+| `npm run lint` | نجح |
+| `npm run typecheck` | نجح |
+| `npm test` | **23/23 ناجحة** على PGlite |
 
 ---
 
