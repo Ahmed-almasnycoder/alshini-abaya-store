@@ -1035,3 +1035,161 @@ test("Phase 6.1: السلة المستمرة، حالة returned، خصم الم
     await db.close();
   }
 });
+
+test("Phase 6.2: عزل RLS لسلات المستخدمين ومنع كتابة الزائر ودمج service_role", async () => {
+  const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
+
+  async function expectReject(sql: string, params?: unknown[]) {
+    await db.exec("savepoint sp;");
+    try {
+      await assert.rejects(db.query(sql, params));
+    } finally {
+      await db.exec("rollback to savepoint sp; release savepoint sp;");
+    }
+  }
+
+  try {
+    await db.exec(SUPABASE_SHIM);
+    for (const file of MIGRATION_FILES) {
+      await db.exec(`begin;\n${readMigration(file)}\ncommit;`);
+    }
+
+    const userA = "11111111-1111-4111-8111-111111111111";
+    const userB = "22222222-2222-4222-8222-222222222222";
+    const guestHash = "c".repeat(64);
+
+    await db.query(
+      `insert into auth.users (id, raw_user_meta_data) values ($1, '{}'::jsonb), ($2, '{}'::jsonb)`,
+      [userA, userB],
+    );
+
+    const categoryId = (
+      await db.query<{ id: string }>(
+        `select id from public.categories where slug = 'abayas' limit 1`,
+      )
+    ).rows[0].id;
+    const productId = (
+      await db.query<{ id: string }>(
+        `insert into public.products (category_id, slug, name, price, stock_quantity, is_published, is_active)
+         values ($1, 'cart-rls-item', 'منتج اختبار السلة', 10000, 20, true, true) returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+
+    // 1. anon لا يقرأ ولا يكتب في carts أو cart_items
+    await db.exec("begin; set local role anon;");
+    await expectReject(`select id from public.carts`);
+    await expectReject(`select id from public.cart_items`);
+    await expectReject(`insert into public.carts (guest_token_hash) values ($1)`, [guestHash]);
+    await expectReject(
+      `insert into public.cart_items (cart_id, product_id, quantity) values (gen_random_uuid(), $1, 1)`,
+      [productId],
+    );
+    await expectReject(`update public.carts set updated_at = now()`);
+    await expectReject(`delete from public.cart_items`);
+    await db.exec("rollback;");
+
+    // 2. المستخدم A ينشئ سلته وبنداً
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userA]);
+    const cartA = (
+      await db.query<{ id: string }>(
+        `insert into public.carts (user_id) values ($1) returning id`,
+        [userA],
+      )
+    ).rows[0].id;
+    await db.query(
+      `insert into public.cart_items (cart_id, product_id, quantity) values ($1, $2, 2)`,
+      [cartA, productId],
+    );
+    await db.exec("commit;");
+
+    // 3. المستخدم B لا يرى سلة A ولا يعدّلها ولا يستطيع الكتابة فيها
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userB]);
+    assert.equal((await db.query(`select id from public.carts`)).rows.length, 0);
+    assert.equal((await db.query(`select id from public.cart_items`)).rows.length, 0);
+    const updateA = await db.query(
+      `update public.carts set updated_at = now() where id = $1 returning id`,
+      [cartA],
+    );
+    assert.equal(updateA.rows.length, 0);
+    const deleteA = await db.query(
+      `delete from public.cart_items where cart_id = $1 returning id`,
+      [cartA],
+    );
+    assert.equal(deleteA.rows.length, 0);
+    await expectReject(`insert into public.carts (user_id) values ($1)`, [userA]);
+    await expectReject(
+      `insert into public.cart_items (cart_id, product_id, quantity) values ($1, $2, 1)`,
+      [cartA, productId],
+    );
+    const cartB = (
+      await db.query<{ id: string }>(
+        `insert into public.carts (user_id) values ($1) returning id`,
+        [userB],
+      )
+    ).rows[0].id;
+    await db.query(
+      `insert into public.cart_items (cart_id, product_id, quantity) values ($1, $2, 5)`,
+      [cartB, productId],
+    );
+    const visibleCarts = await db.query<{ id: string }>(`select id from public.carts order by id`);
+    assert.deepEqual(
+      visibleCarts.rows.map((row) => row.id),
+      [cartB],
+    );
+    await db.exec("rollback;");
+
+    // 4. service_role يدمج سلة الزائر في سلة A ثم لا يتكرر الدمج
+    const guestCart = (
+      await db.query<{ id: string }>(
+        `insert into public.carts (guest_token_hash) values ($1) returning id`,
+        [guestHash],
+      )
+    ).rows[0].id;
+    await db.query(
+      `insert into public.cart_items (cart_id, product_id, quantity) values ($1, $2, 1)`,
+      [guestCart, productId],
+    );
+
+    await db.exec("begin; set local role service_role;");
+    const mergeRes = (
+      await db.query<{
+        res: {
+          merged_count: number;
+          capped_count: number;
+          skipped_count: number;
+          user_cart_id: string | null;
+        };
+      }>(`select public.merge_guest_cart_atomic($1, $2) as res`, [userA, guestHash])
+    ).rows[0].res;
+    await db.exec("commit;");
+    assert.equal(mergeRes.merged_count, 1);
+    assert.equal(mergeRes.capped_count, 0);
+    assert.equal(mergeRes.skipped_count, 0);
+    assert.equal(mergeRes.user_cart_id, cartA);
+
+    const mergedQty = await db.query<{ quantity: number }>(
+      `select quantity from public.cart_items where cart_id = $1 and product_id = $2`,
+      [cartA, productId],
+    );
+    assert.deepEqual(mergedQty.rows, [{ quantity: 3 }]);
+    assert.equal(
+      (await db.query(`select id from public.carts where id = $1`, [guestCart])).rows.length,
+      0,
+    );
+
+    await db.exec("begin; set local role service_role;");
+    const secondMerge = (
+      await db.query<{
+        res: { merged_count: number; user_cart_id: string | null };
+      }>(`select public.merge_guest_cart_atomic($1, $2) as res`, [userA, guestHash])
+    ).rows[0].res;
+    await db.exec("commit;");
+    assert.equal(secondMerge.merged_count, 0);
+    assert.equal(secondMerge.user_cart_id, null);
+  } finally {
+    await db.close();
+  }
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,27 +27,45 @@ export function AddToCartButton({
   compact = false,
   disabled = false,
 }: AddToCartButtonProps) {
-  const { addItem, openCart } = useCart();
+  const { addItem, openCart, isLoading, isPending } = useCart();
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const isDisabled = disabled || isSubmitting || isLoading || isPending;
 
-  function handleAdd() {
-    if (disabled) {
+  async function handleAdd() {
+    if (isDisabled) {
       return;
     }
 
-    addItem(product, 1, cartVariant);
-    toast.success("أُضيفت إلى السلة", {
-      description: cartVariant ? `${product.name} — ${cartVariant.label}` : product.name,
-      action: { label: "عرض السلة", onClick: openCart },
-    });
+    setIsSubmitting(true);
+
+    try {
+      const result = await addItem(product, 1, cartVariant);
+
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success("أُضيفت إلى السلة", {
+        description: cartVariant ? `${product.name} — ${cartVariant.label}` : product.name,
+        action: { label: "عرض السلة", onClick: openCart },
+      });
+
+      if (result.notice) {
+        toast.info(result.notice);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <Button
       type="button"
-      disabled={disabled}
+      disabled={isDisabled}
       size={size}
       variant={buttonVariant}
-      onClick={handleAdd}
+      onClick={() => void handleAdd()}
       className={className}
       aria-label={disabled ? `${product.name} غير متوفر حالياً` : `أضيفي ${product.name} إلى السلة`}
     >
@@ -55,6 +74,8 @@ export function AddToCartButton({
         <span className="sr-only">أضيفي للسلة</span>
       ) : disabled ? (
         "غير متوفر حالياً"
+      ) : isSubmitting ? (
+        "جارٍ الإضافة..."
       ) : (
         "أضيفي للسلة"
       )}

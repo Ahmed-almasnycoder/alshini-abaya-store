@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { mergeGuestCartAfterAuth } from "@/lib/cart/merge";
 import { publicEnv } from "@/lib/env";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getAuthErrorMessage, logServerError } from "@/lib/supabase/errors";
@@ -53,11 +54,13 @@ export async function loginAction(
     return { status: "error", message: UNCONFIGURED_MESSAGE, values: { email } };
   }
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return { status: "error", message: getAuthErrorMessage(error), values: { email } };
   }
+
+  await mergeGuestCartAfterAuth(data.user?.id);
 
   redirect(next);
 }
@@ -114,6 +117,7 @@ export async function registerAction(
   }
 
   if (data.session) {
+    await mergeGuestCartAfterAuth(data.session.user?.id ?? data.user?.id);
     redirect("/account");
   }
 

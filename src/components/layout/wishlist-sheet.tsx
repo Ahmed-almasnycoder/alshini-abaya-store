@@ -19,19 +19,29 @@ import { formatItemCount, formatPrice } from "@/lib/utils";
 
 export function WishlistSheet() {
   const { isOpen, openWishlist, closeWishlist, items, count, remove } = useWishlist();
-  const { addItem, openCart } = useCart();
+  const { addItem, openCart, isLoading, isPending } = useCart();
 
-  function handleAdd(productId: string) {
+  async function handleAdd(productId: string) {
     const product = items.find((item) => item.id === productId);
 
-    if (!product) return;
+    if (!product || isLoading || isPending) return;
 
-    addItem(product);
+    const result = await addItem(product);
+
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+
     closeWishlist();
     toast.success("أُضيفت إلى السلة", {
       description: product.name,
       action: { label: "عرض السلة", onClick: openCart },
     });
+
+    if (result.notice) {
+      toast.info(result.notice);
+    }
   }
 
   return (
@@ -107,7 +117,8 @@ export function WishlistSheet() {
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => handleAdd(product.id)}
+                          onClick={() => void handleAdd(product.id)}
+                          disabled={isLoading || isPending}
                           className="h-8 px-3 text-[11px]"
                         >
                           <ShoppingBag className="size-3.5" aria-hidden="true" />

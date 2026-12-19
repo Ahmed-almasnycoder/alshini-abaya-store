@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-18 · **الفرع:** `main` · **المرحلة الحالية:** **Phase 6.1 (Database — محلياً)** (`feat(db): add Phase 6 carts, returned status, idempotency, and atomic RPCs`) — الترحيلات الـ4 السابقة مطبقة على Supabase (42/42 اختباراً حياً)، وميجريشن `20261218230000_phase6_cart_orders.sql` جاهزة ومختبرة محلياً على PGlite (**23/23**) **ولم تُطبَّق سحابياً بعد** بانتظار موافقة صاحب المشروع
+> **آخر تحديث:** 2026-12-19 · **الفرع:** `main` · **المرحلة الحالية:** **Phase 6.2 (Persistent Cart)** — منفّذة في الكود والاختبارات (**38/38 اختباراً ناجحاً**) وغير ملتزَمة بعد بانتظار عرض الملخص. **Phase 6.1** مطبَّقة على Supabase السحابي (`20261218230000_phase6_cart_orders.sql`) بعد تصلبها الأمني في `c079d35`
 
 ---
 
@@ -14,10 +14,10 @@
 | الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، يجمع العبايات الراقية ومستحضرات التجميل الأصلية والإكسسوارات التي تُكمل الإطلالة |
 | الأقسام | العبايات `/abayas` · مستحضرات التجميل `/cosmetics` · الإكسسوارات `/accessories` |
 | العملة | الريال اليمني (YER) — أسعار صحيحة بلا كسور |
-| حالة البيانات | **متصل فعلياً بـSupabase السحابي (`ncknmtdrbjoduxljlsii`)** مع `.env.local` محلي (مستثنى من Git)؛ الترحيلات الـ4 مطبقة، و`categories` فيها 3 أقسام و`store_settings` صف واحد و`products` فارغ (0 منتجات حقيقية بعد) |
-| حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ الترحيلات الـ4 (`schema`, `rls`, `storage`, `grants`) مطبقة ومسجّلة في `schema_migrations` |
+| حالة البيانات | **متصل فعلياً بـSupabase السحابي (`ncknmtdrbjoduxljlsii`)** مع `.env.local` محلي (مستثنى من Git)؛ الترحيلات الخمسة مطبقة (آخرها `20261218230000_phase6_cart_orders.sql` بعد تصلبها في `c079d35`)، و`categories` فيها 3 أقسام و`store_settings` صف واحد و`products` فارغ (0 منتجات حقيقية بعد) |
+| حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ الترحيلات الخمسة (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`) مطبقة ومسجّلة |
 | المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` + `/auth/callback` **مختبرة فعلياً ضد Supabase الحي** (دخول، خروج، رابط recovery، حماية `/account` بـ307، رفض رمز PKCE غير صالح)؛ **متبقي:** إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase وإرسال بريد فعلي |
-| السلة/المفضلة | تعمل في الذاكرة فقط (React Context)، تُفقد عند إعادة التحميل — الحفظ الدائم مؤجل لمرحلة الطلبات |
+| السلة/المفضلة | **السلة دائمة (Phase 6.2):** مسجّل الدخول عبر Supabase/RLS والزائر عبر Cookie HttpOnly (بصمة SHA-256 فقط في القاعدة)، مع دمج سلة الزائر عند الدخول/التسجيل/تأكيد البريد؛ تبقى المعاينة التجريبية بالذاكرة عند غياب إعداد Supabase. **المفضلة** ما زالت في الذاكرة فقط |
 | حالة النشر | محلي فقط، لا نطاق منشور ولا Remote على Git |
 | ما لم يبدأ | Checkout، إنشاء الطلبات، الدفع، رفع الإيصالات من الواجهة، تتبع الطلب، لوحة الإدارة، الإشعارات |
 
@@ -47,14 +47,14 @@
 
 | البند | الحالة |
 | --- | --- |
-| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (`60cc0d7`) · Phase 2.6 + 2.7 (`c24fea4` + التحقق الحي الكامل) |
-| آخر Commit برمجي/توثيقي | `docs: record Phase 2.7 live Supabase verification results` — بعد `c24fea4` وتطبيق `20261218183000_grants.sql` واجتياز 42/42 اختباراً حياً |
+| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (`60cc0d7`) · Phase 2.6 + 2.7 (`c24fea4` + التحقق الحي الكامل) · Phase 6.1 (`8137e74` + تصلب `c079d35` مطبَّق سحابياً) · **Phase 6.2 (غير ملتزَمة بعد)** |
+| آخر Commit برمجي/توثيقي | `c079d35 fix(db): harden guest COD order update protection` — بعد `8137e74` (`feat(db): add Phase 6 carts, returned status, idempotency, and atomic RPCs`) |
 | الفرع / الريموت | `main` / لا Remote |
-| حالة Git | working tree clean بعد الإيداع |
-| ما لم يُتحقق منه فعلياً | إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase (`additional_redirect_urls` حالياً `[]`) وتأكيد البريد الإلكتروني الفعلي، ترقية أول حساب مدير يدوياً ثم اختبار دور `admin` حياً، إدخال منتجات حقيقية وصورها |
-| الاختبارات الآلية | `npm test` → **23/23** اختباراً ناجحاً على PGlite بدون صلاحيات جداول افتراضية (تشمل اختبارات `carts`, `cart_items`, `returned`, `idempotency_key`, `create_order_atomic`, `merge_guest_cart_atomic`, وصلاحيات `SECURITY DEFINER`) |
-| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `has_table_privilege` مطابق لـRLS؛ `npm run build` حي (19 مساراً مع `__catalog-empty__` لخلو جدول `products`)؛ فحص `.next/static` خالٍ من الأسرار؛ اختبار HTTP حي لكل مسارات Next.js (`/`..`/account`..`/auth/callback`) |
-| حالة البناء | 30 صفحة/مسار: الرئيسية، 3 أقسام (Partial Prerender)، 12 منتجاً تجريبياً، `/search`، صفحات Auth، `/account`، `/api/search`، `/auth/callback`، `robots.txt`، `sitemap.xml` |
+| حالة Git | تغييرات Phase 6.2 غير ملتزَمة (ملفات جديدة في `src/lib/cart/` و`src/app/api/cart/` و`tests/` + تعديلات في المكونات وAuth Actions و`tests/migrations.test.ts`) بانتظار المراجعة والموافقة على Commit |
+| ما لم يُتحقق منه فعلياً | إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase (`additional_redirect_urls` حالياً `[]`) وتأكيد البريد الإلكتروني الفعلي، ترقية أول حساب مدير يدوياً ثم اختبار دور `admin` حياً، إدخال منتجات حقيقية وصورها، والتحقق الحي من مسارات السلة (إضافة/تحديث/إزالة/دمج) عبر المتصفح |
+| الاختبارات الآلية | `npm test` → **38/38** اختباراً ناجحاً (7 تحقق + 7 أمان ساكن + اختبارات RLS/دمج سلة على PGlite + 17 اختباراً سابقاً) |
+| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `npm run build` الحالي ناجح بدون أخطاء (يضم `/api/cart` كمسار ديناميكي `ƒ`) |
+| حالة البناء | بناء Next.js ناجح: الصفحات الثابتة/الجزئية المعتادة + `/api/cart` و`/api/search` و`/auth/callback` كمسارات ديناميكية |
 
 ### جدول المراحل
 
@@ -66,6 +66,8 @@
 | Phase 4 | تسجيل/دخول/استعادة/إعادة تعيين/حساب، Server Actions، `proxy.ts`، `/auth/callback` | `7099644` |
 | Phase 5 | Buckets وسياسات Storage، تحقق الإيصالات، روابط موقعة، اختبارات Node | `dc009ea` |
 | تصلب أمني | إصلاح C1–C3 وM2–M5/M7–M14: منع تزوير الإيصالات والرفع المباشر، `safeRedirectPath`، triggers الإجماليات/التدقيق، `search_path = ''`، خدمة رفع خادمية | `fix(security)` |
+| Phase 6.1 | جداول `carts`/`cart_items` وحالة `returned` ومفاتيح idempotency ودوال `create_order_atomic`/`merge_guest_cart_atomic` وتصلب حماية طلب الزائر COD | `8137e74` + `c079d35` (مطبَّقة سحابياً) |
+| Phase 6.2 | السلة الدائمة: تحقق/أنواع، استعلامات server-only، Server Actions، `GET /api/cart`، دمج بعد المصادقة، ربط الواجهة، اختبارات أمان وتكامل | **غير ملتزَمة بعد** |
 
 ---
 
@@ -146,14 +148,25 @@
 
 ### Phase 6.1 — قاعدة بيانات السلة والطلبات الذرية (2026-12-18 — محلياً فقط)
 
-- **الملف:** `supabase/migrations/20261218230000_phase6_cart_orders.sql` (**إضافية بالكامل وغير مدمرة — لم تُطبَّق على السحابة بعد**).
+- **الملف:** `supabase/migrations/20261218230000_phase6_cart_orders.sql` (إضافية بالكامل وغير مدمرة — **طُبِّقت على Supabase Production** بعد تصلبها في `c079d35 fix(db): harden guest COD order update protection`، وتم التحقق من وجود الجداول والدوال).
+- تصلب `orders_enforce_guest_cod_only`: دالة `security definer` تمنع تحويل طلب الزائر إلى غير `cod` أو تغيير طريقة الدفع بعد الإنشاء، مع السماح الوحيد بـ`ON DELETE SET NULL` عند حذف حساب العميل (بغياب صف `profiles` لـ`old.user_id`).
 - إضافة `'returned'` إلى `public.order_status` وتوسعة `orders` بـ`idempotency_key` (فهرس فريد جزئي) و`guest_access_token_hash` (SHA-256).
 - Trigger `orders_enforce_guest_cod_only` (`BEFORE INSERT OR UPDATE`) يمنع طلب الزائر بغير `cod` أو إرفاق رمز زائر بطلب مستخدم مسجّل، دون تعطيل `ON DELETE SET NULL` عند حذف حساب عميل سابق.
 - جدولا `carts` (`carts_owner_xor`) و`cart_items` (بلا أسعار، `quantity` 1..99، فهرس فريد جزئي، وtrigger `validate_cart_item`) مع `revoke all` من `public, anon` وRLS كامل لـ`authenticated`.
 - الدالتان الذريتان (`security definer`, `set search_path = ''`, متاحتان لـ**`service_role` فقط**):
   - `create_order_atomic`: تحقق كل عنصر خام قبل التجميع (يمنع الكميات السالبة والكسرية)، قفل استشاري بنطاق مخصص لـ`idempotency_key`، ترتيب حتمي للأقفال (`FOR UPDATE`) لمنع deadlock، شرط `stock_quantity >= quantity` في `UPDATE`، حساب `bigint` لمنع overflow، حساب السعر والشحن على الخادم، وتفريغ السلة بعد قفلها والتحقق من ملكيتها.
   - `merge_guest_cart_atomic`: أقفال استشارية بترتيب ثابت، دمج البنود بحد `least(qty, stock, 99)`، تخطي المنتجات غير المتاحة/النافدة دون إفشال تسجيل الدخول، وحذف سلة الزائر في نفس المعاملة.
-- تحديث `src/types/database.ts` و`tests/migrations.test.ts` (**23/23 ناجحة** على PGlite).
+- تحديث `src/types/database.ts` و`tests/migrations.test.ts` (**23/23 ناجحة** على PGlite آنذاك).
+
+### Phase 6.2 — السلة الدائمة (Persistent Cart) — 2026-12-19 (غير ملتزمة)
+
+- **التحقق والأنواع:** `src/lib/cart/validation.ts` (توليد رمز زائر 32 بايت base64url، بصمة SHA-256، UUID، كميات 1..99، حصر بالمخزون/سقف السلة، إعدادات Cookie) و`src/lib/cart/types.ts` (أنواع اللقطة/البند/نتيجة الإجراء) و`tests/cart-validation.test.ts` (7/7).
+- **الاستعلامات (`server-only`):** `src/lib/cart/queries.ts` — `CartActor` (مستخدم عبر RLS أو زائر عبر Admin Client ببصمة الرمز فقط)، تحميل المنتجات والمتغيرات وحساب الأسعار من القاعدة، تعليم غير المتاح/المخفي، حصر الكميات، معالجة سباق `23505`، وتغليف أخطاء موحّد بلا تسريب تفاصيل. يشمل `mergeGuestCartForUser` التي تستدعي `merge_guest_cart_atomic` بـ`userId` الموثوق فقط.
+- **Cookie والدمج:** `src/lib/cart/cookies.ts` (`server-only`) يقرأ/يضبط/يحذف `GUEST_CART_COOKIE` (HttpOnly, SameSite=Lax, Secure في الإنتاج)؛ `src/lib/cart/merge.ts` (`server-only`) يدمج سلة الزائر بعد `signInWithPassword`/`signUp`/`exchangeCodeForSession` ثم يحذف Cookie، وفشل الدمج يُسجَّل ولا يُفشل المصادقة.
+- **Server Actions:** `src/lib/cart/actions.ts` (`"use server"`) — `addCartItemAction` / `updateCartItemAction` / `removeCartItemAction` / `clearCartAction` تتحقق من المدخلات، تحدد الهوية (جلسة Supabase لها الأولوية)، تولّد رمز زائر عند أول إضافة، وتعيد `CartActionResult` مع `notice` عند حصر الكمية؛ لا تُصدَّر أي رموز أو أسرار.
+- **Route Handler:** `src/app/api/cart/route.ts` — `GET` فقط، يستدعي `await connection()` ليبقى ديناميكياً مع Cache Components، يعيد `{ configured, cart }` مع `Cache-Control: private, no-store`، ولقطة فارغة/`configured: false` عند غياب Supabase.
+- **الواجهة:** `src/components/cart/cart-provider.tsx` يجلب اللقطة من `GET /api/cart` ويستدعي Server Actions (مع حماية من التزامن وحالة `isPending`)، ويحتفظ بسلة المعاينة في الذاكرة عند غياب الإعداد؛ رُبطت `add-to-cart-button.tsx` و`cart-sheet.tsx` و`wishlist-sheet.tsx` بالحالة الجديدة (غير المتاح/الكمية المعدّلة/الإزالة).
+- **الاختبارات (Phase 7):** `tests/cart-security.test.ts` (7 اختبارات ساكنة للأسرار/`server-only`/السياسات/الدمج/المسار) + اختبار تكامل PGlite في `tests/migrations.test.ts` يعزل RLS لسلات المستخدمين ويمنع كتابة الزائر ويكرر دمج `service_role`؛ الإجمالي **38/38 ناجحاً**، مع `format`/`lint`/`typecheck`/`build` ناجحة. **لم يُختبر التدفق حياً في المتصفح بعد.**
 
 ### ملفات أساسية إضافية
 
@@ -163,7 +176,9 @@
 | `docs/CACHING.md` | قواعد الكاش والحالة الحالية بعد ربط الكتالوج والمصادقة |
 | `src/lib/data/catalog.ts` | استعلامات الكتالوج المخزَّنة مؤقتاً + بديل المعاينة |
 | `src/lib/supabase/catalog.ts` | عميل anon بلا cookies للكتالوج القابل للتخزين |
-| `src/lib/supabase/admin.ts` | عميل service role (server-only) — غير مستخدم في أي مسار عام حتى الآن |
+| `src/lib/supabase/admin.ts` | عميل service role (server-only) — يُستخدم الآن لسلة الزائر ودمجها خادمياً فقط |
+| `src/lib/cart/*` | `validation.ts` (تحقق/رمز/بصمة)، `types.ts`، `queries.ts` و`cookies.ts` و`merge.ts` (`server-only`)، `actions.ts` (Server Actions) |
+| `src/app/api/cart/route.ts` | `GET /api/cart` — قراءة لقطة السلة الحالية بلا تخزين |
 | `src/lib/auth/actions.ts` | Server Actions للمصادقة وتعديل الملف الشخصي |
 | `src/proxy.ts` | تحديث الجلسة وحماية `/account` |
 | `src/lib/storage/*` · `tests/*` | تحقق الإيصالات والرابط الموقّع والاختبارات |
@@ -174,23 +189,20 @@
 
 > **توقف عند هذا الحد.** لا تبدأ Checkout أو إنشاء الطلبات أو الدفع أو رفع الإيصالات من الواجهة أو لوحة الإدارة أو الإشعارات قبل عرض التصميم على صاحب المشروع وأخذ موافقته.
 
-### ما يلزم قبل أي اختبار حقيقي
+### حالة الربط الحالية (منجزة) وما يتبقى
 
-1. ربط المشروع الموجود: `npx supabase login` ثم `npx supabase link --project-ref <PROJECT_REF>` (CLI والإعداد المحلي جاهزان؛ لا يُنشأ مشروع جديد). ثم `npx supabase migration list --remote` و`npx supabase db push --dry-run --remote` للمعاينة فقط.
-2. إنشاء `.env.local` من `.env.example` وملء: `NEXT_PUBLIC_SITE_URL` (نطاق الموقع في الإنتاج)، `NEXT_PUBLIC_SUPABASE_URL`، `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`، `SUPABASE_SECRET_KEY` (لا تُرسل القيم في المحادثة ولا تُودَع في Git).
-3. بعد موافقة صاحب المشروع فقط: تطبيق migrations الثلاثة مرة واحدة عبر `npx supabase db push --remote` (أو يدوياً داخل معاملة لكل ملف مع الالتزام بمسار واحد)؛ راجع `docs/DATABASE.md` §1 و§7 ولا تخلط المسارين.
-4. ضبط Authentication → URL Configuration: Site URL، وRedirect URLs مثل `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` لتغطية `?next=...`.
-5. إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً داخل معاملة مع التحقق من صف واحد:
-   `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;`
-6. إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
-7. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build` واختبار RLS/Auth/Storage فعلياً بحسابات زائر/عميل/مدير، ومحاولة رفع إيصال مباشرة (يجب أن تفشل) وإدخال إيصال بحالة `approved` من العميل (يجب أن يفشل)، ورفض `next=/\t/evil.com`.
+- **منجز:** `.env.local` موجود ومستثنى من Git؛ `npx supabase link` تم؛ الترحيلات الخمسة مطبقة على Production ومُتحقق من وجود `carts`/`cart_items` والدوال. لا تُنفَّذ `db push` جديدة إلا بعد موافقة صاحب المشروع.
+- **متبقٍ يدوياً:** ضبط Authentication → URL Configuration: Site URL، وRedirect URLs مثل `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` لتغطية `?next=...`؛ إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً داخل معاملة مع التحقق من صف واحد:
+  `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;`
+- **متبقٍ قبل النشر:** إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
+- **التحقق الحي الموصى به بعد إدخال منتجات:** تشغيل `npm run dev` واختبار إضافة منتج كزائر، إعادة تحميل الصفحة (استمرار السلة)، ثم تسجيل الدخول والتأكد من دمج السلة وحذف Cookie الزائر؛ وتكرار ذلك بمستخدمَين للتأكد من العزل. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build`.
 
 ### ما هو غير مختبر بعد (يجب ذكره في أي تقرير)
 
-- تطبيق SQL الفعلي على بيئة Supabase السحابية المُدارة (`auth`/`storage` الحقيقيان)، إذ تم الاختبار المحلي على `@electric-sql/pglite` باستخدام shim لـ`auth` و`storage` والأدوار (Docker غير مثبت).
-- تسجيل حساب/تأكيد بريد/دخول/خروج/استعادة كلمة مرور فعلياً.
-- استعلامات وفلاتر الكتالوج على بيانات حقيقية (حالياً فقط بيانات المعاينة).
-- إنشاء روابط موقعة للإيصالات ورفع ملفات فعلياً.
+- التدفق الحي الكامل لـPhase 6.2 في المتصفح ضد Supabase Production (إضافة/تحديث/إزالة/تفريغ السلة، Cookie الزائر عبر إعادة التحميل، الدمج بعد الدخول/التسجيل/تأكيد البريد) — المختبر حالياً هو الاختبارات الساكنة/الوحدية وتكامل PGlite والبناء فقط.
+- تسجيل حساب/تأكيد بريد فعلي بعد إضافة Redirect URL (الدخول/الخروج/الاستعادة سبق اختبارها حياً في Phase 2.7).
+- استعلامات وفلاتر الكتالوج على بيانات حقيقية (حالياً جدول `products` فارغ وبيانات المعاينة هي المعروضة).
+- إنشاء الطلبات/`create_order_atomic` حياً ورفع إيصالات فعلياً ورابط موقّع من المتصفح.
 - أي نشر على نطاق حقيقي.
 
 ---
@@ -218,20 +230,20 @@
 
 | المسار | المحتوى |
 | --- | --- |
-| `src/app/` | الرئيسية، الأقسام الثلاثة، `products/[slug]`، `search`، `login`، `register`، `forgot-password`، `reset-password`، `account`، `auth/callback`، `api/search`، `layout.tsx`، `globals.css`، `robots.ts`، `sitemap.ts` |
+| `src/app/` | الرئيسية، الأقسام الثلاثة، `products/[slug]`، `search`، `login`، `register`، `forgot-password`، `reset-password`، `account`، `auth/callback`، `api/search`، `api/cart`، `layout.tsx`، `globals.css`، `robots.ts`، `sitemap.ts` |
 | `src/components/home/` | أقسام الصفحة الرئيسية (بعضها يقرأ بيانات الكتالوج الآن) |
 | `src/components/product/` | بطاقة المنتج، الرسم الخطي، شبكة المنتجات، أزرار السلة/المفضلة، معرض الصور، لوحة الشراء |
 | `src/components/catalog/` | `category-page`، `category-hero`، `catalog-results`، `catalog-filters`، `catalog-empty`، `search-dialog` |
 | `src/components/auth/` | بطاقات ونماذج الدخول/التسجيل/الاستعادة/الملف الشخصي |
 | `src/components/layout/` | الهيدر (مع رابط الحساب)، الفوتر، الشريط الإعلاني، القوائم والأدراج |
-| `src/components/cart/` · `wishlist/` | سياق السلة والمفضلة في الذاكرة |
+| `src/components/cart/` · `wishlist/` | مزوّد السلة الدائم (API + Server Actions + معاينة محلية) ومزوّد المفضلة بالذاكرة |
 | `src/components/ui/` | مكوّنات أساسية (زر، شارة، إدخال، حوار، درج، أكورديون، ترويسة قسم) |
 | `src/data/demo/` | 12 منتجاً تجريبياً — **محظور استيرادها خارج `src/lib/data/demo-fallback.ts`** |
-| `src/lib/` | `env.ts`، `env.server.ts`، `catalog/*`، `data/*`، `supabase/*`، `auth/*`، `storage/*`، `constants.ts`، `site.ts`، `utils.ts` |
+| `src/lib/` | `env.ts`، `env.server.ts`، `catalog/*`، `data/*`، `supabase/*`، `auth/*`، `cart/*`، `storage/*`، `constants.ts`، `site.ts`، `utils.ts` |
 | `src/types/` | `domain.ts`، `database.ts`، `server-only.d.ts` |
-| `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql` |
+| `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql`، `20261218183000_grants.sql`، `20261218230000_phase6_cart_orders.sql` (الخمسة مطبقة على السحابة) |
 | `supabase/config.jsonc` · `.gitignore` · `README.md` | إعداد CLI المحلي المُنشأ عبر `supabase init`؛ `.temp/` و`.branches/` و`.env.local` مستثناة من Git |
-| `tests/` | اختبارات Node: ملفات الإيصالات، تحقق Auth وإعادة التوجيه، حدود الأمان والتصلب الأمني (RLS/Storage/Auth) |
+| `tests/` | اختبارات Node: تحقق السلة (`cart-validation`)، أمان السلة (`cart-security`)، الإيصالات، تحقق Auth وإعادة التوجيه، migrations/RLS/الدمج على PGlite، حدود الأمان |
 | `docs/` | `CACHING.md`، `DATABASE.md` |
 | `public/patterns/` | زخارف SVG مستخدمة في الخلفيات |
 
@@ -247,9 +259,9 @@
 
 ### مشكلات معروفة (مختصر)
 
-- لا مشروع Supabase بعد؛ كل ما يخص القاعدة/RLS/Auth/Storage غير مختبر حياً.
+- لا تطبيق SQL حياً لتدفق Phase 6.2 (السلة الدائمة) بعد؛ اختبارات PGlite تستخدم shim لـ`auth`/`storage` والأدوار (Docker غير مثبت).
 - بيانات التواصل في `src/lib/constants.ts` تجريبية (هاتف/بريد/عنوان/ساعات).
-- السلة/المفضلة تُفقد عند إعادة التحميل والمفضلة غير مرتبطة بحساب المستخدم بعد.
+- المفضلة ما زالت تُفقد عند إعادة التحميل وغير مرتبطة بحساب المستخدم؛ السلة أصبحت دائمة (مع بقاء المعاينة بالذاكرة دون إعداد Supabase).
 - `README.md` يذكر «تسعة أقسام» والصحيح عشرة، ولا يوثّق المراحل الجديدة بعد.
 - لا Remote على Git، و`embla-carousel-react` وأصول Next الافتراضية غير مستخدمة.
 - لا توجد واجهة إدارة ولا Checkout/طلبات/دفع/إشعارات بعد.
@@ -262,7 +274,7 @@
 2. اقرأ `PROJECT_CHANGELOG.md` لمعرفة تاريخ التعديلات والقرارات والأسباب، و`docs/CACHING.md` و`docs/DATABASE.md` قبل أي عمل على البيانات أو التخزين.
 3. افحص الحالة الفعلية: `git log --oneline -8`، `git status --short`، ثم الملفات التي ستعمل عليها.
 4. لا تطلب من صاحب المشروع إعادة شرح ما هو موثّق هنا؛ اطلب فقط القرارات غير المحسومة (مثل بيانات الاتصال الحقيقية، واعتماد تصميم Checkout/الطلبات).
-5. **المرحلة التالية المحتملة هي Checkout/الطلبات/الدفع/لوحة الإدارة** — لا تبدأها قبل عرض التصميم وأخذ الموافقة.
+5. **المرحلة التالية المحتملة هي Checkout/الطلبات/الدفع/لوحة الإدارة (Phase 6.3+)** — لا تبدأها قبل عرض التصميم وأخذ الموافقة؛ وقبل ذلك يُعرض ملخص تغييرات Phase 6.2 غير الملتزَمة على صاحب المشروع لأخذ الموافقة على Commit.
 6. عند اكتمال كل بند: حدّث `PROJECT_CHANGELOG.md` وقسم الحالة هنا، ثم أبلغ بما نُفِّذ وما لم يُتحقق منه.
 
 ### أوامر سريعة للتحقق

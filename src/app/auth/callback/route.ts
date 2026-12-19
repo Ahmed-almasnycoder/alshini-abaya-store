@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { mergeGuestCartAfterAuth } from "@/lib/cart/merge";
 import { safeRedirectPath } from "@/lib/auth/validation";
 import { publicEnv } from "@/lib/env";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -31,11 +32,13 @@ export async function GET(request: Request) {
     return redirectTo("/login?error=unconfigured");
   }
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
     return redirectTo("/login?error=invalid_link");
   }
+
+  await mergeGuestCartAfterAuth(data.user?.id ?? data.session?.user?.id);
 
   return redirectTo(next);
 }
