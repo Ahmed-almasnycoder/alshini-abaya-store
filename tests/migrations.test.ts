@@ -1004,6 +1004,17 @@ test("Phase 6.1: السلة المستمرة، حالة returned، خصم الم
     assert.equal(bankOrder.shipping_fee, 0); // >= 50000
     assert.equal(bankOrder.total, 60000);
 
+    // محاولة تحويل طلب مستخدم موجود إلى طلب زائر مع بقاء bank_transfer -> مرفوضة!
+    await db.exec("begin;");
+    await expectReject(`update public.orders set user_id = null where id = $1`, [
+      bankOrder.order_id,
+    ]);
+    await expectReject(`update public.orders set guest_access_token_hash = $1 where id = $2`, [
+      guestHashA,
+      bankOrder.order_id,
+    ]);
+    await db.exec("rollback;");
+
     // حذف المستخدم: يجب ألا يُفشله orders_enforce_guest_cod_only
     await db.query(`delete from auth.users where id = $1`, [userDel]);
     const orphanOrder = (

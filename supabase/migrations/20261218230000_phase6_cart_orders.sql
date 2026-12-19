@@ -39,12 +39,12 @@ create unique index if not exists orders_idempotency_key_unique_idx
   on public.orders (idempotency_key)
   where idempotency_key is not null;
 
--- حماية إضافية على قاعدة البيانات: طلب الزائر (user_id is null) عند الإنشاء يجب أن يكون COD فقط.
--- نستخدم BEFORE INSERT trigger وليس CHECK constraint حتى لا يتعطل ON DELETE SET NULL
--- إذا حُذف حساب عميل لديه طلبات تحويل بنكي سابقة.
+-- حماية إضافية على قاعدة البيانات: طلب الزائر (user_id is null) يجب أن يكون COD فقط،
+-- مع السماح بـ ON DELETE SET NULL إذا حُذف حساب عميل لديه طلبات تحويل بنكي سابقة.
 create or replace function public.enforce_guest_cod_only()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
@@ -57,16 +57,22 @@ begin
       raise exception 'لا يُسمح برمز تتبع زائر لطلب مستخدم مسجّل';
     end if;
   elsif tg_op = 'UPDATE' then
-    -- نسمح بـ ON DELETE SET NULL لحساب عميل لديه طلب تحويل بنكي سابق،
-    -- لكن نمنع تحويل طلب زائر إلى تحويل بنكي أو إرفاق رمز زائر بمستخدم مسجّل.
-    if new.user_id is null
-       and new.payment_method <> 'cod'
-       and new.payment_method is distinct from old.payment_method then
-      raise exception 'الزائر يمكنه اختيار الدفع عند الاستلام فقط';
-    end if;
-
     if new.user_id is not null and new.guest_access_token_hash is not null then
       raise exception 'لا يُسمح برمز تتبع زائر لطلب مستخدم مسجّل';
+    end if;
+
+    if new.user_id is null and new.payment_method <> 'cod' then
+      -- الحالة الوحيدة المسموحة: حذف حساب العميل (ON DELETE SET NULL)،
+      -- حيث لم يعد صف old.user_id موجوداً في public.profiles.
+      if old.user_id is null
+         or new.payment_method is distinct from old.payment_method
+         or exists (
+           select 1
+           from public.profiles p
+           where p.id = old.user_id
+         ) then
+        raise exception 'الزائر يمكنه اختيار الدفع عند الاستلام فقط';
+      end if;
     end if;
   end if;
 
