@@ -42,10 +42,14 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && request.nextUrl.pathname.startsWith("/account")) {
+  const { pathname } = request.nextUrl;
+  const isProtected =
+    pathname.startsWith("/account") || pathname === "/admin" || pathname.startsWith("/admin/");
+
+  if (!user && isProtected) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.search = "next=/account";
+    loginUrl.search = `next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(loginUrl);
   }
 

@@ -16,6 +16,7 @@ const MIGRATION_FILES = [
   "20261215122000_storage.sql",
   "20261218183000_grants.sql",
   "20261218230000_phase6_cart_orders.sql",
+  "20261220120000_admin_product_sort_order.sql",
 ];
 
 function readMigration(file: string): string {
@@ -183,6 +184,40 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
     assert.ok(triggers.rows.some((row) => row.tgname === "cart_items_validate_product_variant"));
     assert.ok(triggers.rows.some((row) => row.tgname === "payment_proofs_prepare_insert"));
     assert.ok(triggers.rows.some((row) => row.tgname === "profiles_prevent_role_escalation"));
+
+    const sortOrderColumn = await db.query<{
+      data_type: string;
+      is_nullable: string;
+      column_default: string | null;
+    }>(`
+      select data_type, is_nullable, column_default
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'products'
+        and column_name = 'sort_order'
+    `);
+    assert.deepEqual(sortOrderColumn.rows, [
+      { data_type: "integer", is_nullable: "NO", column_default: "0" },
+    ]);
+
+    const sortOrderConstraint = await db.query<{ definition: string }>(`
+      select pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conname = 'products_sort_order_non_negative'
+    `);
+    assert.equal(sortOrderConstraint.rows.length, 1);
+    assert.match(sortOrderConstraint.rows[0].definition, /sort_order >= 0/);
+
+    const sortOrderIndex = await db.query<{ indexdef: string }>(`
+      select indexdef
+      from pg_indexes
+      where schemaname = 'public'
+        and tablename = 'products'
+        and indexname = 'products_sort_order_idx'
+    `);
+    assert.equal(sortOrderIndex.rows.length, 1);
+    assert.match(sortOrderIndex.rows[0].indexdef, /sort_order/);
+    assert.match(sortOrderIndex.rows[0].indexdef, /created_at DESC/i);
 
     const authTrigger = await db.query<{ tgname: string }>(`
       select t.tgname
@@ -1189,6 +1224,260 @@ test("Phase 6.2: عزل RLS لسلات المستخدمين ومنع كتابة 
     await db.exec("commit;");
     assert.equal(secondMerge.merged_count, 0);
     assert.equal(secondMerge.user_cart_id, null);
+  } finally {
+    await db.close();
+  }
+});
+
+test("لوحة إدارة المنتجات: RLS للكتالوج والصور وStorage تمنع الكتابة لغير الأدمن وتحمي القراءة العامة", async () => {
+  const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
+
+  async function expectReject(sql: string, params?: unknown[]) {
+    await db.exec("savepoint sp;");
+    try {
+      await assert.rejects(db.query(sql, params));
+    } finally {
+      await db.exec("rollback to savepoint sp; release savepoint sp;");
+    }
+  }
+
+  async function expectNoRowsAffected(sql: string, params?: unknown[]) {
+    await db.exec("savepoint sp;");
+    try {
+      const result = await db.query(sql, params);
+      assert.equal(result.rows.length, 0);
+    } finally {
+      await db.exec("rollback to savepoint sp; release savepoint sp;");
+    }
+  }
+
+  try {
+    await db.exec(SUPABASE_SHIM);
+    for (const file of MIGRATION_FILES) {
+      await db.exec(`begin;\n${readMigration(file)}\ncommit;`);
+    }
+
+    const customerId = "11111111-1111-4111-8111-111111111111";
+    const adminId = "33333333-3333-4333-8333-333333333333";
+    await db.query(
+      `insert into auth.users (id, raw_user_meta_data) values ($1, '{}'::jsonb), ($2, '{}'::jsonb)`,
+      [customerId, adminId],
+    );
+    await db.query(`update public.profiles set role = 'admin' where id = $1`, [adminId]);
+
+    const categoryId = (
+      await db.query<{ id: string }>(
+        `select id from public.categories where slug = 'abayas' limit 1`,
+      )
+    ).rows[0].id;
+
+    const publishedId = (
+      await db.query<{ id: string }>(
+        `insert into public.products
+           (category_id, slug, name, price, stock_quantity, sort_order, is_published, is_active)
+         values ($1, 'admin-pub', 'عباية منشورة', 20000, 5, 3, true, true)
+         returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+    const draftId = (
+      await db.query<{ id: string }>(
+        `insert into public.products
+           (category_id, slug, name, price, stock_quantity, is_published, is_active)
+         values ($1, 'admin-draft', 'عباية مسودة', 25000, 5, false, true)
+         returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+    const inactiveId = (
+      await db.query<{ id: string }>(
+        `insert into public.products
+           (category_id, slug, name, price, stock_quantity, is_published, is_active)
+         values ($1, 'admin-inactive', 'عباية غير نشطة', 25000, 5, true, false)
+         returning id`,
+        [categoryId],
+      )
+    ).rows[0].id;
+
+    const pathPrefix = "22222222-2222-4222-8222-222222222222";
+    await db.query(
+      `insert into public.product_images (product_id, storage_path, sort_order, is_primary)
+       values ($1, $2, 0, true), ($3, $4, 0, true)`,
+      [publishedId, `${publishedId}/${pathPrefix}.jpg`, draftId, `${draftId}/${pathPrefix}.jpg`],
+    );
+    await db.query(
+      `insert into public.product_variants (product_id, size, is_active)
+       values ($1, 'M', true), ($1, 'L', false), ($2, 'M', true)`,
+      [publishedId, draftId],
+    );
+    await db.query(
+      `insert into storage.objects (bucket_id, name, owner)
+       values ('product-images', $1, $2), ('product-images', $3, $2)`,
+      [`${publishedId}/${pathPrefix}.jpg`, adminId, `${draftId}/${pathPrefix}.jpg`],
+    );
+
+    // 1. الزائر: يقرأ المنشور النشط فقط، ولا يكتب في المنتجات أو الصور أو Storage
+    await db.exec("begin; set local role anon;");
+    const anonProducts = await db.query<{ id: string }>(
+      `select id from public.products order by id`,
+    );
+    assert.deepEqual(
+      anonProducts.rows.map((row) => row.id),
+      [publishedId],
+    );
+    const anonImages = await db.query<{ product_id: string }>(
+      `select product_id from public.product_images`,
+    );
+    assert.deepEqual(
+      anonImages.rows.map((row) => row.product_id),
+      [publishedId],
+    );
+    const anonVariants = await db.query<{ size: string }>(
+      `select size from public.product_variants order by size`,
+    );
+    assert.deepEqual(
+      anonVariants.rows.map((row) => row.size),
+      ["M"],
+    );
+    const anonStorage = await db.query<{ name: string }>(
+      `select name from storage.objects where bucket_id = 'product-images' order by name`,
+    );
+    assert.equal(anonStorage.rows.length, 2);
+    await expectReject(
+      `insert into public.products (category_id, slug, name, price) values ($1, 'anon-item', 'x', 1)`,
+      [categoryId],
+    );
+    await expectReject(
+      `insert into public.product_images (product_id, storage_path, sort_order) values ($1, $2, 0)`,
+      [publishedId, `${publishedId}/${pathPrefix}.png`],
+    );
+    await expectReject(
+      `insert into storage.objects (bucket_id, name, owner) values ('product-images', $1, $2)`,
+      [`${publishedId}/${pathPrefix}.png`, adminId],
+    );
+    assert.notEqual(
+      anonProducts.rows.some((row) => row.id === inactiveId),
+      true,
+    );
+    await db.exec("rollback;");
+
+    // 2. مستخدم عادي: لا يستطيع الكتابة إطلاقاً في الكتالوج أو صوره أو Storage رغم ملكيته لجلسة authenticated
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [customerId]);
+    const customerProducts = await db.query<{ id: string }>(
+      `select id from public.products order by id`,
+    );
+    assert.deepEqual(
+      customerProducts.rows.map((row) => row.id),
+      [publishedId],
+    );
+    await expectReject(
+      `insert into public.products (category_id, slug, name, price) values ($1, 'customer-item', 'x', 1)`,
+      [categoryId],
+    );
+    await expectNoRowsAffected(`update public.products set price = 1 where id = $1 returning id`, [
+      publishedId,
+    ]);
+    await expectNoRowsAffected(`delete from public.products where id = $1 returning id`, [
+      publishedId,
+    ]);
+    await expectReject(
+      `insert into public.product_images (product_id, storage_path, sort_order) values ($1, $2, 0)`,
+      [publishedId, `${publishedId}/${pathPrefix}.webp`],
+    );
+    await expectNoRowsAffected(
+      `delete from public.product_images where id is not null returning id`,
+    );
+    await expectReject(`insert into public.product_variants (product_id, size) values ($1, 'XL')`, [
+      publishedId,
+    ]);
+    await expectNoRowsAffected(
+      `delete from public.product_variants where id is not null returning id`,
+    );
+    await expectReject(
+      `insert into storage.objects (bucket_id, name, owner) values ('product-images', $1, $2)`,
+      [`${publishedId}/${pathPrefix}.webp`, customerId],
+    );
+    await expectNoRowsAffected(
+      `update storage.objects set name = name where bucket_id = 'product-images' returning id`,
+    );
+    await expectNoRowsAffected(
+      `delete from storage.objects where bucket_id = 'product-images' returning id`,
+    );
+    await db.exec("rollback;");
+
+    // 3. الأدمن: يدير المنتجات (مع sort_order) والصور والمتغيرات وStorage، والقيود تعمل
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+
+    const allProducts = await db.query<{ id: string }>(
+      `select id from public.products order by id`,
+    );
+    assert.equal(allProducts.rows.length, 3);
+    assert.equal((await db.query(`select id from public.product_images`)).rows.length, 2);
+
+    const inserted = await db.query<{ id: string; sort_order: number }>(
+      `insert into public.products
+         (category_id, slug, name, price, stock_quantity, sort_order, is_published)
+       values ($1, 'admin-created', 'منتج جديد', 12000, 2, 1, false)
+       returning id, sort_order`,
+      [categoryId],
+    );
+    assert.equal(inserted.rows[0].sort_order, 1);
+    const createdId = inserted.rows[0].id;
+
+    const defaultSort = await db.query<{ sort_order: number }>(
+      `insert into public.products (category_id, slug, name, price)
+       values ($1, 'admin-default-sort', 'افتراضي', 100) returning sort_order`,
+      [categoryId],
+    );
+    assert.equal(defaultSort.rows[0].sort_order, 0);
+    await db.query(`update public.products set sort_order = 4, is_published = true where id = $1`, [
+      draftId,
+    ]);
+    await expectReject(`update public.products set sort_order = -1 where id = $1`, [draftId]);
+
+    const insertedImage = await db.query<{ id: string }>(
+      `insert into public.product_images (product_id, storage_path, sort_order, is_primary)
+       values ($1, $2, 0, true) returning id`,
+      [createdId, `${createdId}/${pathPrefix}.png`],
+    );
+    await expectReject(
+      `insert into public.product_images (product_id, storage_path, sort_order, is_primary)
+       values ($1, $2, 1, true)`,
+      [createdId, `${createdId}/${pathPrefix}.webp`],
+    );
+    await db.query(`update public.product_images set sort_order = 2 where id = $1`, [
+      insertedImage.rows[0].id,
+    ]);
+    await db.query(`delete from public.product_images where id = $1`, [insertedImage.rows[0].id]);
+
+    const insertedVariant = await db.query<{ id: string }>(
+      `insert into public.product_variants (product_id, size, sku) values ($1, '54', 'ADM-54')
+       returning id`,
+      [createdId],
+    );
+    await db.query(`update public.product_variants set stock_quantity = 9 where id = $1`, [
+      insertedVariant.rows[0].id,
+    ]);
+    await db.query(`delete from public.product_variants where id = $1`, [
+      insertedVariant.rows[0].id,
+    ]);
+
+    await db.query(
+      `insert into storage.objects (bucket_id, name, owner) values ('product-images', $1, $2)`,
+      [`${createdId}/${pathPrefix}.png`, adminId],
+    );
+    await db.query(
+      `update storage.objects set name = $1 where bucket_id = 'product-images' and name = $2`,
+      [`${createdId}/${pathPrefix}.webp`, `${createdId}/${pathPrefix}.png`],
+    );
+    await db.query(`delete from storage.objects where bucket_id = 'product-images' and name = $1`, [
+      `${createdId}/${pathPrefix}.webp`,
+    ]);
+
+    await db.query(`delete from public.products where id = $1`, [createdId]);
+    await db.exec("rollback;");
   } finally {
     await db.close();
   }

@@ -52,6 +52,7 @@ export type ProductRow = {
   is_featured: boolean;
   is_published: boolean;
   is_active: boolean;
+  sort_order: number;
   published_at: string | null;
   created_at: string;
   updated_at: string;

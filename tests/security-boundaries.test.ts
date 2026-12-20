@@ -405,6 +405,10 @@ test("حدود الأمان: لا أسرار في الملفات المصدري�
     "@/lib/supabase/server",
     "@/lib/storage/payment-proof-url",
     "@/lib/storage/payment-proof-upload",
+    "@/lib/admin/auth",
+    "@/lib/admin/cache",
+    "@/lib/admin/page-guard",
+    "@/lib/admin/service",
     '"server-only"',
     "'server-only'",
   ];
@@ -422,6 +426,11 @@ test("حدود الأمان: لا أسرار في الملفات المصدري�
     "src/lib/supabase/server.ts",
     "src/lib/storage/payment-proof-url.ts",
     "src/lib/storage/payment-proof-upload.ts",
+    "src/lib/admin/auth.ts",
+    "src/lib/admin/cache.ts",
+    "src/lib/admin/page-guard.ts",
+    "src/lib/admin/service.ts",
+    "src/app/api/admin/products/[id]/images/route.ts",
   ];
 
   for (const file of serverOnlyModules) {
