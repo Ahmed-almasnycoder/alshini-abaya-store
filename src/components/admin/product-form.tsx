@@ -63,8 +63,6 @@ type ProductFormProps =
 
 const DEPARTMENT_LABELS: Record<string, string> = {
   abayas: "العبايات",
-  cosmetics: "مستحضرات التجميل",
-  accessories: "الإكسسوارات",
 };
 
 function makeKey(prefix: string): string {

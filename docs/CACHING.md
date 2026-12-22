@@ -1,7 +1,7 @@
 # قواعد التخزين المؤقت — Cache Components
 
-> مرجع عملي لـ Next.js 16 في متجر الأوائل. يُقرأ قبل إضافة أي جلب بيانات من Supabase.
-> **آخر تحديث:** 2026-12-21
+> مرجع عملي لـ Next.js 16 في متجر الصيني للعبايات. يُقرأ قبل إضافة أي جلب بيانات من Supabase.
+> **آخر تحديث:** 2026-12-22
 
 ## 1. الإعداد الحالي
 
@@ -130,7 +130,7 @@ async function ProfileName({ userId }: { userId?: string }) {
 ## 7. الحالة الحالية (بعد المراحل 2.4 – 5)
 
 - **المشروع السحابي مربوط** (`.env.local` محلي ومستثنى من Git)؛ عند غياب `NEXT_PUBLIC_SUPABASE_URL` و`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` تعمل الصفحات على بيانات المعاينة في `src/data/demo` عبر `src/lib/data/demo-fallback.ts` (الجسر الوحيد المسموح له بذلك).
-- **الكتالوج العام** في `src/lib/data/catalog.ts`: استعلامات Supabase ملفوفة بـ`use cache` + `cacheLife("hours")` + `cacheTag` (الوسوم الفعلية: `catalog`، `products`، `categories`، `product:<slug>`، `featured`، `new-arrivals`)، وتعمل على عميل anon بلا cookies (`src/lib/supabase/catalog.ts`) حتى تبقى قابلة للتخزين. الصفحات `/abayas`، `/cosmetics`، `/accessories`، `/products/[slug]`، `/search` والصفحة الرئيسية (`Departments`/`FeaturedProducts`/`NewArrivals`) تستخدم هذه الطبقة؛ منتجات الصفحة الرئيسية وأقسامها كانت سابقاً محلية بالكامل.
+- **الكتالوج العام** في `src/lib/data/catalog.ts`: استعلامات Supabase ملفوفة بـ`use cache` + `cacheLife("hours")` + `cacheTag` (الوسوم الفعلية: `catalog`، `products`، `categories`، `product:<slug>`، `featured`، `new-arrivals`)، وتعمل على عميل anon بلا cookies (`src/lib/supabase/catalog.ts`) حتى تبقى قابلة للتخزين. الصفحات `/abayas`، `/products/[slug]`، `/search` والصفحة الرئيسية (`Departments`/`FeaturedProducts`/`NewArrivals`) تستخدم هذه الطبقة، وكل استعلامات الكتالوج العامة مقيّدة بقسم `abayas`؛ أُزيلت مسارات `/cosmetics` و`/accessories`.
 - **البحث الحيوي** عبر `/api/search` (Route Handler ديناميكي) يقرأ `getCatalogProducts()` بدلاً من `DEMO_PRODUCTS` داخل الواجهة؛ نافذة البحث في `search-dialog.tsx` تستدعي الـAPI مع debounce و`AbortController`.
 - **بيانات المستخدم** (الحساب، الجلسة، المفضلة المحفوظة لاحقاً، الطلبات، الإيصالات) محلية/ديناميكية ولا تدخل `use cache`: `proxy.ts` يحدّث جلسة Supabase عبر cookies، وصفحة `/account` تقرأ المستخدم والملف الشخصي داخل `<Suspense>` بلا تخزين مؤقت. `getCurrentUser()` في `src/lib/supabase/server.ts` يستدعي `await connection()` قبل `supabase.auth.getUser()` لأن `@supabase/auth-js` يقارن انتهاء الجلسة بـ`Date.now()`؛ هذا يمنع خطأ `unstable value Date.now()` أثناء prerender/التحقق من التنقل ويُبقي القراءة وقت الطلب لكل من `/account` و`/admin/*`. رابط «إدارة المتجر» في `RootLayout` يُقرأ أيضاً داخل `<Suspense fallback={null}>` عبر `AdminHeaderLink`/`AdminMobileMenuItem` (كلاهما خادمي ويستدعي `getAdminContext()`)، فيبقى الهيكل الثابت مخزّناً وتُحقن الفتحة الديناميكية وقت الطلب فقط للأدمن؛ لذلك تظهر الصفحات العامة كـPartial Prerender (◐). صفحات `/login`، `/register`، `/forgot-password`، `/reset-password` تستخدم Server Actions وتحتاج حدود `<Suspense>` عند قراءة `searchParams`.
 - **لوحة إدارة المنتجات (2026-12-20):** كل الصفحات والخدمات الإدارية وقت الطلب (جلسة الأدمن + RLS) بلا `use cache`؛ قراءة `cookies()`/`searchParams`/`params` داخل `<Suspense>`. أي تعديل ناجح على منتج أو صوره يستدعي `revalidateCatalogCache()` في `src/lib/admin/cache.ts` الذي يبطل الوسوم `catalog`، `products`، `categories`، `featured`، `new-arrivals` و`product:<slug>` بالـslug القديم والجديد عبر `revalidateTag(tag, "max")`، ثم `revalidatePath("/admin/products")` و`revalidatePath("/admin")`. صفحة تعديل المنتج تصدّر `export const instant = false` لأنها مسار ديناميكي يعتمد على `params` مع `usePathname` في `CartProvider` الجذري (Next 16 blocking-prerender-client-hook).

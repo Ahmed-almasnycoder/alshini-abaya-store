@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   },
   description: STORE.description,
   applicationName: STORE.fullName,
-  keywords: ["عبايات", "مستحضرات تجميل", "إكسسوارات", "اليمن", "صنعاء", "متجر الأوائل"],
+  keywords: ["عبايات", "عباية", "بشوت خليجية", "اليمن", "صنعاء", "الصيني للعبايات"],
   authors: [{ name: STORE.name }],
   creator: STORE.name,
   openGraph: {

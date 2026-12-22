@@ -96,7 +96,7 @@ export function getDemoProductDetail(slug: string): ProductDetail | null {
   return {
     ...card,
     description:
-      "قطعة مختارة من تشكيلة الأوائل. هذه بيانات معاينة محلية تُستبدل ببيانات المنتج الحقيقية عند ربط قاعدة البيانات.",
+      "قطعة مختارة من تشكيلة الصيني للعبايات. هذه بيانات معاينة محلية تُستبدل ببيانات المنتج الحقيقية عند ربط قاعدة البيانات.",
     categoryName: department?.name ?? product.subtitle,
     images: [],
     variants: [],
@@ -128,8 +128,6 @@ export function getDemoNewArrivals(limit = 4): CatalogProduct[] {
 export function getDemoDepartmentCounts(): Record<DepartmentSlug, number> {
   return {
     abayas: DEMO_PRODUCTS.filter((product) => product.category === "abayas").length,
-    cosmetics: DEMO_PRODUCTS.filter((product) => product.category === "cosmetics").length,
-    accessories: DEMO_PRODUCTS.filter((product) => product.category === "accessories").length,
   };
 }
 

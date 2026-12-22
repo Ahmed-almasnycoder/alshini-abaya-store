@@ -1,18 +1,8 @@
 /** أنواع مجال المتجر — مشتركة بين الواجهة والبيانات. */
 
-export type DepartmentSlug = "abayas" | "cosmetics" | "accessories";
+export type DepartmentSlug = "abayas";
 
-export type ProductArtKey =
-  | "abaya"
-  | "dress"
-  | "lipstick"
-  | "serum"
-  | "perfume"
-  | "foundation"
-  | "bag"
-  | "jewelry"
-  | "scarf"
-  | "belt";
+export type ProductArtKey = "abaya" | "dress";
 
 export type ProductTone = "sand" | "rose" | "ink" | "sage";
 

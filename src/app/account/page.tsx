@@ -24,7 +24,7 @@ import type { ProfileRow } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "حسابي",
-  description: "إدارة بيانات حسابك ومفضلتك في متجر الأوائل.",
+  description: "إدارة بيانات حسابك ومفضلتك في الصيني للعبايات.",
   robots: { index: false, follow: true },
 };
 
@@ -83,7 +83,7 @@ async function AccountContent() {
   const phone = profile?.phone ?? metadataString(user, "phone");
   const role = profile?.role ?? "customer";
   const createdAt = profile?.created_at ?? user.created_at;
-  const displayName = fullName.trim() || user.email?.split("@")[0] || "عميلة الأوائل";
+  const displayName = fullName.trim() || user.email?.split("@")[0] || "عميلة الصيني للعبايات";
   const initial = displayName.trim().charAt(0) || "أ";
   const memberSince = createdAt ? formatMemberSince(createdAt) : "";
 

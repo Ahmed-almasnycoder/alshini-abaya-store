@@ -1,7 +1,7 @@
 # قاعدة البيانات — التصميم والعلاقات والسياسات
 
-> مخطط PostgreSQL لمتجر الأوائل (متجر واحد). يُطبَّق عبر migrations في `supabase/migrations/`.
-> **آخر تحديث:** 2026-12-20
+> مخطط PostgreSQL لمتجر الصيني للعبايات (متجر واحد، مشروع `AbayaBeautyStore`). يُطبَّق عبر migrations في `supabase/migrations/`.
+> **آخر تحديث:** 2026-12-22
 
 ## 1. كيفية التطبيق
 
@@ -61,7 +61,7 @@ store_settings (صف واحد)
 | الجدول | المبرر | قرارات مهمة |
 | --- | --- | --- |
 | `profiles` | دور العميل/المدير وبياناته | الدور الافتراضي `customer`؛ trigger يمنع ترقية الذات وتغيير `created_at` |
-| `categories` | تصنيفات فرعية داخل الأقسام الثلاثة | `department` يحدد `/abayas` و`/cosmetics` و`/accessories` |
+| `categories` | تصنيفات فرعية لقسم العبايات (يبقى قيد `department` في المخطط للأقسام القديمة دون حذف) | `department` يحدد القسم؛ التطبيق الحالي يعرض ويقبل `abayas` فقط |
 | `products` | المنتج الأساسي وسعره ومخزونه | `is_published` و`is_active` يحددان الظهور العام؛ `sort_order` (بعد تطبيق migration لوحة الإدارة) يحدد ترتيب الظهور الأصغر أولاً |
 | `product_images` | صور المنتج في Storage | صورة أساسية واحدة عبر unique partial index |
 | `product_variants` | المقاسات والألوان ومخزونها | عند وجود متغيرات نشطة تصبح مصدر الإتاحة |
@@ -189,7 +189,35 @@ store_settings (صف واحد)
    - اختبار تحديث إجمالي طلب من المدير بقيمة لا تطابق بنوده (يجب أن يرفضه trigger)، وتغيير حالة عبر الإلغاء بدل الحذف.
    - اختبار تسجيل/دخول/خروج/استعادة كلمة مرور عبر البريد، ورفض `next=/\t/evil.com`، ورفع إيصال عبر خدمة الخادم فقط ثم إنشاء رابط موقّع بعد ربط Checkout.
 
-## 8. قرارات تحتاج مراجعة صاحب المشروع
+## 8. إخفاء قسمي التجميل والإكسسوارات القديمين (مطبَّق على الإنتاج — 2026-12-22)
+
+- التطبيق الحالي (المتجر والكتالوج العام ونموذج المنتج) مقيّد برمجياً بقسم `abayas`، ولا تُحذف أي بيانات من قاعدة البيانات.
+- بعد موافقة صاحب المشروع، نُفِّذ في SQL Editor/CLI على Production (`db query --remote`) دون migration جديدة (لا حذف للجداول أو الأعمدة أو الصفوف؛ الترحيلات الستة بقيت كما هي):
+
+```sql
+begin;
+
+-- تحديث الاسم المعروض دون تغيير اسم مشروع Supabase أو معرّفه
+update public.store_settings
+set store_name = 'الصيني للعبايات'
+where id = true;
+
+-- إخفاء التصنيفين القديمين مع الإبقاء على السجلين
+update public.categories
+set is_active = false
+where department in ('cosmetics', 'accessories');
+
+-- التحقق قبل commit
+select store_name, currency from public.store_settings where id = true;
+select department, slug, name, is_active from public.categories order by sort_order;
+
+commit;
+```
+
+- **أرشفة أي منتج قديم مستقبلاً:** يُفضَّل الإخفاء عبر `is_published = false` و/أو `is_active = false` أو نقل المنتج إلى تصنيف داخل `abayas`، مع عدم حذف المنتج إن كان مرتبطاً بطلبات.
+- **التحقق بعد التنفيذ (قراءة فقط، 2026-12-22):** `store_settings.store_name = 'الصيني للعبايات'` و`currency = 'YER'`؛ `categories`: `abayas` نشط، و`cosmetics` و`accessories` أصبحا `is_active = false` مع بقاء سجليهما. لا توجد حالياً أي منتجات خارج `abayas` في Production.
+
+## 9. قرارات تحتاج مراجعة صاحب المشروع
 
 - **`cart` في القاعدة**: مؤجلة إلى Checkout.
 - **`product_reviews`**: مؤجلة إلى واجهة المراجعات.

@@ -8,7 +8,7 @@ import type { CatalogSearchParams } from "@/lib/catalog/filters";
 
 export const metadata: Metadata = {
   title: "البحث في المتجر",
-  description: "ابحثي في كتالوج الأوائل عن العبايات ومستحضرات التجميل والإكسسوارات.",
+  description: "ابحثي في كتالوج الصيني للعبايات عن العباية التي تُشبهك.",
   robots: { index: false, follow: true },
 };
 

@@ -6,14 +6,14 @@ import { publicEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "إنشاء حساب",
-  description: "أنشئي حساباً في متجر الأوائل لحفظ مفضلتك ومتابعة بياناتك.",
+  description: "أنشئي حساباً في الصيني للعبايات لحفظ مفضلتك ومتابعة بياناتك.",
   robots: { index: false, follow: true },
 };
 
 export default function RegisterPage() {
   return (
     <AuthCard
-      eyebrow="انضمي إلى الأوائل"
+      eyebrow="انضمي إلى الصيني للعبايات"
       title="إنشاء حساب جديد"
       description="أنشئي حسابك لحفظ مفضلتك وتسهيل تواصلك معنا. السلة تبقى متاحة للزائرات أيضاً."
       footer="بإنشاء الحساب توافقين على استخدام بياناتك لإتمام طلباتك والتواصل معك."

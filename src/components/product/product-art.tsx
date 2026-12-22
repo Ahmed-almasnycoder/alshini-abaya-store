@@ -14,7 +14,7 @@ type ProductArtProps = {
   className?: string;
 };
 
-/** رسم خطي أنيق للمنتج على خلفية محايدة — بديل مؤقت عن صور المنتجات الحقيقية. */
+/** رسم خطي أنيق للعباية على خلفية محايدة — بديل مؤقت عن صور المنتجات الحقيقية. */
 export function ProductArt({ art, tone, className }: ProductArtProps) {
   return (
     <div
@@ -65,85 +65,6 @@ export function ArtGlyph({ kind, className }: ArtGlyphProps) {
           <path d="M48 18c3 6 8 9 12 9s9-3 12-9" />
           <path d="M60 30v34" />
           <path d="M45 106c10 4 20 4 30 0" />
-        </>
-      ) : null}
-
-      {kind === "lipstick" ? (
-        <>
-          <rect x="44" y="88" width="32" height="52" rx="4" />
-          <path d="M44 88h32" />
-          <path d="M50 88V60c0-5 4-7 9-9 6-2 9-6 9-11V30" />
-          <path d="M50 60h20" />
-          <path d="M56 30c2-6 6-9 12-11" />
-        </>
-      ) : null}
-
-      {kind === "serum" ? (
-        <>
-          <path d="M42 72h36v54a8 8 0 0 1-8 8H50a8 8 0 0 1-8-8V72Z" />
-          <path d="M54 72V56h12v16" />
-          <path d="M58 50h4v6h-4z" />
-          <path d="M60 24v26" />
-          <path d="M46 90h28" />
-          <path d="M60 106v14" />
-        </>
-      ) : null}
-
-      {kind === "perfume" ? (
-        <>
-          <rect x="38" y="68" width="44" height="64" rx="6" />
-          <path d="M48 68V56h24v12" />
-          <rect x="52" y="44" width="16" height="12" rx="2" />
-          <path d="M60 44V26" />
-          <path d="M44 92h32" />
-        </>
-      ) : null}
-
-      {kind === "foundation" ? (
-        <>
-          <path d="M46 76h28v52a4 4 0 0 1-4 4H50a4 4 0 0 1-4-4V76Z" />
-          <path d="M52 76V60h16v16" />
-          <path d="M50 60V46h20v14" />
-          <path d="M54 46V36h12v10" />
-          <path d="M66 32h18v6" />
-          <path d="M46 92h28" />
-        </>
-      ) : null}
-
-      {kind === "bag" ? (
-        <>
-          <path d="M28 62h64l-6 76H34l-6-76Z" />
-          <path d="M44 62V46c0-9 7-16 16-16s16 7 16 16v16" />
-          <path d="M28 62c0 9 12 16 32 16s32-7 32-16" />
-          <path d="M44 62c0 8 7 14 16 14s16-6 16-14" />
-        </>
-      ) : null}
-
-      {kind === "jewelry" ? (
-        <>
-          <path d="M30 28c0 36 13 60 30 60s30-24 30-60" />
-          <path d="M60 88l-9 12 9 18 9-18-9-12Z" />
-          <circle cx="60" cy="104" r="3" />
-          <path d="M38 30h-8M82 30h8" />
-        </>
-      ) : null}
-
-      {kind === "scarf" ? (
-        <>
-          <path d="M36 26c16 10 32 10 48 0l-6 34c-12 8-24 8-36 0l-6-34Z" />
-          <path d="M46 60c-6 28-2 58 6 80" />
-          <path d="M74 60c6 28 2 58-6 80" />
-          <path d="M80 136c4 4 8 5 12 4" />
-          <path d="M40 136c-4 4-8 5-12 4" />
-        </>
-      ) : null}
-
-      {kind === "belt" ? (
-        <>
-          <rect x="22" y="86" width="76" height="20" rx="4" />
-          <rect x="46" y="78" width="28" height="36" rx="6" />
-          <path d="M52 96h16" />
-          <path d="M60 87v18" />
         </>
       ) : null}
     </svg>

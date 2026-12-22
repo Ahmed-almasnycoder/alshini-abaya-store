@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: {
     default: "لوحة الإدارة",
-    template: "%s | لوحة إدارة الأوائل",
+    template: "%s | لوحة إدارة الصيني للعبايات",
   },
   robots: { index: false, follow: false },
 };
@@ -24,7 +24,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
                 مساحة الإدارة
               </p>
               <p className="mt-0.5 font-display text-base font-bold text-ivory-50">
-                إدارة منتجات الأوائل
+                إدارة منتجات الصيني للعبايات
               </p>
             </div>
           </div>

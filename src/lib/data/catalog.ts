@@ -141,11 +141,8 @@ async function queryCatalog(filters: CatalogFilters): Promise<CatalogProduct[]> 
     .select(PRODUCT_SELECT)
     .eq("is_published", true)
     .eq("is_active", true)
+    .eq("categories.department", filters.category ?? "abayas")
     .limit(fetchLimit);
-
-  if (filters.category) {
-    query = query.eq("categories.department", filters.category);
-  }
 
   if (filters.categorySlug) {
     query = query.eq("categories.slug", filters.categorySlug);
@@ -208,17 +205,13 @@ export async function getCatalogCategories(
     return getDemoCatalogCategories(department);
   }
 
-  let query = client
+  const query = client
     .from("categories")
     .select("id, department, slug, name")
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
 
-  if (department) {
-    query = query.eq("department", department);
-  }
-
-  const { data, error } = await query;
+  const { data, error } = await query.eq("department", department ?? "abayas");
   assertNoError(error, "categories");
 
   return ((data ?? []) as Pick<CategoryRow, "id" | "department" | "slug" | "name">[])
@@ -249,6 +242,7 @@ export async function getProductDetailBySlug(slug: string): Promise<ProductDetai
     .eq("slug", slug)
     .eq("is_published", true)
     .eq("is_active", true)
+    .eq("categories.department", "abayas")
     .maybeSingle();
 
   assertNoError(error, "product-detail");
@@ -280,6 +274,7 @@ export async function getFeaturedProducts(limit = 8): Promise<CatalogProduct[]> 
     .eq("is_published", true)
     .eq("is_active", true)
     .eq("is_featured", true)
+    .eq("categories.department", "abayas")
     .order("created_at", { ascending: false })
     .limit(clampLimit(limit));
 
@@ -310,6 +305,7 @@ export async function getNewArrivals(limit = 4): Promise<CatalogProduct[]> {
     .select(PRODUCT_SELECT)
     .eq("is_published", true)
     .eq("is_active", true)
+    .eq("categories.department", "abayas")
     .order("created_at", { ascending: false })
     .limit(clampLimit(limit));
 
@@ -343,7 +339,7 @@ export async function getDepartmentCounts(): Promise<Record<DepartmentSlug, numb
 
   assertNoError(error, "department-counts");
 
-  const counts: Record<DepartmentSlug, number> = { abayas: 0, cosmetics: 0, accessories: 0 };
+  const counts: Record<DepartmentSlug, number> = { abayas: 0 };
 
   for (const row of (data ?? []) as unknown as {
     id: string;
@@ -372,9 +368,10 @@ export async function getProductSlugs(): Promise<string[]> {
 
   const { data, error } = await client
     .from("products")
-    .select("slug")
+    .select("slug, categories!inner(department)")
     .eq("is_published", true)
     .eq("is_active", true)
+    .eq("categories.department", "abayas")
     .order("created_at", { ascending: false })
     .limit(500);
 

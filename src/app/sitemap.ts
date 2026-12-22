@@ -15,16 +15,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    {
-      url: `${SITE_URL}/cosmetics`,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/accessories`,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
   ];
 
   const slugs = await getProductSlugs();

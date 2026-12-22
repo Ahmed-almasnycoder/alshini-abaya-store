@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { STORE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 type LogoProps = {
@@ -15,7 +16,7 @@ export function Logo({ variant = "dark", withTagline = true, className }: LogoPr
     <Link
       href="/"
       className={cn("group inline-flex items-center gap-3", className)}
-      aria-label="الأوائل — الصفحة الرئيسية"
+      aria-label={`${STORE.name} — الصفحة الرئيسية`}
     >
       <span className="relative grid size-11 shrink-0 place-items-center">
         <span className="absolute inset-0 rotate-45 rounded-xl border border-gold-500/50 transition-transform duration-500 group-hover:rotate-[135deg]" />
@@ -26,7 +27,7 @@ export function Logo({ variant = "dark", withTagline = true, className }: LogoPr
           )}
         />
         <span className="relative font-display text-lg leading-none font-extrabold text-gold-600">
-          أ
+          ص
         </span>
       </span>
 
@@ -37,7 +38,7 @@ export function Logo({ variant = "dark", withTagline = true, className }: LogoPr
             isLight ? "text-ivory-50" : "text-ink-950",
           )}
         >
-          الأوائل
+          {STORE.name}
         </span>
         {withTagline ? (
           <span
@@ -46,7 +47,7 @@ export function Logo({ variant = "dark", withTagline = true, className }: LogoPr
               isLight ? "text-ivory-200/70" : "text-ink-500",
             )}
           >
-            عبايات · تجميل · إكسسوارات
+            {STORE.tagline}
           </span>
         ) : null}
       </span>

@@ -8,7 +8,7 @@ import { publicEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "تسجيل الدخول",
-  description: "سجّلي الدخول إلى حسابك في متجر الأوائل لمتابعة مفضلتك وبياناتك.",
+  description: "سجّلي الدخول إلى حسابك في الصيني للعبايات لمتابعة مفضلتك وبياناتك.",
   robots: { index: false, follow: true },
 };
 
@@ -46,7 +46,7 @@ function LoginFormFallback() {
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard
-      eyebrow="حسابك في الأوائل"
+      eyebrow="حسابك في الصيني للعبايات"
       title="تسجيل الدخول"
       description="ادخلي ببريدك وكلمة المرور لمتابعة حسابك ومفضلتك."
       footer="الحساب مخصص للعملاء فقط؛ لا يمكن ترقية الصلاحيات من هذه الصفحة."

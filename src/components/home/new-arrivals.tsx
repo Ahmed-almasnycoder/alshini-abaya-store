@@ -19,7 +19,7 @@ export async function NewArrivals() {
             </>
           }
           description="قطع جديدة بكميات محدودة — كوني أول من تقتنيها."
-          action={{ label: "تصفّحي الأقسام", href: "/#departments" }}
+          action={{ label: "تصفّحي كل العبايات", href: "/abayas" }}
         />
 
         {products.length > 0 ? (

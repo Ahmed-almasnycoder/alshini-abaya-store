@@ -76,9 +76,7 @@ export function CartSheet() {
             </span>
             <div>
               <p className="font-display text-lg font-bold text-ink-900">سلتك فارغة</p>
-              <p className="mt-2 text-sm leading-6 text-ink-500">
-                ابدئي باختيار عباية أو لمسة تجميل تُشبهك.
-              </p>
+              <p className="mt-2 text-sm leading-6 text-ink-500">ابدئي باختيار عباية تُشبهك.</p>
             </div>
             <SheetClose asChild>
               <Link href="/abayas" className={buttonVariants({ variant: "gold" })}>

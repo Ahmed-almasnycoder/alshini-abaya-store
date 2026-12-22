@@ -13,7 +13,7 @@ export default function NotFound() {
           الصفحة التي تبحثين عنها غير موجودة
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-ink-500">
-          ربما تغيّر الرابط أو حُذفت الصفحة. عودي إلى الرئيسية لاستكشاف تشكيلة الأوائل.
+          ربما تغيّر الرابط أو حُذفت الصفحة. عودي إلى الرئيسية لاستكشاف تشكيلة الصيني للعبايات.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Button asChild variant="gold">

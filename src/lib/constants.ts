@@ -1,14 +1,13 @@
 import type { Department } from "@/types/domain";
 
 export const STORE = {
-  name: "الأوائل",
-  fullName: "متجر الأوائل للعبايات وأدوات التجميل",
-  tagline: "عبايات · تجميل · إكسسوارات",
-  description:
-    "عبايات مختارة بعناية، ومستحضرات تجميل أصلية، وإكسسوارات تُكمل إطلالتك — من قلب صنعاء إلى بابك.",
+  name: "الصيني للعبايات",
+  fullName: "الصيني للعبايات",
+  tagline: "عبايات مختارة بعناية",
+  description: "عبايات مختارة بعناية بقصّات يومية ومناسبات وبشوت خليجية — من قلب صنعاء إلى بابك.",
   phone: "+967 777 000 000",
   whatsapp: "967777000000",
-  email: "hello@al-awael.store",
+  email: "hello@alsini.store",
   address: "صنعاء، الجمهورية اليمنية",
   hours: "السبت – الخميس · 9 صباحاً – 9 مساءً",
   currency: "YER",
@@ -25,30 +24,10 @@ export const DEPARTMENTS: readonly Department[] = [
     art: "abaya",
     tone: "sand",
   },
-  {
-    slug: "cosmetics",
-    name: "مستحضرات التجميل",
-    href: "/cosmetics",
-    eyebrow: "لمسة أخيرة",
-    description: "ألوان وروتين عناية مختاران ليمنحاك إشراقة طبيعية.",
-    art: "lipstick",
-    tone: "rose",
-  },
-  {
-    slug: "accessories",
-    name: "الإكسسوارات",
-    href: "/accessories",
-    eyebrow: "تفاصيل تُكمل",
-    description: "حقائب ومجوهرات وأوشحة تُتوّج إطلالتك.",
-    art: "jewelry",
-    tone: "ink",
-  },
 ];
 
 export const NAV_LINKS = [
   { label: "العبايات", href: "/abayas" },
-  { label: "التجميل", href: "/cosmetics" },
-  { label: "الإكسسوارات", href: "/accessories" },
   { label: "وصل حديثاً", href: "/#new-arrivals" },
   { label: "قصتنا", href: "/#story" },
 ] as const;
@@ -56,9 +35,8 @@ export const NAV_LINKS = [
 export const FOOTER_LINKS = {
   shop: [
     { label: "العبايات", href: "/abayas" },
-    { label: "مستحضرات التجميل", href: "/cosmetics" },
-    { label: "الإكسسوارات", href: "/accessories" },
     { label: "وصل حديثاً", href: "/#new-arrivals" },
+    { label: "قصتنا", href: "/#story" },
   ],
   help: [
     { label: "الشحن والتوصيل", href: "/#faq" },

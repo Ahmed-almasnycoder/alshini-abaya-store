@@ -9,7 +9,7 @@ export function NewsletterCta() {
             <div>
               <p className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.28em] text-gold-700">
                 <span className="h-px w-6 bg-gold-600/50" aria-hidden="true" />
-                نشرة الأوائل
+                نشرة الصيني للعبايات
               </p>
               <h2 className="mt-4 font-display text-2xl leading-[1.35] font-bold text-ink-950 sm:text-3xl">
                 كوني أول من يعرف
@@ -24,8 +24,8 @@ export function NewsletterCta() {
             <div>
               <NewsletterForm />
               <p className="mt-3 text-[11px] text-ink-500">
-                بالاشتراك أنت توافقين على استلام رسائل بريدية من الأوائل. يمكنك إلغاء الاشتراك في أي
-                وقت.
+                بالاشتراك أنت توافقين على استلام رسائل بريدية من الصيني للعبايات. يمكنك إلغاء
+                الاشتراك في أي وقت.
               </p>
             </div>
           </div>

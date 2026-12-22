@@ -23,14 +23,13 @@ export function Hero() {
             <h1 className="mt-6 text-[2.4rem] leading-[1.22] font-bold text-ink-950 sm:text-[3.2rem] lg:text-[3.9rem]">
               تفاصيل تُشبهك،
               <br />
-              من العباية إلى
+              من عباية
               <br />
-              <span className="text-gold-gradient">اللمسة الأخيرة</span>
+              <span className="text-gold-gradient">إلى إطلالة كاملة</span>
             </h1>
 
             <p className="mt-6 max-w-md text-sm leading-8 text-ink-500 sm:text-[15px]">
-              عبايات مختارة بعناية، ومستحضرات تجميل أصلية، وإكسسوارات تُكمل إطلالتك — من قلب صنعاء
-              إلى بابك.
+              عبايات مختارة بعناية بقصّات يومية ومناسبات وبشوت خليجية — من قلب صنعاء إلى بابك.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -41,10 +40,10 @@ export function Hero() {
                 </Link>
               </Button>
               <Link
-                href="/cosmetics"
+                href="/#new-arrivals"
                 className="group inline-flex items-center gap-2 border-b border-ink-900/20 pb-1.5 text-sm font-medium text-ink-800 transition-colors hover:border-gold-600 hover:text-gold-700"
               >
-                اكتشفي التجميل
+                اكتشفي الجديد
                 <ArrowLeft className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1" />
               </Link>
             </div>

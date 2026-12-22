@@ -17,7 +17,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "تعديل منتج",
-  description: "تعديل بيانات منتج وصوره في متجر الأوائل.",
+  description: "تعديل بيانات منتج وصوره في الصيني للعبايات.",
   robots: { index: false, follow: false },
 };
 

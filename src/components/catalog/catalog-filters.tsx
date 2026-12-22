@@ -48,7 +48,7 @@ export function CatalogFilters({
               type="search"
               name="q"
               defaultValue={values.search ?? ""}
-              placeholder="عباية، عطر، حقيبة..."
+              placeholder="عباية، بشت، تطريز..."
               className={selectClassName}
             />
           </label>

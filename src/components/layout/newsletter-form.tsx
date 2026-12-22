@@ -24,7 +24,7 @@ export function NewsletterForm({ className }: { className?: string }) {
       return;
     }
 
-    toast.success("أهلاً بك في نشرة الأوائل", {
+    toast.success("أهلاً بك في نشرة الصيني للعبايات", {
       description: "سنرسل لك الجديد والخصومات أولاً — هذه نسخة تجريبية.",
     });
     setEmail("");

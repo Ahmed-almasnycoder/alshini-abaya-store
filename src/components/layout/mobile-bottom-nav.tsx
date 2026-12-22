@@ -31,9 +31,15 @@ export function MobileBottomNav() {
           الرئيسية
         </Link>
 
-        <Link href="/#departments" className={cn(ITEM_CLASS, "text-ink-500 hover:text-ink-900")}>
+        <Link
+          href="/abayas"
+          className={cn(
+            ITEM_CLASS,
+            pathname.startsWith("/abayas") ? "text-gold-700" : "text-ink-500 hover:text-ink-900",
+          )}
+        >
           <LayoutGrid className="size-5" aria-hidden="true" />
-          الأقسام
+          العبايات
         </Link>
 
         <button

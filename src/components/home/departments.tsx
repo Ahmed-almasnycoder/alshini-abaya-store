@@ -13,16 +13,16 @@ export async function Departments() {
     <section id="departments" className="scroll-mt-24 py-16 sm:py-20 lg:py-24">
       <div className="container-page">
         <SectionHeading
-          eyebrow="أقسام المتجر"
+          eyebrow="قسم المتجر"
           title={
             <>
-              ثلاثة عوالم، <span className="text-gold-gradient">هوية واحدة</span>
+              عالم واحد، <span className="text-gold-gradient">إتقان في كل تفصيلة</span>
             </>
           }
-          description="من العباية التي تبدأ بها إطلالتك، إلى التفاصيل التي تُنهيها — كل شيء مختار بعناية."
+          description="قسم العبايات هو وجهتنا الوحيدة — قصّات مختارة بعناية تناسب يومك ومناسباتك."
         />
 
-        <div className="mt-12 grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto mt-12 grid max-w-md gap-10">
           {DEPARTMENTS.map((department, index) => {
             const count = counts[department.slug];
 

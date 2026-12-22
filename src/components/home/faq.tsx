@@ -60,7 +60,7 @@ export function Faq() {
           <div className="mt-8 rounded-2xl bg-ivory-100/70 p-6">
             <p className="font-display text-sm font-bold text-ink-900">تحتاجين مساعدة شخصية؟</p>
             <p className="mt-2 text-xs leading-6 text-ink-500">
-              فريق الأوائل يساعدك في اختيار المقاس واللون والمنتج المناسب.
+              فريق الصيني للعبايات يساعدك في اختيار المقاس واللون والمنتج المناسب.
             </p>
             <a
               href={`https://wa.me/${STORE.whatsapp}`}

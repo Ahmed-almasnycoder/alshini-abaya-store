@@ -1,7 +1,7 @@
-# HANDOFF — سياق تسليم مشروع الأوائل
+﻿# HANDOFF — سياق تسليم مشروع الصيني للعبايات
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-22 · **الفرع:** `main` · **المرحلة الحالية:** **لوحة إدارة المنتجات ورفع الصور + رابط الوصول إليها** — منفّذة وملتزَمة في `ecf1ff2`، و**اختُبرت حياً بنجاح** (إضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع، مع **58/58 اختباراً ناجحاً**، وmigration `sort_order` **مطبَّقة على Supabase Production ومُتحقق منها**، بالإضافة إلى **إصلاح خطأ `Date.now()` أثناء prerender في `/account`** و**إظهار رابط «إدارة المتجر» للأدمن فقط** (مُلتزَمان في Commit هذه الدفعة `feat(admin): add admin navigation and fix session prerendering`). **Phase 6.2 (Persistent Cart)** ملتزَمة في `0a2ae30`، و**Phase 6.1** مطبَّقة على Supabase السحابي (`20261218230000_phase6_cart_orders.sql`) بعد تصلبها الأمني في `c079d35`
+> **آخر تحديث:** 2026-12-22 · **الفرع:** `main` · **المرحلة الحالية:** **إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات** — منفّذة وملتزَمة في `316df40` ونُفِّذ SQL القاعدة بعد موافقة صاحب المشروع، وتشمل إزالة قسمَي مستحضرات التجميل والإكسسوارات من الكود والواجهة والبيانات التجريبية، مع **61/61 اختباراً ناجحاً** وبناء ناجح (22 صفحة/مسار). آخر Commit سابق: `ce2eaea feat(admin): add admin navigation and fix session prerendering`. **لا تُعدَّل migrations أو مراحل جديدة دون موافقة صاحب المشروع.**
 
 ---
 
@@ -9,12 +9,12 @@
 
 | البند | القيمة |
 | --- | --- |
-| اسم المشروع | AbayaBeautyStore |
-| الاسم التجاري | الأوائل |
-| الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، يجمع العبايات الراقية ومستحضرات التجميل الأصلية والإكسسوارات التي تُكمل الإطلالة |
-| الأقسام | العبايات `/abayas` · مستحضرات التجميل `/cosmetics` · الإكسسوارات `/accessories` |
+| اسم المشروع | AbayaBeautyStore (مشروع Supabase — لم يُغيَّر) |
+| الاسم التجاري | الصيني للعبايات |
+| الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، متخصص في بيع العبايات الراقية فقط — قصّات يومية ومناسبات وبشوت خليجية |
+| الأقسام | العبايات `/abayas` فقط (أُزيل `/cosmetics` و`/accessories` من الكود والواجهة) |
 | العملة | الريال اليمني (YER) — أسعار صحيحة بلا كسور |
-| حالة البيانات | **متصل فعلياً بـSupabase السحابي (`ncknmtdrbjoduxljlsii`)** مع `.env.local` محلي (مستثنى من Git)؛ **الترحيلات الستة مطبقة** (آخرها `20261220120000_admin_product_sort_order.sql` المطبقة في 2026-12-20 بعد موافقة صريحة، وقبلها `20261218230000_phase6_cart_orders.sql` في `c079d35`)، و`categories` فيها 3 أقسام و`store_settings` صف واحد و`products` فارغ (0 منتجات حقيقية بعد) مع العمود `sort_order` وفهرسه وقيده |
+| حالة البيانات | **متصل فعلياً بـSupabase السحابي (`ncknmtdrbjoduxljlsii`)** مع `.env.local` محلي (مستثنى من Git)؛ **الترحيلات الستة مطبقة** (آخرها `20261220120000_admin_product_sort_order.sql`)، وفحص قراءة فقط في 2026-12-22 أظهر `categories=3` (`abayas` نشط، و`cosmetics` و`accessories` أصبحا `is_active=false` مع بقاء السجلين)، `products=1` («عباية نصف القمر» منشورة ونشطة داخل `abayas`)، `orders=0`، و`store_settings` صف واحد باسم `الصيني للعبايات` (حُدِّث في 2026-12-22 بعد موافقة صاحب المشروع). الكود والاستعلامات العامة والإدارة مقيّدة برمجياً بقسم `abayas` |
 | حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ الترحيلات الستة (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) مطبقة ومسجّلة بعيدةً ومحلياً |
 | المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` + `/auth/callback` **مختبرة فعلياً ضد Supabase الحي** (دخول، خروج، رابط recovery، حماية `/account` بـ307، رفض رمز PKCE غير صالح)؛ **رابط «إدارة المتجر»** يظهر في الهيدر وقائمة الجوال وصفحة الحساب للأدمن فقط (يُقرَّر خادمياً عبر `getAdminContext()`). استعلام قراءة فقط على Production أكد وجود **مستخدم واحد وملف شخصي واحد بدور `admin`** («أحمد مطهر خالد»)، ولم تُعدَّل أي صلاحيات. **متبقي:** إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase وإرسال بريد فعلي واختبار الرابط حياً في المتصفح |
 | السلة/المفضلة | **السلة دائمة (Phase 6.2):** مسجّل الدخول عبر Supabase/RLS والزائر عبر Cookie HttpOnly (بصمة SHA-256 فقط في القاعدة)، مع دمج سلة الزائر عند الدخول/التسجيل/تأكيد البريد؛ تبقى المعاينة التجريبية بالذاكرة عند غياب إعداد Supabase. **المفضلة** ما زالت في الذاكرة فقط |
@@ -48,13 +48,13 @@
 | البند | الحالة |
 | --- | --- |
 | المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (`60cc0d7`) · Phase 2.6 + 2.7 (`c24fea4` + التحقق الحي الكامل) · Phase 6.1 (`8137e74` + تصلب `c079d35` مطبَّق سحابياً) · Phase 6.2 (`0a2ae30`) · **لوحة إدارة المنتجات ورفع الصور (`ecf1ff2` + migration `sort_order` مطبقة سحابياً)** |
-| آخر Commit برمجي/توثيقي | `ecf1ff2 feat(admin): add product management and image uploads` — بعد `0a2ae30` و`c079d35` و`8137e74` |
+| آخر Commit برمجي/توثيقي | `316df40 feat: rename store to Al-Sini Abayas and focus catalog on abayas` — بعد `ce2eaea` و`ecf1ff2` و`0a2ae30` |
 | الفرع / الريموت | `main` / لا Remote |
-| حالة Git | Commit هذه الدفعة (`feat(admin): add admin navigation and fix session prerendering`) يشمل إصلاح `Date.now()` (`src/lib/supabase/server.ts` + `tests/session-request-time.test.ts`)، رابط لوحة الإدارة (`src/components/layout/admin-nav.tsx`، `src/components/layout/site-header.tsx`، `src/components/layout/mobile-menu.tsx`، `src/app/layout.tsx`، `src/app/account/page.tsx`، `tests/admin-nav.test.ts`)، وتحديثات التوثيق (`HANDOFF.md`، `PROJECT_CHANGELOG.md`، `docs/CACHING.md`، `docs/DATABASE.md`)؛ الشجرة نظيفة بعده |
+| حالة Git | الشجرة نظيفة عند `316df40` (50 ملفاً، +283/−468) بعد دفعة إعادة التسمية وقصر النطاق وتحديث التوثيق |
 | ما لم يُتحقق منه فعلياً | حالات إدارة متقدمة لم تُختبر حياً بعد (مثل حذف منتج مرتبط بطلب/`has_orders`، وحذف/استبدال الصور)، إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase (`additional_redirect_urls` حالياً `[]`) وتأكيد البريد الإلكتروني الفعلي، إدخال منتجات حقيقية وصورها، والتحقق الحي من مسارات السلة (إضافة/تحديث/إزالة/دمج) عبر المتصفح، واختبار `/account` بجلسة تسجيل دخول حقيقية بعد إصلاح `connection()` (تمت إعادة إنتاج الخطأ وإصلاحه عبر مسار اختبار مؤقت بجلسة وهمية ثم أُزيل؛ واختُبرت لوحة الإدارة حياً بحسب تأكيد صاحبة المشروع) |
-| الاختبارات الآلية | `npm test` → **58/58** اختباراً ناجحاً (53 سابقة + اختباران لطلب الجلسة/حدود صفحة الحساب + 3 اختبارات لرابط لوحة الإدارة وصلاحياته) |
-| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `npm run build` الحالي ناجح بدون أخطاء (24 صفحة/مسار)، وفحص HTML للصفحة الرئيسية كزائر عبر `next start` لم يُظهر رابط «إدارة المتجر» ولا `/admin/products`؛ استعلام قراءة فقط على Production: `auth_users=1`، `profiles=1`، `admins=1` |
-| حالة البناء | بناء Next.js ناجح بعد إضافة رابط الإدارة: الصفحات العامة أصبحت ◐ Partial Prerender (بسبب فتحة رابط الإدارة الديناميكية داخل Suspense في `RootLayout`) + `/account` + `/admin` و`/admin/products` و`/admin/products/new` و`/admin/products/[id]/edit` (الأخيرة بـ`export const instant = false`) + المسارات الديناميكية `/api/admin/products/[id]/images` و`/api/cart` و`/api/search` و`/auth/callback` |
+| الاختبارات الآلية | `npm test` → **61/61** اختباراً ناجحاً (58 سابقة + 3 اختبارات جديدة في `tests/store-identity.test.ts` للهوية وقصر النطاق على العبايات) |
+| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `npm run build` الحالي ناجح بدون أخطاء (**22 صفحة/مسار** بعد إزالة `/cosmetics` و`/accessories`)، وفحص HTML للصفحة الرئيسية كزائر عبر `next start` لم يُظهر رابط «إدارة المتجر» ولا `/admin/products`؛ استعلام قراءة فقط على Production في 2026-12-22: `categories=3`، `products=1`، `orders=0`، `order_items=0`، `wishlist_items=0`، `cart_items=0` |
+| حالة البناء | بناء Next.js ناجح بعد إعادة التسمية وقصر النطاق: الصفحات العامة ◐ Partial Prerender (بسبب فتحة رابط الإدارة الديناميكية داخل Suspense في `RootLayout`) + `/account` + `/admin` و`/admin/products` و`/admin/products/new` و`/admin/products/[id]/edit` + صفحة المنتج الحقيقي `/products/product-ec33db5e` + المسارات الديناميكية `/api/admin/products/[id]/images` و`/api/cart` و`/api/search` و`/auth/callback` |
 
 ### جدول المراحل
 
@@ -69,6 +69,8 @@
 | Phase 6.1 | جداول `carts`/`cart_items` وحالة `returned` ومفاتيح idempotency ودوال `create_order_atomic`/`merge_guest_cart_atomic` وتصلب حماية طلب الزائر COD | `8137e74` + `c079d35` (مطبَّقة سحابياً) |
 | Phase 6.2 | السلة الدائمة: تحقق/أنواع، استعلامات server-only، Server Actions، `GET /api/cart`، دمج بعد المصادقة، ربط الواجهة، اختبارات أمان وتكامل | `0a2ae30` |
 | لوحة إدارة المنتجات | CRUD وبحث/تصفية ونشر/إخفاء وحذف آمن، رفع صور متعددة مع تحقق وضغط وترتيب/رئيسية/استبدال، حماية خادمية للأدمن عبر RLS، migration `sort_order`، اختبارات | `ecf1ff2` (وmigration مطبقة سحابياً) |
+| رابط الإدارة + إصلاح `Date.now()` | رابط «إدارة المتجر» للأدمن عبر `getAdminContext()` في الهيدر والجوال والحساب، و`await connection()` في `getCurrentUser()` | `ce2eaea` |
+| إعادة التسمية وقصر النطاق | «الصيني للعبايات» + إزالة التجميل والإكسسوارات من الواجهة والكود والبيانات التجريبية + تقييد الكتالوج والإدارة بـ`abayas` | `316df40` (2026-12-22) |
 
 ---
 
@@ -202,6 +204,14 @@
 - **الاختبار:** `tests/session-request-time.test.ts` (اختباران): يتحقق أن `getCurrentUser` يستدعي `await connection()` قبل `getSupabaseServerClient()` و`supabase.auth.getUser()` ولا يستخدم `use cache`، وأن صفحة الحساب تُبقي `<AccountContent />` داخل `<Suspense>` بلا `use cache` ولا قراءة ساعة غير مستقرة.
 - **التحقق:** أُعيد إنتاج الخطأ في `next dev` عبر مسار اختبار مؤقت (جلسة وهمية داخل cookie) ثم اختفى بعد إعادة `connection()` وأُزيل المسار المؤقت. `npm run format` و`npm run lint` و`npm run typecheck` و`npm test` (**55/55**) و`npm run build` (24 صفحة/مسار، `/account` و`/admin/*` ما زالت Partial Prerender ◐) كلها ناجحة. لم يُختبر `/account` بجلسة مستخدم حقيقية بعد.
 
+### إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات — 2026-12-22 (`316df40`)
+
+- **الفحص قبل التنفيذ:** Git على `main` عند `ce2eaea` والشجرة نظيفة. فحص قراءة فقط على Supabase Production (`ncknmtdrbjoduxljlsii`) أظهر `categories=3` (`abayas`، `cosmetics`، `accessories`)، `products=1` («عباية نصف القمر» داخل `abayas`، منشورة ونشطة)، `orders=0`، `order_items=0`، `wishlist_items=0`، `cart_items=0`، و`store_settings` صف واحد باسم `الأوائل`. لا توجد منتجات تجميل/إكسسوارات تحتاج أرشفة، ولم تُنفَّذ أي كتابة على Production.
+- **الهوية:** تغيير الاسم إلى «الصيني للعبايات» في `src/lib/constants.ts` (`STORE`)، `Logo` (الحرف «ص»، التاقلاين «عبايات مختارة بعناية»)، Metadata/OG/Keywords، نصوص الصفحات والمكوّنات، `README.md`، `.env.example`، `docs/CACHING.md`، `docs/DATABASE.md`. أُبقي اسم مشروع Supabase `AbayaBeautyStore` ومعرّفه وإعداداته واسم كوكي سلة الزائر التقني `awael_guest_cart` دون تغيير.
+- **قصر النطاق على العبايات:** `DepartmentSlug = "abayas"`، `ProductArtKey = "abaya" | "dress"` مع إزالة فروع الرسم الأخرى من `product-art.tsx`؛ `DEPARTMENTS` و`NAV_LINKS` و`FOOTER_LINKS` بلا مسارات تجميل/إكسسوارات؛ حذف `src/app/cosmetics` و`src/app/accessories` وإزالتهما من `sitemap.ts`؛ تحديث `mapper.ts` و`demo-fallback.ts` و`catalog.ts`؛ إبقاء 4 منتجات عبايات تجريبية في `src/data/demo/products.ts`؛ تقييد استعلامات الكتالوج العامة والإدارة برمجياً بقسم `abayas`؛ تحديث مكوّنات الرئيسية والبحث والفلاتر والسلة ولوحة الإدارة ونصوصها لإزالة التجميل/الإكسسوارات (مع إبقاء الهوية البصرية: فحمي + ذهبي + عاجي). `cacheComponents` و`partialPrefetching` لم يتغيرا.
+- **الاختبارات:** `tests/store-identity.test.ts` (جديد، 3 اختبارات). لم تُعدَّل migrations سابقة، وبقي اختبار PGlite لتوقعات seed التصنيفات الثلاثة كما هو.
+- **التحقق:** `npm run format` و`npm run lint` و`npm run typecheck` و`npm test` (**61/61**) و`npm run build` (**22 صفحة/مسار**؛ اختفى `/cosmetics` و`/accessories` وبقيت صفحة المنتج الحقيقي) كلها ناجحة. **وبعد موافقة صاحب المشروع («نفذ») نُفِّذ SQL الإنتاج عبر `db query --remote --yes`** (داخل معاملة، دون migration جديدة): `store_settings.store_name = 'الصيني للعبايات'` وبقي `currency = 'YER'`؛ `categories`: `cosmetics` و`accessories` أصبحا `is_active=false` مع بقاء سجليهما و`abayas` نشطاً؛ وتحقّق قراءة فقط بعد التنفيذ من القيم. لم يُنفَّذ push.
+
 ### ملفات أساسية إضافية
 
 | المسار | الدور |
@@ -223,7 +233,7 @@
 
 ## 4. الخطوة التالية
 
-> **توقف عند هذا الحد.** لا تبدأ Checkout أو إنشاء الطلبات أو الدفع أو رفع الإيصالات من الواجهة أو الإشعارات قبل عرض التصميم على صاحب المشروع وأخذ موافقته. **لوحة إدارة المنتجات ملتزَمة في `ecf1ff2` وmigration `sort_order` مطبقة على Production، واختُبرت حياً بنجاح (إضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع.** المتبقي الفوري: ضبط Redirect URLs ثم اختبار السلة الحية وبقية الحالات المتقدمة (حذف مرتبط بالطلبات/حذف واستبدال الصور).
+> **توقف عند هذا الحد.** لا تبدأ Checkout أو إنشاء الطلبات أو الدفع أو رفع الإيصالات من الواجهة أو الإشعارات قبل عرض التصميم على صاحب المشروع وأخذ موافقته. **لوحة إدارة المنتجات ملتزَمة في `ecf1ff2` وmigration `sort_order` مطبقة على Production، واختُبرت حياً بنجاح (إضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع.** المتبقي الفوري: اعتماد Commit دفعة إعادة التسمية وقصر النطاق، ثم ضبط Redirect URLs واختبار السلة الحية وبقية الحالات المتقدمة (حذف مرتبط بالطلبات/حذف واستبدال الصور).
 
 ### حالة الربط الحالية (منجزة) وما يتبقى
 
@@ -233,8 +243,8 @@
   update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;
   ```
   (دور المستخدم العادي يُرفض خادمياً في `getAdminContext` وRLS؛ لا يكفي إخفاء الأزرار.)
-- **متبقٍ للاختبار الحي:** اختبار حالات الإدارة المتقدمة (حذف منتج مرتبط بطلب يجب أن يُرفض بـ`has_orders`، حذف/استبدال الصور) إن لم تكن جُرّبت ضمن الجلسة الحية، ثم اختبار السلة كزائر وبعد تسجيل الدخول.
-- **متبقٍ قبل النشر:** إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
+- **متبقٍ للاختبار الحي:** اختبار حالات الإدارة المتقدمة (حذف منتج مرتبط بطلب يجب أن يُرفض بـ`has_orders`، حذف/استبدال الصور) إن لم تكن جُرّبت ضمن الجلسة الحية، ثم اختبار السلة كزائر وبعد تسجيل الدخول. **قاعدة البيانات:** نُفِّذ في 2026-12-22 تحديث `store_settings.store_name = 'الصيني للعبايات'` وإخفاء التصنيفين `cosmetics`/`accessories` عبر `is_active=false` (دون حذف أي صف/جدول/عمود/طلب، ودون migration جديدة). **لا تُطبَّق أي migration جديدة (`db push`) إلا بعد موافقة صاحب المشروع.**
+- **متبقٍ قبل النشر:** إدخال تصنيفات فرعية ومنتجات عبايات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
 - **التحقق الآلي الموصى به بعد أي تعديل:** `npm run format` ثم `npm run lint` ثم `npm run typecheck` ثم `npm test` ثم `npm run build`.
 
 ### ما هو غير مختبر بعد (يجب ذكره في أي تقرير)
@@ -271,20 +281,20 @@
 
 | المسار | المحتوى |
 | --- | --- |
-| `src/app/` | الرئيسية، الأقسام الثلاثة، `products/[slug]`، `search`، `login`، `register`، `forgot-password`، `reset-password`، `account`، `admin`، `auth/callback`، `api/search`، `api/cart`، `api/admin/products/[id]/images`، `layout.tsx`، `globals.css`، `robots.ts`، `sitemap.ts` |
-| `src/components/home/` | أقسام الصفحة الرئيسية (بعضها يقرأ بيانات الكتالوج الآن) |
-| `src/components/product/` | بطاقة المنتج، الرسم الخطي، شبكة المنتجات، أزرار السلة/المفضلة، معرض الصور، لوحة الشراء |
+| `src/app/` | الرئيسية، `/abayas`، `products/[slug]`، `search`، `login`، `register`، `forgot-password`، `reset-password`، `account`، `admin`، `auth/callback`، `api/search`، `api/cart`، `api/admin/products/[id]/images`، `layout.tsx`، `globals.css`، `robots.ts`، `sitemap.ts` (أُزيل `/cosmetics` و`/accessories`) |
+| `src/components/home/` | أقسام الصفحة الرئيسية (بعضها يقرأ بيانات الكتالوج الآن) — محتواها مقتصر على العبايات |
+| `src/components/product/` | بطاقة المنتج، الرسم الخطي (`abaya`/`dress` فقط)، شبكة المنتجات، أزرار السلة/المفضلة، معرض الصور، لوحة الشراء |
 | `src/components/catalog/` | `category-page`، `category-hero`، `catalog-results`، `catalog-filters`، `catalog-empty`، `search-dialog` |
 | `src/components/auth/` | بطاقات ونماذج الدخول/التسجيل/الاستعادة/الملف الشخصي |
 | `src/components/layout/` | الهيدر (مع رابط الحساب)، الفوتر، الشريط الإعلاني، القوائم والأدراج؛ `admin-nav.tsx` يعرض رابطي «إدارة المتجر» للأدمن فقط عبر `getAdminContext()` |
 | `src/components/cart/` · `wishlist/` | مزوّد السلة الدائم (API + Server Actions + معاينة محلية) ومزوّد المفضلة بالذاكرة |
 | `src/components/ui/` | مكوّنات أساسية (زر، شارة، إدخال، حوار، درج، أكورديون، ترويسة قسم) |
-| `src/data/demo/` | 12 منتجاً تجريبياً — **محظور استيرادها خارج `src/lib/data/demo-fallback.ts`** |
+| `src/data/demo/` | 4 منتجات عبايات تجريبية — **محظور استيرادها خارج `src/lib/data/demo-fallback.ts`** |
 | `src/lib/` | `env.ts`، `env.server.ts`، `catalog/*`، `data/*`، `supabase/*`، `auth/*`، `cart/*`، `admin/*`، `storage/*`، `constants.ts`، `site.ts`، `utils.ts` |
 | `src/types/` | `domain.ts`، `database.ts` (يشمل `sort_order`)، `server-only.d.ts` |
 | `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql`، `20261218183000_grants.sql`، `20261218230000_phase6_cart_orders.sql`، `20261220120000_admin_product_sort_order.sql` (الستة مطبقة على السحابة) |
 | `supabase/config.jsonc` · `.gitignore` · `README.md` | إعداد CLI المحلي المُنشأ عبر `supabase init`؛ `.temp/` و`.branches/` و`.env.local` مستثناة من Git |
-| `tests/` | اختبارات Node: تحقق السلة (`cart-validation`)، أمان السلة (`cart-security`)، تحقق لوحة الإدارة (`admin-validation`)، أمان لوحة الإدارة (`admin-security`)، رابط لوحة الإدارة وصلاحياته (`admin-nav`)، الإيصالات، تحقق Auth وإعادة التوجيه، طلب الجلسة وحدود صفحة الحساب (`session-request-time`)، migrations/RLS/الدمج/RLS الإدارية على PGlite، حدود الأمان |
+| `tests/` | اختبارات Node: تحقق السلة (`cart-validation`)، أمان السلة (`cart-security`)، تحقق لوحة الإدارة (`admin-validation`)، أمان لوحة الإدارة (`admin-security`)، رابط لوحة الإدارة (`admin-nav`)، هوية «الصيني للعبايات» وقصر النطاق (`store-identity`)، الإيصالات، تحقق Auth، طلب الجلسة (`session-request-time`)، migrations/RLS/الدمج/RLS الإدارية على PGlite، حدود الأمان |
 | `docs/` | `CACHING.md`، `DATABASE.md` |
 | `public/patterns/` | زخارف SVG مستخدمة في الخلفيات |
 
@@ -303,7 +313,9 @@
 - migration لوحة الإدارة `20261220120000_admin_product_sort_order.sql` **مطبقة على Supabase Production** (عمود `sort_order` + فهرس `products_sort_order_idx` + قيد `products_sort_order_non_negative`)، لكن الكتالوج العام (`src/lib/data/catalog.ts`) ما زال لا يعتمد `sort_order` في الترتيب (خطوة لاحقة اختيارية). اختبارات PGlite تستخدم shim لـ`auth`/`storage` والأدوار (Docker غير مثبت).
 - بيانات التواصل في `src/lib/constants.ts` تجريبية (هاتف/بريد/عنوان/ساعات).
 - المفضلة ما زالت تُفقد عند إعادة التحميل وغير مرتبطة بحساب المستخدم؛ السلة أصبحت دائمة (مع بقاء المعاينة بالذاكرة دون إعداد Supabase).
-- `README.md` يذكر «تسعة أقسام» والصحيح عشرة، ولا يوثّق المراحل الجديدة بعد.
+- **قاعدة البيانات (منفَّذ 2026-12-22):** بعد موافقة صاحب المشروع حُدِّث `store_settings.store_name` إلى «الصيني للعبايات»، وأُخفي التصنيفان `cosmetics`/`accessories` بـ`is_active=false` مع بقاء السجلين (الاستعلامات مقيّدة أصلاً بـ`abayas`)، دون حذف أي صف أو جدول أو عمود أو طلب، ودون migration جديدة.
+- `README.md` و`docs/CACHING.md` و`docs/DATABASE.md` حُدِّثت للاسم الجديد وقصر النطاق.
+- **الاسم القديم:** لم يبقَ أي ظهور له في `src/` أو بيانات المعاينة أو قاعدة البيانات؛ يظهر فقط في تاريخ `PROJECT_CHANGELOG.md`/`HANDOFF.md`. اسم كوكي سلة الزائر التقني `awael_guest_cart` أُبقي كما هو لتفادي كسر جلسات الزوار.
 - لا Remote على Git، و`embla-carousel-react` وأصول Next الافتراضية غير مستخدمة.
 - لوحة إدارة المنتجات أُضيفت في الكود ولم تُختبر حياً في المتصفح؛ لا توجد بعد واجهات Checkout/طلبات/دفع/إشعارات.
 
@@ -315,7 +327,7 @@
 2. اقرأ `PROJECT_CHANGELOG.md` لمعرفة تاريخ التعديلات والقرارات والأسباب، و`docs/CACHING.md` و`docs/DATABASE.md` قبل أي عمل على البيانات أو التخزين.
 3. افحص الحالة الفعلية: `git log --oneline -8`، `git status --short`، ثم الملفات التي ستعمل عليها.
 4. لا تطلب من صاحب المشروع إعادة شرح ما هو موثّق هنا؛ اطلب فقط القرارات غير المحسومة (مثل بيانات الاتصال الحقيقية، واعتماد تصميم Checkout/الطلبات).
-5. **الخطوة التالية الفورية:** اعتماد Commit دفعة إصلاح `Date.now()` ورابط «إدارة المتجر» (`feat(admin): add admin navigation and fix session prerendering`)، ثم ضبط Redirect URLs في لوحة Supabase واختبار السلة الحية وبقية حالات الإدارة المتقدمة إن لزم (راجع القسم 4). **المرحلة التالية المحتملة هي Checkout/الطلبات/الدفع (Phase 6.3+)** — لا تبدأها قبل عرض التصميم وأخذ الموافقة.
+5. **الخطوة التالية الفورية:** اعتماد Commit تغييرات إعادة التسمية وقصر النطاق (منفذة محلياً ونُفِّذ SQL القاعدة بعد موافقة «نفذ»)، ثم ضبط Redirect URLs واختبار السلة الحية وبقية حالات الإدارة المتقدمة إن لزم (راجع القسم 4). **المرحلة التالية المحتملة هي Checkout/الطلبات/الدفع (Phase 6.3+)** — لا تبدأها قبل عرض التصميم وأخذ الموافقة.
 6. عند اكتمال كل بند: حدّث `PROJECT_CHANGELOG.md` وقسم الحالة هنا، ثم أبلغ بما نُفِّذ وما لم يُتحقق منه.
 
 ### أوامر سريعة للتحقق

@@ -10,7 +10,7 @@ import { listAdminCategories } from "@/lib/admin/service";
 
 export const metadata: Metadata = {
   title: "إضافة منتج",
-  description: "إضافة منتج جديد إلى متجر الأوائل.",
+  description: "إضافة منتج جديد إلى الصيني للعبايات.",
   robots: { index: false, follow: false },
 };
 

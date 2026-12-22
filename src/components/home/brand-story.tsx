@@ -49,9 +49,8 @@ export function BrandStory() {
           </h2>
 
           <p className="mt-5 max-w-xl text-[13.5px] leading-8 text-ivory-200/65">
-            بدأت «الأوائل» من سؤال بسيط: لماذا تختار المرأة اليمنية بين الأناقة والحشمة؟ فبنينا
-            متجراً يجمع العبايات الراقية، ومستحضرات التجميل الأصلية، والإكسسوارات التي تُكمل الإطلالة
-            — بذوق يشبهك، وخدمة تشبهك أيضاً.
+            بدأت «الصيني للعبايات» من سؤال بسيط: لماذا تختار المرأة اليمنية بين الأناقة والحشمة؟
+            فبنينا متجراً يختصّ بالعبايات الراقية — بذوق يشبهك، وخدمة تشبهك أيضاً.
           </p>
 
           <ul className="mt-7 space-y-3">
@@ -64,7 +63,7 @@ export function BrandStory() {
           </ul>
 
           <Button asChild variant="light" className="mt-8">
-            <Link href="#departments">
+            <Link href="/abayas">
               تسوّقي الآن
               <ArrowLeft className="size-4" aria-hidden="true" />
             </Link>

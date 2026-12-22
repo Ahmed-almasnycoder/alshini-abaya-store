@@ -6,7 +6,7 @@ import { publicEnv } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "استعادة كلمة المرور",
-  description: "اطلبي رابطاً لإعادة تعيين كلمة مرور حسابك في متجر الأوائل.",
+  description: "اطلبي رابطاً لإعادة تعيين كلمة مرور حسابك في الصيني للعبايات.",
   robots: { index: false, follow: true },
 };
 

@@ -1,15 +1,16 @@
-# PROJECT_CHANGELOG — متجر الأوائل (AbayaBeautyStore)
+﻿# PROJECT_CHANGELOG — الصيني للعبايات (مشروع Supabase: AbayaBeautyStore)
 
 > هذا الملف هو المرجع الأساسي لتوثيق كل تعديل يُجرى على المشروع من الآن.
 > يُقرأ قبل بدء أي مهمة جديدة، ويُحدَّث **قبل** إعلان اكتمال المهمة.
 > لا يُسجَّل فيه إلا ما نُفِّذ فعلاً، ولا تُسجَّل أي اختبارات لم تُشغَّل.
 
-**آخر تحديث:** 2026-12-22
+**آخر تحديث:** 2026-12-22 (إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات + تطبيق SQL الاسم/إخفاء التصنيفين بعد الموافقة)
 **الفرع:** `main`
-**آخر Commit:** `ecf1ff2 feat(admin): add product management and image uploads` — لوحة إدارة المنتجات ورفع الصور (35 ملفاً، +6956/−69)
-**إيداع سابق:** `0a2ae30 feat(cart): implement Phase 6.2 persistent cart for guests and users`
-**حالة Migration:** `20261220120000_admin_product_sort_order.sql` **مطبَّقة على Supabase Production (`ncknmtdrbjoduxljlsii`)** في 2026-12-20 بعد dry-run، ومُتحقق من العمود `products.sort_order` والفهرس `products_sort_order_idx` والقيد `products_sort_order_non_negative` ومن `migration list` (المحلي = البعيد).
-**Commit هذه الدفعة:** `feat(admin): add admin navigation and fix session prerendering` — يشمل إصلاح `Date.now()` في `src/lib/supabase/server.ts` + اختبار `tests/session-request-time.test.ts`، ورابط «إدارة المتجر» للأدمن (`src/components/layout/admin-nav.tsx`، `site-header.tsx`، `mobile-menu.tsx`، `src/app/layout.tsx`، `src/app/account/page.tsx`، `tests/admin-nav.test.ts`)، وتحديثات التوثيق (`HANDOFF.md` و`PROJECT_CHANGELOG.md` و`docs/CACHING.md` و`docs/DATABASE.md`).
+**آخر Commit:** `316df40 feat: rename store to Al-Sini Abayas and focus catalog on abayas` — إعادة التسمية وقصر النطاق (50 ملفاً)
+**إيداع سابق:** `ce2eaea feat(admin): add admin navigation and fix session prerendering` — رابط لوحة الإدارة وإصلاح `Date.now()`
+**إيداع أقدم:** `ecf1ff2 feat(admin): add product management and image uploads` — لوحة إدارة المنتجات ورفع الصور (35 ملفاً، +6956/−69)
+**حالة Migration:** `20261220120000_admin_product_sort_order.sql` **مطبَّقة على Supabase Production (`ncknmtdrbjoduxljlsii`)** في 2026-12-20 بعد dry-run، ومُتحقق من العمود `products.sort_order` والفهرس `products_sort_order_idx` والقيد `products_sort_order_non_negative` ومن `migration list` (المحلي = البعيد). لا migrations جديدة في دفعة 2026-12-22.
+**Commit هذه الدفعة:** `316df40 feat: rename store to Al-Sini Abayas and focus catalog on abayas` — الهوية «الصيني للعبايات»، إزالة `/cosmetics` و`/accessories` ومنتجات التجميل/الإكسسوارات من الكود والواجهة والبيانات التجريبية، تقييد الكتالوج والإدارة بـ`abayas`، `tests/store-identity.test.ts`، تحديث التوثيق، ثم تنفيذ SQL الإنتاج بعد موافقة «نفذ».
 
 ---
 
@@ -18,11 +19,11 @@
 | البند | القيمة |
 | --- | --- |
 | اسم المشروع | AbayaBeautyStore |
-| الاسم التجاري | الأوائل |
+| الاسم التجاري | الصيني للعبايات (مشروع Supabase: `AbayaBeautyStore`) |
 | نوع المشروع | متجر إلكتروني عربي (RTL) — مالك واحد |
-| نطاق البيع | عبايات، مستحضرات تجميل، إكسسوارات مرتبطة بها |
+| نطاق البيع | العبايات فقط (أُزيل قسمَا مستحضرات التجميل والإكسسوارات من الواجهة والكود والبيانات التجريبية) |
 | العملة | الريال اليمني (YER) — مبالغ صحيحة بدون كسور |
-| حالة المنتجات | متصلة بـSupabase السحابي (`products` فارغ حالياً) مع بديل معاينة عند غياب المفاتيح؛ لوحة إدارة المنتجات ورفع الصور ملتزَمة في `ecf1ff2` وmigration `sort_order` مطبقة سحابياً، ورابط «إدارة المتجر» يظهر للأدمن فقط في الهيدر وقائمة الجوال وصفحة الحساب (المتبقي اختبار حي في المتصفح) |
+| حالة المنتجات | متصلة بـSupabase السحابي؛ فحص Production (قراءة فقط، 2026-12-22): `categories=3` (منها `abayas` إضافة إلى تصنيفين قديمين غير مستخدمين)، `products=1` («عباية نصف القمر» في `abayas`، منشورة ونشطة)، `orders=0`؛ الكود والاستعلامات العامة والإدارة مقيّدة برمجياً بقسم `abayas`؛ لوحة إدارة المنتجات ورفع الصور ملتزمة في `ecf1ff2` ورابط «إدارة المتجر» يظهر للأدمن فقط |
 | حالة السلة والمفضلة والبحث | السلة دائمة (Phase 6.2) للمستخدم عبر RLS وللزائر عبر Cookie HttpOnly مع الدمج بعد المصادقة؛ المفضلة ما زالت في الذاكرة فقط؛ البحث عبر `/api/search` يقرأ طبقة الكتالوج |
 | حالة المصادقة والتخزين | Auth/RLS/Storage مطبقة على Supabase السحابي ومختبرة حياً في Phase 2.7 (42/42)؛ Redirect URLs وتأكيد البريد يحتاجان إعداداً يدوياً؛ migration لوحة الإدارة (`sort_order`) مطبقة سحابياً؛ استعلام قراءة فقط على Production أكد وجود مستخدم واحد وملف شخصي واحد بدور `admin` («أحمد مطهر خالد») دون أي تعديل على الصلاحيات |
 | ما لم يبدأ | Checkout، إنشاء الطلبات، الدفع، رفع الإيصالات من الواجهة، التتبع، مراجعة الطلبات، الإشعارات (لوحة إدارة المنتجات مكتملة وملتزَمة ومطبَّقة الـmigration، واختُبرت حياً بنجاح: إضافة/تعديل/رفع صور/نشر/إخفاء) |
@@ -76,6 +77,8 @@
 | Phase 6.1 — قاعدة بيانات السلة والطلبات الذرية | **منجزة ومطبَّقة سحابياً — 23/23 اختباراً على PGlite (بعد التصلب)** | `8137e74` + `c079d35` | 2026-12-18/19 |
 | Phase 6.2 — السلة الدائمة (Persistent Cart) | **منجزة وملتزمة — 38/38 اختباراً** | `0a2ae30` | 2026-12-19 |
 | لوحة إدارة المنتجات ورفع الصور | **منجزة وملتزَمة — 53/53، migration `sort_order` مطبقة على Production** | `ecf1ff2` | 2026-12-20 |
+| رابط لوحة الإدارة + إصلاح `Date.now()` | **منجز وملتزَم — 58/58** | `ce2eaea` | 2026-12-21/22 |
+| إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات | **منجزة وملتزَمة + SQL الاسم/إخفاء التصنيفين منفذ — 61/61** | `316df40` | 2026-12-22 |
 | Phase 6.3–6.5 — الطلبات/الدفع/الواجهة | **بانتظار الموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -116,6 +119,19 @@
 ---
 
 ## ج. سجل التعديلات
+
+### 2026-12-22 — إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات (`316df40` + SQL إنتاج بعد الموافقة)
+
+**الفحص قبل التنفيذ:** Git على `main` عند `ce2eaea` والشجرة نظيفة. فحص قراءة فقط على Supabase Production (`ncknmtdrbjoduxljlsii`): `categories=3` (`abayas`, `cosmetics`, `accessories`)، `products=1` (عباية منشورة ونشطة داخل `abayas`)، `orders=0`، `order_items=0`، `wishlist_items=0`، `cart_items=0`، و`store_settings` صف واحد باسم `الأوائل`. لا توجد منتجات تجميل/إكسسوارات حالياً تحتاج أرشفة، ولم تُنفَّذ أي كتابة أو migration على Production قبل الموافقة.
+
+**التعديل:**
+- **الهوية:** `STORE` في `src/lib/constants.ts` و`Logo` والنصوص التعريفية وMetadata/OG/Keywords ووصف الصفحات و404 والحساب والدخول والتسجيل والإدارة ونشرة البريد ورسائل الواجهة والتوثيق (`README.md`، `.env.example`، `docs/CACHING.md`، `docs/DATABASE.md`) إلى «الصيني للعبايات». أُبقي اسم مشروع Supabase `AbayaBeautyStore` ومعرّفه `ncknmtdrbjoduxljlsii` وإعداداته دون تغيير، وأُبقي اسم كوكي سلة الزائر التقني `awael_guest_cart` كما هو (معرّف تقني لا يظهر للمستخدم).
+- **حصر النطاق بالعبايات:** تقليص `DepartmentSlug` إلى `"abayas"` و`ProductArtKey` إلى `"abaya" | "dress"` وإزالة فروع الرسم للمنتجات المحذوفة من `ProductArt`/`ArtGlyph`؛ تقليص `DEPARTMENTS` و`NAV_LINKS` و`FOOTER_LINKS`؛ حذف مجلدَي `src/app/cosmetics` و`src/app/accessories` وإزالتهما من `sitemap.ts`؛ تحديث `mapper.ts` و`catalog.ts` و`demo-fallback.ts` و`src/data/demo/products.ts` (أُبقيت 4 منتجات عبايات تجريبية فقط من أصل 12)؛ تقييد استعلامات الكتالوج العامة (المنتجات، التصنيفات، المنتجات المميزة، وصل حديثاً، `sitemap`، صفحة المنتج) واستعلامات لوحة الإدارة (`listAdminCategories` والتحقق من التصنيف) بقسم `abayas` برمجياً.
+- **الواجهة:** إزالة لوحة التجميل الوردية من `promo-duo.tsx` وبطاقة التجميل من `hero-art.tsx` مع إحلال محتوى عبايات بنفس الهوية البصرية؛ تحديث `departments.tsx` و`featured-products.tsx` و`brand-story.tsx` و`testimonials.tsx` و`faq.tsx` و`newsletter-cta.tsx` و`newsletter-form.tsx` و`cart-sheet.tsx` و`mobile-bottom-nav.tsx` و`mobile-menu.tsx` و`search-dialog.tsx` و`catalog-filters.tsx` و`product-form.tsx` و`admin/products/page.tsx` و`admin/layout.tsx` و`hero.tsx` و`globals.css` لتخدم العبايات فقط. `cacheComponents` و`partialPrefetching` لم يتغيرا.
+- **الاختبارات:** إضافة `tests/store-identity.test.ts` (3 اختبارات) تتحقق من الاسم الجديد وقصر الأقسام ومن عدم وجود مسارات/روابط/رموز للأقسام المحذوفة ومن تقييد استعلامات الكتالوج والإدارة بـ`abayas` وبيانات المعاينة. لم تُعدَّل migrations السابقة (ومنها توقعات seed التصنيفات الثلاثة في `tests/migrations.test.ts`).
+- **مقترح قاعدة البيانات (نُفِّذ بعد الموافقة في 2026-12-22):** طُبِّق يدوياً عبر `db query --remote --yes` داخل معاملة دون migration جديدة: تحديث `store_settings.store_name` إلى «الصيني للعبايات» (بقي `currency = 'YER'`) وإخفاء `categories` بقسمَي `cosmetics`/`accessories` عبر `is_active=false` مع بقاء السجلين و`abayas` نشطاً، دون حذف أي صف أو جدول أو عمود أو طلب؛ وأي منتج قديم مستقبلاً يُؤرشف بـ`is_published=false`/`is_active=false` بدلاً من الحذف. تم التحقق قراءةً فقط بعد التنفيذ.
+
+**التحقق:** `npm run format` نجح، `npm run lint` نجح، `npm run typecheck` نجح، `npm test` → **61/61** ناجحاً (58 سابقة + 3 جديدة)، `npm run build` نجح (22 صفحة/مسار؛ اختفى `/cosmetics` و`/accessories` وبقيت صفحة المنتج الحقيقي `/products/[slug]` والصفحات العامة ◐ Partial Prerender). بعد موافقة صاحب المشروع («نفذ») نُفِّذ SQL الإنتاج عبر `npx supabase db query --remote --yes` داخل معاملة، وتحقّق قراءة فقط من `store_settings.store_name='الصيني للعبايات'` و`currency='YER'` ومن أن `abayas` نشط و`cosmetics`/`accessories` أصبحا `is_active=false` مع بقاء السجلين. التغييرات البرمجية والتوثيقية التُزمت في `316df40`؛ لم يُنفَّذ push.
 
 ### 2026-12-21 — إظهار رابط «إدارة المتجر» للأدمن فقط (مُلتزَم في Commit هذه الدفعة)
 

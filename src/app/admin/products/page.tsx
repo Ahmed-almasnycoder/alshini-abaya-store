@@ -19,7 +19,7 @@ import { cn, formatNumber, formatPrice } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "إدارة المنتجات",
-  description: "إضافة وتعديل ونشر وإخفاء وحذف منتجات متجر الأوائل.",
+  description: "إضافة وتعديل ونشر وإخفاء وحذف منتجات الصيني للعبايات.",
   robots: { index: false, follow: false },
 };
 
@@ -149,7 +149,7 @@ async function AdminProductsContent({ searchParams }: AdminProductsPageProps) {
           <p className="mx-auto mt-2 max-w-sm text-xs leading-6 text-ink-500">
             {hasFilters
               ? "جرّبي تعديل كلمة البحث أو إزالة التصفية لعرض جميع المنتجات."
-              : "ابدئي بإضافة أول منتج لتظهر في صفحات العبايات ومستحضرات التجميل والإكسسوارات."}
+              : "ابدئي بإضافة أول منتج لتظهر في صفحات العبايات."}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {hasFilters ? (

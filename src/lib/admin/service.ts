@@ -281,6 +281,7 @@ export async function listAdminCategories(): Promise<AdminListResult<AdminCatego
   const { data, error } = await auth.context.supabase
     .from("categories")
     .select("id, department, slug, name, is_active")
+    .eq("department", "abayas")
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
@@ -553,6 +554,7 @@ export async function saveAdminProduct(rawInput: ProductWriteInput): Promise<Pro
     .from("categories")
     .select("id")
     .eq("id", data.categoryId)
+    .eq("department", "abayas")
     .maybeSingle();
 
   if (categoryError) {

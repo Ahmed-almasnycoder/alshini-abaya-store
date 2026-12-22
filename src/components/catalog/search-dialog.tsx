@@ -12,7 +12,7 @@ import { normalizeArabic } from "@/lib/search";
 import { formatPrice } from "@/lib/utils";
 import type { ProductCardData } from "@/types/domain";
 
-const QUICK_SEARCHES = ["عباية مناسبات", "أحمر شفاه", "عطر", "حقيبة", "وشاح"];
+const QUICK_SEARCHES = ["عباية مناسبات", "عباية يومية", "بشت خليجي", "عباية مطرزة"];
 
 const CATEGORY_NAME = new Map(DEPARTMENTS.map((item) => [item.slug, item.name]));
 
@@ -109,7 +109,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
       <DialogContent className="top-[6vh] p-0 sm:top-[10vh]">
         <DialogTitle className="sr-only">البحث في المتجر</DialogTitle>
         <DialogDescription className="sr-only">
-          ابحثي بالاسم أو القسم في كتالوج المتجر، ثم انتقلي إلى صفحة المنتج أو نتائج البحث.
+          ابحثي بالاسم أو التصنيف في كتالوج العبايات، ثم انتقلي إلى صفحة المنتج أو نتائج البحث.
         </DialogDescription>
 
         <form
@@ -125,7 +125,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
             name="q"
             value={query}
             onChange={(event) => updateQuery(event.target.value)}
-            placeholder="ابحثي عن عباية، عطر، أو إكسسوار..."
+            placeholder="ابحثي عن عباية، بشت، أو تطريز..."
             className="h-10 w-full bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-400 sm:text-base [&::-webkit-search-cancel-button]:hidden"
             aria-label="كلمة البحث"
             autoComplete="off"
@@ -149,7 +149,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                 <div className="mt-6 rounded-2xl border border-dashed border-rose-200 bg-rose-50/50 px-5 py-6 text-center">
                   <p className="font-display text-sm font-bold text-ink-900">تعذّر البحث الآن</p>
                   <p className="mt-2 text-xs leading-6 text-ink-500">
-                    تحققي من الاتصال وحاولي مجدداً، أو تصفّحي الأقسام أدناه.
+                    تحققي من الاتصال وحاولي مجدداً، أو تصفّحي القسم أدناه.
                   </p>
                 </div>
               ) : null}
@@ -243,14 +243,14 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
           )}
 
           <div className="mt-6 border-t border-ink-900/10 pt-4">
-            <p className="text-[11px] font-semibold text-ink-500">تصفّحي الأقسام</p>
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            <p className="text-[11px] font-semibold text-ink-500">تصفّحي القسم</p>
+            <div className="mt-3 flex flex-wrap gap-2">
               {DEPARTMENTS.map((department) => (
                 <Link
                   key={department.slug}
                   href={department.href}
                   onClick={() => handleOpenChange(false)}
-                  className="rounded-2xl border border-ink-900/10 bg-white/50 px-3 py-2.5 text-center text-[11px] font-medium text-ink-700 transition-colors hover:border-gold-500 hover:text-gold-700"
+                  className="rounded-2xl border border-ink-900/10 bg-white/50 px-4 py-2.5 text-center text-[11px] font-medium text-ink-700 transition-colors hover:border-gold-500 hover:text-gold-700"
                 >
                   {department.name}
                 </Link>

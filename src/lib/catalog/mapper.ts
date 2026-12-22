@@ -16,12 +16,10 @@ import type {
   ProductVariant,
 } from "@/types/domain";
 
-const DEPARTMENTS: readonly DepartmentSlug[] = ["abayas", "cosmetics", "accessories"];
+const DEPARTMENTS: readonly DepartmentSlug[] = ["abayas"];
 
 const DEPARTMENT_MEDIA: Record<DepartmentSlug, ProductMedia> = {
   abayas: { art: "abaya", tone: "sand" },
-  cosmetics: { art: "lipstick", tone: "rose" },
-  accessories: { art: "jewelry", tone: "ink" },
 };
 
 const BADGE_LABELS: Record<ProductBadgeDb, ProductBadge> = {
@@ -32,14 +30,6 @@ const BADGE_LABELS: Record<ProductBadgeDb, ProductBadge> = {
 };
 
 const CATEGORY_ART_HINTS: readonly { match: RegExp; media: ProductMedia }[] = [
-  { match: /perfume|عطر|عطور/, media: { art: "perfume", tone: "ink" } },
-  { match: /serum|سيروم|عنايه|عناية/, media: { art: "serum", tone: "sage" } },
-  { match: /foundation|اساس|أساس|مكياج-وجه/, media: { art: "foundation", tone: "sand" } },
-  { match: /lipstick|شفاه|روج/, media: { art: "lipstick", tone: "rose" } },
-  { match: /bag|حقيبه|حقيبة|حقائب/, media: { art: "bag", tone: "sand" } },
-  { match: /jewel|مجوهرات|ذهب/, media: { art: "jewelry", tone: "ink" } },
-  { match: /scarf|وشاح|اوشحه|أوشحة/, media: { art: "scarf", tone: "rose" } },
-  { match: /belt|حزام|احزمه|أحزمة/, media: { art: "belt", tone: "sand" } },
   { match: /bisht|بشت|dress|فستان/, media: { art: "dress", tone: "sand" } },
 ];
 
@@ -115,7 +105,7 @@ export function mapProductRow(
   media: CatalogRowMedia,
 ): ProductCardData {
   const department = row.categories?.department ?? "abayas";
-  const category = isDepartmentSlug(department) ? department : "abayas";
+  const category: DepartmentSlug = isDepartmentSlug(department) ? department : "abayas";
   const variants = media.variants.filter((variant) => variant.is_active);
   const image = primaryImage(media.images);
   const imageUrl = image ? getPublicStorageUrl("product-images", image.storage_path) : null;

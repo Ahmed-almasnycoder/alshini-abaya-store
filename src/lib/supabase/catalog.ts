@@ -29,7 +29,7 @@ export function getCatalogClient(): SupabaseClient<Database> | null {
           detectSessionInUrl: false,
         },
         global: {
-          headers: { "x-client-info": "al-awael-catalog" },
+          headers: { "x-client-info": "alsini-abayas-catalog" },
         },
       },
     );

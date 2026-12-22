@@ -14,8 +14,8 @@ export function HeroArt() {
         />
 
         <div className="relative flex h-full flex-col items-center justify-end px-8 pb-9">
-          <p className="absolute top-8 text-[10px] font-semibold tracking-[0.45em] text-gold-700">
-            الأوائل
+          <p className="absolute top-8 text-[10px] font-semibold tracking-[0.35em] text-gold-700">
+            الصيني للعبايات
           </p>
           <ArtGlyph kind="abaya" className="relative z-10 h-[66%] w-auto text-ink-800/85" />
           <p className="relative z-10 mt-6 text-[10px] tracking-[0.2em] text-ink-500">
@@ -26,11 +26,11 @@ export function HeroArt() {
 
       <div className="absolute -start-3 bottom-10 w-32 overflow-hidden rounded-xl border border-ink-900/8 bg-card p-2 sm:-start-6 sm:w-40">
         <div className="aspect-[4/5] overflow-hidden rounded-lg">
-          <ProductArt art="lipstick" tone="rose" />
+          <ProductArt art="abaya" tone="sand" />
         </div>
         <div className="px-1 pt-2 pb-0.5">
-          <p className="text-[9px] tracking-wide text-rose-700">جديد التجميل</p>
-          <p className="mt-0.5 font-display text-[11px] font-bold text-ink-950">لمسة وردية</p>
+          <p className="text-[9px] tracking-wide text-gold-700">جديد الموسم</p>
+          <p className="mt-0.5 font-display text-[11px] font-bold text-ink-950">عباية مناسبات</p>
         </div>
       </div>
     </div>
