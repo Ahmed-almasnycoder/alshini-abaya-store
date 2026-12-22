@@ -6,11 +6,11 @@
 
 **آخر تحديث:** 2026-12-22 (إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات + تطبيق SQL الاسم/إخفاء التصنيفين بعد الموافقة)
 **الفرع:** `main`
-**آخر Commit:** `316df40 feat: rename store to Al-Sini Abayas and focus catalog on abayas` — إعادة التسمية وقصر النطاق (50 ملفاً)
+**آخر Commit:** `feat: rename store to Al-Sini Abayas and focus catalog on abayas` — إعادة التسمية وقصر النطاق (50 ملفاً)
 **إيداع سابق:** `ce2eaea feat(admin): add admin navigation and fix session prerendering` — رابط لوحة الإدارة وإصلاح `Date.now()`
 **إيداع أقدم:** `ecf1ff2 feat(admin): add product management and image uploads` — لوحة إدارة المنتجات ورفع الصور (35 ملفاً، +6956/−69)
 **حالة Migration:** `20261220120000_admin_product_sort_order.sql` **مطبَّقة على Supabase Production (`ncknmtdrbjoduxljlsii`)** في 2026-12-20 بعد dry-run، ومُتحقق من العمود `products.sort_order` والفهرس `products_sort_order_idx` والقيد `products_sort_order_non_negative` ومن `migration list` (المحلي = البعيد). لا migrations جديدة في دفعة 2026-12-22.
-**Commit هذه الدفعة:** `316df40 feat: rename store to Al-Sini Abayas and focus catalog on abayas` — الهوية «الصيني للعبايات»، إزالة `/cosmetics` و`/accessories` ومنتجات التجميل/الإكسسوارات من الكود والواجهة والبيانات التجريبية، تقييد الكتالوج والإدارة بـ`abayas`، `tests/store-identity.test.ts`، تحديث التوثيق، ثم تنفيذ SQL الإنتاج بعد موافقة «نفذ».
+**Commit هذه الدفعة:** `feat: rename store to Al-Sini Abayas and focus catalog on abayas` — الهوية «الصيني للعبايات»، إزالة `/cosmetics` و`/accessories` ومنتجات التجميل/الإكسسوارات من الكود والواجهة والبيانات التجريبية، تقييد الكتالوج والإدارة بـ`abayas`، `tests/store-identity.test.ts`، تحديث التوثيق، ثم تنفيذ SQL الإنتاج بعد موافقة «نفذ».
 
 ---
 
@@ -78,7 +78,7 @@
 | Phase 6.2 — السلة الدائمة (Persistent Cart) | **منجزة وملتزمة — 38/38 اختباراً** | `0a2ae30` | 2026-12-19 |
 | لوحة إدارة المنتجات ورفع الصور | **منجزة وملتزَمة — 53/53، migration `sort_order` مطبقة على Production** | `ecf1ff2` | 2026-12-20 |
 | رابط لوحة الإدارة + إصلاح `Date.now()` | **منجز وملتزَم — 58/58** | `ce2eaea` | 2026-12-21/22 |
-| إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات | **منجزة وملتزَمة + SQL الاسم/إخفاء التصنيفين منفذ — 61/61** | `316df40` | 2026-12-22 |
+| إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات | **منجزة وملتزَمة + SQL الاسم/إخفاء التصنيفين منفذ — 61/61** | دفعة 2026-12-22 | 2026-12-22 |
 | Phase 6.3–6.5 — الطلبات/الدفع/الواجهة | **بانتظار الموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -120,7 +120,7 @@
 
 ## ج. سجل التعديلات
 
-### 2026-12-22 — إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات (`316df40` + SQL إنتاج بعد الموافقة)
+### 2026-12-22 — إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات (دفعة 2026-12-22 + SQL إنتاج بعد الموافقة)
 
 **الفحص قبل التنفيذ:** Git على `main` عند `ce2eaea` والشجرة نظيفة. فحص قراءة فقط على Supabase Production (`ncknmtdrbjoduxljlsii`): `categories=3` (`abayas`, `cosmetics`, `accessories`)، `products=1` (عباية منشورة ونشطة داخل `abayas`)، `orders=0`، `order_items=0`، `wishlist_items=0`، `cart_items=0`، و`store_settings` صف واحد باسم `الأوائل`. لا توجد منتجات تجميل/إكسسوارات حالياً تحتاج أرشفة، ولم تُنفَّذ أي كتابة أو migration على Production قبل الموافقة.
 
@@ -131,7 +131,7 @@
 - **الاختبارات:** إضافة `tests/store-identity.test.ts` (3 اختبارات) تتحقق من الاسم الجديد وقصر الأقسام ومن عدم وجود مسارات/روابط/رموز للأقسام المحذوفة ومن تقييد استعلامات الكتالوج والإدارة بـ`abayas` وبيانات المعاينة. لم تُعدَّل migrations السابقة (ومنها توقعات seed التصنيفات الثلاثة في `tests/migrations.test.ts`).
 - **مقترح قاعدة البيانات (نُفِّذ بعد الموافقة في 2026-12-22):** طُبِّق يدوياً عبر `db query --remote --yes` داخل معاملة دون migration جديدة: تحديث `store_settings.store_name` إلى «الصيني للعبايات» (بقي `currency = 'YER'`) وإخفاء `categories` بقسمَي `cosmetics`/`accessories` عبر `is_active=false` مع بقاء السجلين و`abayas` نشطاً، دون حذف أي صف أو جدول أو عمود أو طلب؛ وأي منتج قديم مستقبلاً يُؤرشف بـ`is_published=false`/`is_active=false` بدلاً من الحذف. تم التحقق قراءةً فقط بعد التنفيذ.
 
-**التحقق:** `npm run format` نجح، `npm run lint` نجح، `npm run typecheck` نجح، `npm test` → **61/61** ناجحاً (58 سابقة + 3 جديدة)، `npm run build` نجح (22 صفحة/مسار؛ اختفى `/cosmetics` و`/accessories` وبقيت صفحة المنتج الحقيقي `/products/[slug]` والصفحات العامة ◐ Partial Prerender). بعد موافقة صاحب المشروع («نفذ») نُفِّذ SQL الإنتاج عبر `npx supabase db query --remote --yes` داخل معاملة، وتحقّق قراءة فقط من `store_settings.store_name='الصيني للعبايات'` و`currency='YER'` ومن أن `abayas` نشط و`cosmetics`/`accessories` أصبحا `is_active=false` مع بقاء السجلين. التغييرات البرمجية والتوثيقية التُزمت في `316df40`؛ لم يُنفَّذ push.
+**التحقق:** `npm run format` نجح، `npm run lint` نجح، `npm run typecheck` نجح، `npm test` → **61/61** ناجحاً (58 سابقة + 3 جديدة)، `npm run build` نجح (22 صفحة/مسار؛ اختفى `/cosmetics` و`/accessories` وبقيت صفحة المنتج الحقيقي `/products/[slug]` والصفحات العامة ◐ Partial Prerender). بعد موافقة صاحب المشروع («نفذ») نُفِّذ SQL الإنتاج عبر `npx supabase db query --remote --yes` داخل معاملة، وتحقّق قراءة فقط من `store_settings.store_name='الصيني للعبايات'` و`currency='YER'` ومن أن `abayas` نشط و`cosmetics`/`accessories` أصبحا `is_active=false` مع بقاء السجلين. التغييرات البرمجية والتوثيقية التُزمت في دفعة 2026-12-22؛ لم يُنفَّذ push.
 
 ### 2026-12-21 — إظهار رابط «إدارة المتجر» للأدمن فقط (مُلتزَم في Commit هذه الدفعة)
 
