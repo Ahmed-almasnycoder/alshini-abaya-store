@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 import { publicEnv } from "@/lib/env";
@@ -38,8 +39,18 @@ export async function getSupabaseServerClient() {
   });
 }
 
-/** المستخدم الحالي بعد التحقق من الجلسة لدى Supabase. */
+/**
+ * المستخدم الحالي بعد التحقق من الجلسة لدى Supabase.
+ *
+ * التحقق من صلاحية الجلسة مرتبط بالطلب الحالي: `@supabase/auth-js` يقارن
+ * `expires_at` بقيمة `Date.now()` داخل `getUser()`. بدون `connection()` قد
+ * تُنفَّذ القراءة أثناء prerender/التحقق من التنقل فيرمي Next.js خطأ
+ * `unstable value Date.now()`. ننتظر الطلب الفعلي أولاً حتى تبقى القراءة
+ * ديناميكية داخل حدود `<Suspense>` ولا تُخزَّن أبداً.
+ */
 export async function getCurrentUser() {
+  await connection();
+
   const supabase = await getSupabaseServerClient();
 
   if (!supabase) {

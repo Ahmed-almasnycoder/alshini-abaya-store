@@ -1,7 +1,7 @@
 # HANDOFF — سياق تسليم مشروع الأوائل
 
 > اقرأ هذا الملف أولاً قبل أي عمل. الغرض منه أن يستأنف أي مساعد أو مطور جديد العمل من آخر نقطة موثّقة دون قراءة محادثات سابقة.
-> **آخر تحديث:** 2026-12-20 · **الفرع:** `main` · **المرحلة الحالية:** **لوحة إدارة المنتجات ورفع الصور** — منفّذة في الكود والاختبارات (**53/53 اختباراً ناجحاً**) وغير ملتزَمة بعد بانتظار المراجعة والموافقة على Commit وتطبيق migration `sort_order`. **Phase 6.2 (Persistent Cart)** ملتزَمة في `0a2ae30`، و**Phase 6.1** مطبَّقة على Supabase السحابي (`20261218230000_phase6_cart_orders.sql`) بعد تصلبها الأمني في `c079d35`
+> **آخر تحديث:** 2026-12-22 · **الفرع:** `main` · **المرحلة الحالية:** **لوحة إدارة المنتجات ورفع الصور + رابط الوصول إليها** — منفّذة وملتزَمة في `ecf1ff2`، و**اختُبرت حياً بنجاح** (إضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع، مع **58/58 اختباراً ناجحاً**، وmigration `sort_order` **مطبَّقة على Supabase Production ومُتحقق منها**، بالإضافة إلى **إصلاح خطأ `Date.now()` أثناء prerender في `/account`** و**إظهار رابط «إدارة المتجر» للأدمن فقط** (مُلتزَمان في Commit هذه الدفعة `feat(admin): add admin navigation and fix session prerendering`). **Phase 6.2 (Persistent Cart)** ملتزَمة في `0a2ae30`، و**Phase 6.1** مطبَّقة على Supabase السحابي (`20261218230000_phase6_cart_orders.sql`) بعد تصلبها الأمني في `c079d35`
 
 ---
 
@@ -14,12 +14,12 @@
 | الفكرة | متجر إلكتروني عربي (RTL) لمالك واحد، يجمع العبايات الراقية ومستحضرات التجميل الأصلية والإكسسوارات التي تُكمل الإطلالة |
 | الأقسام | العبايات `/abayas` · مستحضرات التجميل `/cosmetics` · الإكسسوارات `/accessories` |
 | العملة | الريال اليمني (YER) — أسعار صحيحة بلا كسور |
-| حالة البيانات | **متصل فعلياً بـSupabase السحابي (`ncknmtdrbjoduxljlsii`)** مع `.env.local` محلي (مستثنى من Git)؛ الترحيلات الخمسة مطبقة (آخرها `20261218230000_phase6_cart_orders.sql` بعد تصلبها في `c079d35`)، و`categories` فيها 3 أقسام و`store_settings` صف واحد و`products` فارغ (0 منتجات حقيقية بعد). توجد migration سادسة جديدة `20261220120000_admin_product_sort_order.sql` **غير مطبقة** وتنتظر موافقة صريحة |
-| حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ الترحيلات الخمسة (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`) مطبقة ومسجّلة؛ migration لوحة الإدارة `20261220120000_admin_product_sort_order.sql` جاهزة محلياً فقط |
-| المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` + `/auth/callback` **مختبرة فعلياً ضد Supabase الحي** (دخول، خروج، رابط recovery، حماية `/account` بـ307، رفض رمز PKCE غير صالح)؛ **متبقي:** إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase وإرسال بريد فعلي |
+| حالة البيانات | **متصل فعلياً بـSupabase السحابي (`ncknmtdrbjoduxljlsii`)** مع `.env.local` محلي (مستثنى من Git)؛ **الترحيلات الستة مطبقة** (آخرها `20261220120000_admin_product_sort_order.sql` المطبقة في 2026-12-20 بعد موافقة صريحة، وقبلها `20261218230000_phase6_cart_orders.sql` في `c079d35`)، و`categories` فيها 3 أقسام و`store_settings` صف واحد و`products` فارغ (0 منتجات حقيقية بعد) مع العمود `sort_order` وفهرسه وقيده |
+| حالة الربط | Supabase CLI `3.6.0` مرتبط بمشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`)؛ الترحيلات الستة (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) مطبقة ومسجّلة بعيدةً ومحلياً |
+| المصادقة | صفحات تسجيل/دخول/استعادة/حساب + `proxy.ts` + `/auth/callback` **مختبرة فعلياً ضد Supabase الحي** (دخول، خروج، رابط recovery، حماية `/account` بـ307، رفض رمز PKCE غير صالح)؛ **رابط «إدارة المتجر»** يظهر في الهيدر وقائمة الجوال وصفحة الحساب للأدمن فقط (يُقرَّر خادمياً عبر `getAdminContext()`). استعلام قراءة فقط على Production أكد وجود **مستخدم واحد وملف شخصي واحد بدور `admin`** («أحمد مطهر خالد»)، ولم تُعدَّل أي صلاحيات. **متبقي:** إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase وإرسال بريد فعلي واختبار الرابط حياً في المتصفح |
 | السلة/المفضلة | **السلة دائمة (Phase 6.2):** مسجّل الدخول عبر Supabase/RLS والزائر عبر Cookie HttpOnly (بصمة SHA-256 فقط في القاعدة)، مع دمج سلة الزائر عند الدخول/التسجيل/تأكيد البريد؛ تبقى المعاينة التجريبية بالذاكرة عند غياب إعداد Supabase. **المفضلة** ما زالت في الذاكرة فقط |
 | حالة النشر | محلي فقط، لا نطاق منشور ولا Remote على Git |
-| ما لم يبدأ | Checkout، إنشاء الطلبات، الدفع، رفع الإيصالات من الواجهة، تتبع الطلب، الإشعارات (لوحة إدارة المنتجات أُضيفت في الكود وتنتظر تطبيق migration والاختبار الحي) |
+| ما لم يبدأ | Checkout، إنشاء الطلبات، الدفع، رفع الإيصالات من الواجهة، تتبع الطلب، الإشعارات (لوحة إدارة المنتجات مكتملة وملتزَمة ومطبَّق migration `sort_order`، ورابط الوصول إليها ظاهر للأدمن؛ المتبقي اختبارها حياً في المتصفح) |
 
 ### التقنيات وإصداراتها الفعلية
 
@@ -47,14 +47,14 @@
 
 | البند | الحالة |
 | --- | --- |
-| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (`60cc0d7`) · Phase 2.6 + 2.7 (`c24fea4` + التحقق الحي الكامل) · Phase 6.1 (`8137e74` + تصلب `c079d35` مطبَّق سحابياً) · Phase 6.2 (`0a2ae30`) · **لوحة إدارة المنتجات ورفع الصور (غير ملتزَمة بعد)** |
-| آخر Commit برمجي/توثيقي | `0a2ae30 feat(cart): implement Phase 6.2 persistent cart for guests and users` — بعد `c079d35` و`8137e74` |
+| المراحل المكتملة في الكود | 0 (`58dc2ea`) · 1 (`a11984f`) · إعادة التصميم (`730ede6`) · التوثيق (`b646b9d`/`da808aa`/`a61b35e`) · Phase 2.1 (`5bd0dd8`) · Phase 2.2+2.3 (`f158272`) · Phase 2.4+3 (`d106b8c`, `5d2945d`) · Phase 4 (`7099644`) · Phase 5 + اختبارات (`dc009ea`) · تصلب أمني (`bf4b687`) · Phase 2.5A (`7349aa4`) · Phase 2.5C (`60cc0d7`) · Phase 2.6 + 2.7 (`c24fea4` + التحقق الحي الكامل) · Phase 6.1 (`8137e74` + تصلب `c079d35` مطبَّق سحابياً) · Phase 6.2 (`0a2ae30`) · **لوحة إدارة المنتجات ورفع الصور (`ecf1ff2` + migration `sort_order` مطبقة سحابياً)** |
+| آخر Commit برمجي/توثيقي | `ecf1ff2 feat(admin): add product management and image uploads` — بعد `0a2ae30` و`c079d35` و`8137e74` |
 | الفرع / الريموت | `main` / لا Remote |
-| حالة Git | تغييرات لوحة إدارة المنتجات ورفع الصور غير ملتزَمة (ملفات جديدة في `src/lib/admin/` و`src/components/admin/` و`src/app/admin/` و`src/app/api/admin/` وmigration `sort_order` واختبارات `admin-*` + تعديلات `src/proxy.ts` و`src/types/database.ts` و`tests/migrations.test.ts` و`tests/security-boundaries.test.ts`) بانتظار المراجعة والموافقة على Commit |
-| ما لم يُتحقق منه فعلياً | تطبيق migration `sort_order` على Supabase Production (يتطلب موافقة صريحة)، اختبار لوحة الإدارة ورفع الصور وحذف المنتجات/الصور حياً في المتصفح، إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase (`additional_redirect_urls` حالياً `[]`) وتأكيد البريد الإلكتروني الفعلي، ترقية أول حساب مدير يدوياً ثم اختبار دور `admin` حياً، إدخال منتجات حقيقية وصورها، والتحقق الحي من مسارات السلة (إضافة/تحديث/إزالة/دمج) عبر المتصفح |
-| الاختبارات الآلية | `npm test` → **53/53** اختباراً ناجحاً (منها 15 اختباراً جديداً للوحة الإدارة: 9 تحقق + 5 أمان + اختبار PGlite لـRLS/Storage الإدارية) |
-| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `npm run build` الحالي ناجح بدون أخطاء (24 صفحة/مسار، ويضم `/api/admin/products/[id]/images` و`/api/cart` و`/api/search` و`/auth/callback` كمسارات ديناميكية) |
-| حالة البناء | بناء Next.js ناجح: الصفحات العامة + `/admin` و`/admin/products` و`/admin/products/new` و`/admin/products/[id]/edit` (الأخيرة بـ`export const instant = false`) + المسارات الديناميكية `/api/admin/products/[id]/images` و`/api/cart` و`/api/search` و`/auth/callback` |
+| حالة Git | Commit هذه الدفعة (`feat(admin): add admin navigation and fix session prerendering`) يشمل إصلاح `Date.now()` (`src/lib/supabase/server.ts` + `tests/session-request-time.test.ts`)، رابط لوحة الإدارة (`src/components/layout/admin-nav.tsx`، `src/components/layout/site-header.tsx`، `src/components/layout/mobile-menu.tsx`، `src/app/layout.tsx`، `src/app/account/page.tsx`، `tests/admin-nav.test.ts`)، وتحديثات التوثيق (`HANDOFF.md`، `PROJECT_CHANGELOG.md`، `docs/CACHING.md`، `docs/DATABASE.md`)؛ الشجرة نظيفة بعده |
+| ما لم يُتحقق منه فعلياً | حالات إدارة متقدمة لم تُختبر حياً بعد (مثل حذف منتج مرتبط بطلب/`has_orders`، وحذف/استبدال الصور)، إضافة `http://localhost:3000/auth/callback**` في لوحة Supabase (`additional_redirect_urls` حالياً `[]`) وتأكيد البريد الإلكتروني الفعلي، إدخال منتجات حقيقية وصورها، والتحقق الحي من مسارات السلة (إضافة/تحديث/إزالة/دمج) عبر المتصفح، واختبار `/account` بجلسة تسجيل دخول حقيقية بعد إصلاح `connection()` (تمت إعادة إنتاج الخطأ وإصلاحه عبر مسار اختبار مؤقت بجلسة وهمية ثم أُزيل؛ واختُبرت لوحة الإدارة حياً بحسب تأكيد صاحبة المشروع) |
+| الاختبارات الآلية | `npm test` → **58/58** اختباراً ناجحاً (53 سابقة + اختباران لطلب الجلسة/حدود صفحة الحساب + 3 اختبارات لرابط لوحة الإدارة وصلاحياته) |
+| الاختبارات اليدوية | اختبار Supabase الحي (Phase 2.7 بعد `grants`): **42/42 ناجح**؛ `npm run build` الحالي ناجح بدون أخطاء (24 صفحة/مسار)، وفحص HTML للصفحة الرئيسية كزائر عبر `next start` لم يُظهر رابط «إدارة المتجر» ولا `/admin/products`؛ استعلام قراءة فقط على Production: `auth_users=1`، `profiles=1`، `admins=1` |
+| حالة البناء | بناء Next.js ناجح بعد إضافة رابط الإدارة: الصفحات العامة أصبحت ◐ Partial Prerender (بسبب فتحة رابط الإدارة الديناميكية داخل Suspense في `RootLayout`) + `/account` + `/admin` و`/admin/products` و`/admin/products/new` و`/admin/products/[id]/edit` (الأخيرة بـ`export const instant = false`) + المسارات الديناميكية `/api/admin/products/[id]/images` و`/api/cart` و`/api/search` و`/auth/callback` |
 
 ### جدول المراحل
 
@@ -68,7 +68,7 @@
 | تصلب أمني | إصلاح C1–C3 وM2–M5/M7–M14: منع تزوير الإيصالات والرفع المباشر، `safeRedirectPath`، triggers الإجماليات/التدقيق، `search_path = ''`، خدمة رفع خادمية | `fix(security)` |
 | Phase 6.1 | جداول `carts`/`cart_items` وحالة `returned` ومفاتيح idempotency ودوال `create_order_atomic`/`merge_guest_cart_atomic` وتصلب حماية طلب الزائر COD | `8137e74` + `c079d35` (مطبَّقة سحابياً) |
 | Phase 6.2 | السلة الدائمة: تحقق/أنواع، استعلامات server-only، Server Actions، `GET /api/cart`، دمج بعد المصادقة، ربط الواجهة، اختبارات أمان وتكامل | `0a2ae30` |
-| لوحة إدارة المنتجات | CRUD وبحث/تصفية ونشر/إخفاء وحذف آمن، رفع صور متعددة مع تحقق وضغط وترتيب/رئيسية/استبدال، حماية خادمية للأدمن عبر RLS، migration `sort_order`، اختبارات | **غير ملتزَمة بعد** |
+| لوحة إدارة المنتجات | CRUD وبحث/تصفية ونشر/إخفاء وحذف آمن، رفع صور متعددة مع تحقق وضغط وترتيب/رئيسية/استبدال، حماية خادمية للأدمن عبر RLS، migration `sort_order`، اختبارات | `ecf1ff2` (وmigration مطبقة سحابياً) |
 
 ---
 
@@ -169,15 +169,38 @@
 - **الواجهة:** `src/components/cart/cart-provider.tsx` يجلب اللقطة من `GET /api/cart` ويستدعي Server Actions (مع حماية من التزامن وحالة `isPending`)، ويحتفظ بسلة المعاينة في الذاكرة عند غياب الإعداد؛ رُبطت `add-to-cart-button.tsx` و`cart-sheet.tsx` و`wishlist-sheet.tsx` بالحالة الجديدة (غير المتاح/الكمية المعدّلة/الإزالة).
 - **الاختبارات (Phase 7):** `tests/cart-security.test.ts` (7 اختبارات ساكنة للأسرار/`server-only`/السياسات/الدمج/المسار) + اختبار تكامل PGlite في `tests/migrations.test.ts` يعزل RLS لسلات المستخدمين ويمنع كتابة الزائر ويكرر دمج `service_role`؛ الإجمالي **38/38 ناجحاً**، مع `format`/`lint`/`typecheck`/`build` ناجحة. **لم يُختبر التدفق حياً في المتصفح بعد.**
 
-### لوحة إدارة المنتجات ورفع الصور — 2026-12-20 (غير ملتزمة)
+### لوحة إدارة المنتجات ورفع الصور — 2026-12-20 (ملتزمة في `ecf1ff2` → `feat(admin): add product management and image uploads`)
 
-- **migration ترتيب الظهور:** `supabase/migrations/20261220120000_admin_product_sort_order.sql` تضيف `products.sort_order integer not null default 0` بقيد `>= 0` وفهرس `(sort_order asc, created_at desc)`؛ **غير مطبقة على Supabase Production** (تنتظر موافقة صريحة). أُضيف `sort_order: number` إلى `ProductRow` في `src/types/database.ts`. لا تغيير على RLS/GRANTs لأن سياسات `admin_all` تغطي العمود. الكتالوج العام (`src/lib/data/catalog.ts`) بقي دون تغيير حتى لا يتعطل الحي قبل التطبيق، أما استعلامات لوحة الإدارة فتعتمد `sort_order` وتحتاجه قبل الاستخدام.
+- **migration ترتيب الظهور:** `supabase/migrations/20261220120000_admin_product_sort_order.sql` تضيف `products.sort_order integer not null default 0` بقيد `products_sort_order_non_negative` (`>= 0`) وفهرس `products_sort_order_idx` على `(sort_order asc, created_at desc)`؛ **طُبِّقت على Supabase Production (`ncknmtdrbjoduxljlsii`) في 2026-12-20** بعد موافقة صريحة عبر `npx supabase db push --remote --yes` بعد `--dry-run` أظهر أنها الوحيدة المطلوبة، وتم التحقق من العمود (integer, NOT NULL, default 0) والفهرس والقيد ومن `migration list` (المحلي = البعيد `20261220120000`). أُضيف `sort_order: number` إلى `ProductRow` في `src/types/database.ts`. لا تغيير على RLS/GRANTs لأن سياسات `admin_all` تغطي العمود. الكتالوج العام (`src/lib/data/catalog.ts`) بقي دون تغيير عمداً؛ بعد التطبيق يمكن ربط ترتيبه بـ`sort_order` في خطوة لاحقة.
 - **الخدمات الخادمية (`server-only`):** `src/lib/admin/auth.ts` (`getAdminContext` يتحقق من الجلسة ثم `profiles.role === "admin"`)، `src/lib/admin/cache.ts` (إبطال وسوم الكتالوج بـ`revalidateTag(tag, "max")` لـ`catalog`/`products`/`categories`/`featured`/`new-arrivals`/`product:<slug>` + `revalidatePath` للوحة)، `src/lib/admin/service.ts` (قراءة/إنشاء/تعديل/نشر/إخفاء/حذف آمن/رفع صور/ترتيبها/تعيين الرئيسية/حذفها)، و`src/lib/admin/actions.ts` (Server Actions). كل عملية تستدعي `getAdminContext` خادمياً، وتستخدم Supabase Server Client بجلسة الأدمن مع RLS — **لا `getSupabaseAdminClient` ولا `SUPABASE_SECRET_KEY`**.
 - **الحذف الآمن:** `deleteAdminProduct` يفحص وجود `order_items` المرتبطة ويرفض الحذف برسالة `has_orders` حفاظاً على سجل الطلبات؛ وإلا يحذف المنتج (cascade للصور/المتغيرات/السلة) ثم يزيل ملفات Storage التي تُثبت ملكيتها للمسار عبر `isOwnedProductImagePath` مع تحذير إن فشل حذف بعض الملفات. حذف الصورة الرئيسية يرقّي أول صورة متبقية تلقائياً.
 - **رفع الصور:** `src/lib/admin/image-validation.ts` (نقّي: كشف النوع من البايتات السحرية، حد 5 MB، JPEG/PNG/WebP، حد 12 صورة/منتج، توليد مسار `{productId}/{uuid}.{ext}`، والتحقق من الملكية)، `src/lib/admin/client-upload.ts` (تحقق عميل + ضغط/تحسين بالـCanvas مع الحفاظ على النسبة والجودة + رفع XHR مع تقدم)، و`src/app/api/admin/products/[id]/images/route.ts` (POST فقط، `server-only`، `await connection()`، يتحقق من الأدمن عبر `getAdminContext` **قبل** قراءة الملف ثم يفحص الحجم/النوع ويرفع عبر الخدمة). الرفع والتعديل والحذف عبر جلسة الأدمن وRLS؛ القراءة عامة. عند فشل حفظ صف الصورة بعد الرفع يُزال الكائن من Storage وتُستعاد الرئيسية السابقة.
 - **النموذج والواجهة:** `src/app/admin/layout.tsx`، `src/app/admin/page.tsx` (تحويل إلى `/admin/products`)، `src/app/admin/products/page.tsx` (جدول سطح مكتب + بطاقات جوال، بحث بالاسم، تصفية بالتصنيف وحالة النشر، نشر/إخفاء/حذف)، `new/page.tsx` و`[id]/edit/page.tsx` (داخل `<Suspense>` مع `guardAdminPage` و`AdminAccessDenied`)، و`src/components/admin/*`: `ProductForm` (الحقول المطلوبة: الاسم، التصنيف، السعر، المخزون؛ اختياري: الرابط المختصر، الوصف المختصر/الكامل، السعر السابق، SKU، الشارة، ترتيب الظهور، حالة النشر، الإبراز؛ متحكم به مع تحقق عبر `parseProductWriteInput` وخريطة أخطاء عربية)، `ProductImageManager` (معاينات قبل الرفع، سحب/إفلات وإعادة ترتيب، اختيار رئيسية، حذف بتأكيد Dialog، استبدال)، `VariantEditor` (مقاسات/ألوان/SKU/فرق سعر/مخزون)، `FormField`، `ProductFilters`، `DeleteProductButton`، `ProductRowActions` والت skeletons.
 - **الحماية:** `src/proxy.ts` يحمي `/account` و`/admin` بإعادة توجيه غير المسجّل إلى `/login?next=...` (مع بقاء فحص الدور خادمياً في الصفحات والخدمات). `src/app/admin/products/[id]/edit/page.tsx` يصدّر `export const instant = false` لتفادي خطأ Next 16 (`usePathname` في `CartProvider` الجذري على مسار ديناميكي) أثناء البناء.
-- **الاختبارات:** `tests/admin-validation.test.ts` (9 اختبارات: تحقق المنتج/المتغيرات/الفلاتر/slug + الصور والبايتات السحرية والمسارات والملكية)، `tests/admin-security.test.ts` (5 اختبارات: `server-only`، فحص كل دوال الخدمة لـ`getAdminContext`، حظر الأسرار ووحدات الخادم في ملفات العميل، فحص مسار الرفع وترتيب التحقق قبل `formData()`، فحص فحص `order_items` والملكية، وmigration)، واختبار PGlite جديد في `tests/migrations.test.ts` يثبت RLS/Storage للزائر والمستخدم العادي والأدمن وقيد `sort_order`. الإجمالي **53/53 ناجحاً** مع `format`/`lint`/`typecheck`/`build` ناجحة. **لم يُختبر بعد حياً في المتصفح ولا على Supabase Production، ولا أُنشئ Commit.**
+- **الاختبارات:** `tests/admin-validation.test.ts` (9 اختبارات: تحقق المنتج/المتغيرات/الفلاتر/slug + الصور والبايتات السحرية والمسارات والملكية)، `tests/admin-security.test.ts` (5 اختبارات: `server-only`، فحص كل دوال الخدمة لـ`getAdminContext`، حظر الأسرار ووحدات الخادم في ملفات العميل، فحص مسار الرفع وترتيب التحقق قبل `formData()`، فحص فحص `order_items` والملكية، وmigration)، واختبار PGlite جديد في `tests/migrations.test.ts` يثبت RLS/Storage للزائر والمستخدم العادي والأدمن وقيد `sort_order`. الإجمالي **53/53 ناجحاً**؛ وأُعيد التحقق بعد التطبيق والـCommit (2026-12-20): `npm run typecheck` و`npm run lint` و`npm test` (**53/53**) ناجحة. **ثم أُبلغ عن نجاح الاختبار الحي للوحة الإدارة** (إضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع في 2026-12-22.
+
+### رابط الوصول إلى لوحة الإدارة — 2026-12-21 (مُلتزَم في Commit هذه الدفعة)
+
+- **سبب عدم ظهور الرابط:** لم يكن هناك أي رابط أو زر إلى `/admin/*` في الواجهة؛ `SiteHeader` كان يحتوي أيقونة «حسابي» فقط، و`MobileMenu` لا يضم روابط إدارة، وصفحة `/account` تعرض شارة الدور فقط دون زر. الحماية الخادمية كانت موجودة (`guardAdminPage` + `getAdminContext` + `proxy.ts`) لكن الوصول كان يتطلب كتابة `/admin/products` يدوياً.
+- **حالة حساب المدير:** استعلام قراءة فقط على Supabase Production أظهر `auth_users=1` و`profiles=1` و`admins=1`؛ الملف الشخصي الوحيد «أحمد مطهر خالد» يحمل `role = 'admin'`، أي أن حساب المتجر الحالي يملك صلاحية الأدمن. لم تُنفَّذ أي SQL لتعديل الصلاحيات.
+- **التنفيذ:**
+  - `src/components/layout/admin-nav.tsx` (جديد، `server-only`): مكوّنان خادميان `AdminHeaderLink` و`AdminMobileMenuItem` يستدعيان `getAdminContext()` ويعيدان `null` إن لم يكن المستخدم أدمن، وإلا يعرضان رابطاً بعنوان «إدارة المتجر» إلى `/admin/products`.
+  - `src/app/layout.tsx`: تمرير المكوّنين كفتحتين داخل `<Suspense fallback={null}>` إلى `SiteHeader`، فلا يظهر أي HTML للإدارة لغير الأدمن.
+  - `src/components/layout/site-header.tsx`: عرض `adminLink` بجانب أيقونة الحساب على الشاشات الكبيرة (`lg:inline-flex`)، وتمرير `adminMobileItem` إلى `MobileMenu`.
+  - `src/components/layout/mobile-menu.tsx`: عرض عنصر الإدارة داخل قائمة الجوال وإغلاق القائمة تلقائياً عند تغيّر المسار.
+  - `src/app/account/page.tsx`: بطاقة «صلاحيات الإدارة» مع زر «إدارة المتجر» إلى `/admin/products` تظهر فقط عندما `role === "admin"` (الدور مقروء من `profiles` في الخادم).
+- **الأمان:** إخفاء الرابط ليس حماية؛ بقيت `guardAdminPage()` على كل صفحات `/admin/*` و`getAdminContext()` في كل عملية خادمية و`proxy.ts` يحمي المسارات. لا تُمرَّر قيمة الدور إلى أي مكوّن عميل.
+- **الاختبارات:** `tests/admin-nav.test.ts` (جديد، 3 اختبارات): تحقق أن الرابطين خادميان ويستدعيان `getAdminContext()` ويعيدان `null` لغير الأدمن ويشيران إلى `/admin/products`، وأن الفتحات تمر عبر `Suspense` دون كشف الدور للعميل، وأن بطاقة الحساب مشروطة بـ`role === "admin"` مع بقاء `guardAdminPage`.
+- **التحقق:** `npm run format` و`npm run lint` و`npm run typecheck` و`npm test` (**58/58**) و`npm run build` (24 صفحة/مسار، مع بقاء `cacheComponents` و`partialPrefetching` مفعّلين) كلها ناجحة؛ وفحص HTML للصفحة الرئيسية كزائر عبر `next start` لم يُظهر «إدارة المتجر» أو `/admin/products`. أُبلغ عن نجاح الاختبار الحي للوحة الإدارة (وصول وإضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع في 2026-12-22.
+
+### إصلاح خطأ `Date.now()` في `/account` مع Cache Components — 2026-12-21 (مُلتزَم في Commit هذه الدفعة)
+
+- **الأعراض:** `Next.js encountered the unstable value Date.now() while prerendering` مع الإشارة إلى `src/app/account/page.tsx` السطر 179 (`<AccountContent />`)، وكذلك ظهر نفس الخطأ لمسار `/admin/products`.
+- **السبب الفعلي:** لا يوجد استدعاء `Date.now()` أو `new Date()` بلا وسيط في `page.tsx`؛ `formatMemberSince` يستخدم `new Date(value)` بقيمة تاريخ من القاعدة (لا يقرأ الساعة). المصدر الحقيقي هو `getCurrentUser()` في `src/app/account/page.tsx:51` → `src/lib/supabase/server.ts:49` (`supabase.auth.getUser()`) → `@supabase/auth-js` (`GoTrueClient.js`، السطر 2538 في نسخة ESM/2541 في CJS) الذي يقارن `currentSession.expires_at * 1000 - Date.now()` عند قراءة الجلسة من cookies. مع `cacheComponents` و`partialPrefetching` تُنفَّذ هذه القراءة المتزامنة للساعة أثناء prerender/التحقق من التنقل فتُرفض. السطر 179 مجرد حد `<Suspense>` الذي ظهر فيه الخطأ. المسارات الإدارية تتأثر بالسبب نفسه عبر `getAdminContext()` → `getCurrentUser()`.
+- **التعديل:** في `src/lib/supabase/server.ts` أُضيف `import { connection } from "next/server"` و`await connection()` في بداية `getCurrentUser()` قبل إنشاء عميل Supabase وقبل `auth.getUser()`، لأن صلاحية الجلسة مرتبطة بالطلب الحالي ويجب ألا تُقرأ أثناء prerender. لم يُستخدم `"use cache"` (القيمة يجب أن تكون حديثة لكل طلب)، ولم يُغيَّر `Suspense` أو `cacheComponents` أو `partialPrefetching`، وبقيت الصفحة Partial Prerender كما هي.
+- **فحص الاستخدامات الأخرى:** `Date.now()` في `src/components/admin/product-form.tsx:75` و`src/lib/admin/client-upload.ts:149` داخل مكوّنات/وحدات عميل فقط؛ `new Date().toISOString()` في `src/lib/admin/service.ts:612,732` داخل Server Actions (طلب حقيقي). لا توجد استخدامات أخرى لـ`Date.now()`/`new Date()` في مكوّنات سيرفر، و`getCurrentUser()` هو المدخل الموحّد للمصادقة في صفحات الحساب والإدارة.
+- **الاختبار:** `tests/session-request-time.test.ts` (اختباران): يتحقق أن `getCurrentUser` يستدعي `await connection()` قبل `getSupabaseServerClient()` و`supabase.auth.getUser()` ولا يستخدم `use cache`، وأن صفحة الحساب تُبقي `<AccountContent />` داخل `<Suspense>` بلا `use cache` ولا قراءة ساعة غير مستقرة.
+- **التحقق:** أُعيد إنتاج الخطأ في `next dev` عبر مسار اختبار مؤقت (جلسة وهمية داخل cookie) ثم اختفى بعد إعادة `connection()` وأُزيل المسار المؤقت. `npm run format` و`npm run lint` و`npm run typecheck` و`npm test` (**55/55**) و`npm run build` (24 صفحة/مسار، `/account` و`/admin/*` ما زالت Partial Prerender ◐) كلها ناجحة. لم يُختبر `/account` بجلسة مستخدم حقيقية بعد.
 
 ### ملفات أساسية إضافية
 
@@ -200,20 +223,23 @@
 
 ## 4. الخطوة التالية
 
-> **توقف عند هذا الحد.** لا تبدأ Checkout أو إنشاء الطلبات أو الدفع أو رفع الإيصالات من الواجهة أو الإشعارات قبل عرض التصميم على صاحب المشروع وأخذ موافقته. المرحلة التالية الفورية: **مراجعة لوحة الإدارة غير الملتزَمة والموافقة على تطبيق migration `sort_order` وعلى Commit**، ثم اختبارها حياً.
+> **توقف عند هذا الحد.** لا تبدأ Checkout أو إنشاء الطلبات أو الدفع أو رفع الإيصالات من الواجهة أو الإشعارات قبل عرض التصميم على صاحب المشروع وأخذ موافقته. **لوحة إدارة المنتجات ملتزَمة في `ecf1ff2` وmigration `sort_order` مطبقة على Production، واختُبرت حياً بنجاح (إضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع.** المتبقي الفوري: ضبط Redirect URLs ثم اختبار السلة الحية وبقية الحالات المتقدمة (حذف مرتبط بالطلبات/حذف واستبدال الصور).
 
 ### حالة الربط الحالية (منجزة) وما يتبقى
 
-- **منجز:** `.env.local` موجود ومستثنى من Git؛ `npx supabase link` تم؛ الترحيلات الخمسة مطبقة على Production ومُتحقق من وجود `carts`/`cart_items` والدوال. **لا تُطبَّق migration لوحة الإدارة `20261220120000_admin_product_sort_order.sql` ولا أي `db push` جديدة إلا بعد موافقة صاحب المشروع.**
-- **متبقٍ بعد موافقة التطبيق:** تطبيق migration `sort_order` (عبر `db push --dry-run --remote` ثم `db push --remote` أو SQL Editor داخل معاملة)، ثم اختبار إنشاء/تعديل/نشر/إخفاء/حذف منتج ورفع صور متعددة عبر لوحة الإدارة.
-- **متبقٍ يدوياً:** ضبط Authentication → URL Configuration: Site URL، وRedirect URLs مثل `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` لتغطية `?next=...`؛ إنشاء أول مستخدم مدير من لوحة Supabase ثم ترقيته يدوياً داخل معاملة مع التحقق من صف واحد:
-  `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;`
+- **منجز:** `.env.local` موجود ومستثنى من Git؛ `npx supabase link` تم للمشروع `ncknmtdrbjoduxljlsii`؛ **الترحيلات الستة** (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) مطبقة على Production ومسجلة (تحقق `migration list` في 2026-12-20)، ومُتحقق من `carts`/`cart_items`/الدوال ومن العمود `products.sort_order` وفهرسه `products_sort_order_idx`. **لا تُطبَّق أي migration جديدة (`db push`) إلا بعد موافقة صاحب المشروع.**
+- **متبقٍ فوراً (إعداد المصادقة):** ضبط Authentication → URL Configuration: Site URL، وRedirect URLs مثل `http://localhost:3000/auth/callback**` و`https://<النطاق>/auth/callback**` لتغطية `?next=...`. **حساب الأدمن الحالي مؤكد:** استعلام قراءة فقط على Production أظهر حساباً واحداً (`auth_users=1`) وملفاً شخصياً واحداً (`profiles=1`) بدور `admin` («أحمد مطهر خالد»)، فلا حاجة إلى ترقية جديدة حالياً. لأي حساب مستقبلي تُستخدم الترقية اليدوية في SQL Editor بعد إعادة تشغيل مخزون المخطط (schema cache) إن لزم:
+  ```sql
+  update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;
+  ```
+  (دور المستخدم العادي يُرفض خادمياً في `getAdminContext` وRLS؛ لا يكفي إخفاء الأزرار.)
+- **متبقٍ للاختبار الحي:** اختبار حالات الإدارة المتقدمة (حذف منتج مرتبط بطلب يجب أن يُرفض بـ`has_orders`، حذف/استبدال الصور) إن لم تكن جُرّبت ضمن الجلسة الحية، ثم اختبار السلة كزائر وبعد تسجيل الدخول.
 - **متبقٍ قبل النشر:** إدخال تصنيفات فرعية ومنتجات حقيقية ورفع صورها إلى buckets؛ لا تُحذف بيانات المعاينة من الكود قبل التحقق من الربط الحقيقي.
-- **التحقق الحي الموصى به:** تشغيل `npm run dev` وبعد ترقية مستخدم إلى `admin` اختبار لوحة الإدارة (بحث/تصفية/إضافة/تعديل/نشر/إخفاء/رفع صور/ترتيب/رئيسية/استبدال/حذف صورة، ومحاولة حذف منتج مرتبط بطلب)، واختبار السلة كزائر ثم بعد تسجيل الدخول. تشغيل `npm test` ثم `npm run format && npm run lint && npm run typecheck && npm run build`.
+- **التحقق الآلي الموصى به بعد أي تعديل:** `npm run format` ثم `npm run lint` ثم `npm run typecheck` ثم `npm test` ثم `npm run build`.
 
 ### ما هو غير مختبر بعد (يجب ذكره في أي تقرير)
 
-- تطبيق migration `20261220120000_admin_product_sort_order.sql` على Supabase Production، واختبار لوحة إدارة المنتجات ورفع الصور/الحذف/الاستبدال/النشر حياً في المتصفح — المختبر حالياً اختبارات الوحدة والساكنة وPGlite والبناء فقط.
+- **لوحة إدارة المنتجات:** أُبلغ عن نجاح الاختبار الحي (وصول لوحة الإدارة، إضافة/تعديل/رفع صور/نشر/إخفاء) بحسب تأكيد صاحبة المشروع في 2026-12-22؛ تبقى حالات متقدمة مثل حذف منتج مرتبط بطلب (`has_orders`) وحذف/استبدال الصور ضمن الاختبارات الآلية ما لم تُجرَّب حياً، والاختبار الحي للوحة أُجري بحساب المدير المؤكد.
 - التدفق الحي الكامل لـPhase 6.2 في المتصفح ضد Supabase Production (إضافة/تحديث/إزالة/تفريغ السلة، Cookie الزائر عبر إعادة التحميل، الدمج بعد الدخول/التسجيل/تأكيد البريد) — المختبر حالياً هو الاختبارات الساكنة/الوحدية وتكامل PGlite والبناء فقط.
 - تسجيل حساب/تأكيد بريد فعلي بعد إضافة Redirect URL (الدخول/الخروج/الاستعادة سبق اختبارها حياً في Phase 2.7).
 - استعلامات وفلاتر الكتالوج على بيانات حقيقية (حالياً جدول `products` فارغ وبيانات المعاينة هي المعروضة).
@@ -250,15 +276,15 @@
 | `src/components/product/` | بطاقة المنتج، الرسم الخطي، شبكة المنتجات، أزرار السلة/المفضلة، معرض الصور، لوحة الشراء |
 | `src/components/catalog/` | `category-page`، `category-hero`، `catalog-results`، `catalog-filters`، `catalog-empty`، `search-dialog` |
 | `src/components/auth/` | بطاقات ونماذج الدخول/التسجيل/الاستعادة/الملف الشخصي |
-| `src/components/layout/` | الهيدر (مع رابط الحساب)، الفوتر، الشريط الإعلاني، القوائم والأدراج |
+| `src/components/layout/` | الهيدر (مع رابط الحساب)، الفوتر، الشريط الإعلاني، القوائم والأدراج؛ `admin-nav.tsx` يعرض رابطي «إدارة المتجر» للأدمن فقط عبر `getAdminContext()` |
 | `src/components/cart/` · `wishlist/` | مزوّد السلة الدائم (API + Server Actions + معاينة محلية) ومزوّد المفضلة بالذاكرة |
 | `src/components/ui/` | مكوّنات أساسية (زر، شارة، إدخال، حوار، درج، أكورديون، ترويسة قسم) |
 | `src/data/demo/` | 12 منتجاً تجريبياً — **محظور استيرادها خارج `src/lib/data/demo-fallback.ts`** |
 | `src/lib/` | `env.ts`، `env.server.ts`، `catalog/*`، `data/*`، `supabase/*`، `auth/*`، `cart/*`، `admin/*`، `storage/*`، `constants.ts`، `site.ts`، `utils.ts` |
 | `src/types/` | `domain.ts`، `database.ts` (يشمل `sort_order`)، `server-only.d.ts` |
-| `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql`، `20261218183000_grants.sql`، `20261218230000_phase6_cart_orders.sql` (الخمسة مطبقة على السحابة) + `20261220120000_admin_product_sort_order.sql` (**جديد غير مطبق**) |
+| `supabase/migrations/` | `20261215120000_schema.sql`، `20261215121000_rls.sql`، `20261215122000_storage.sql`، `20261218183000_grants.sql`، `20261218230000_phase6_cart_orders.sql`، `20261220120000_admin_product_sort_order.sql` (الستة مطبقة على السحابة) |
 | `supabase/config.jsonc` · `.gitignore` · `README.md` | إعداد CLI المحلي المُنشأ عبر `supabase init`؛ `.temp/` و`.branches/` و`.env.local` مستثناة من Git |
-| `tests/` | اختبارات Node: تحقق السلة (`cart-validation`)، أمان السلة (`cart-security`)، تحقق لوحة الإدارة (`admin-validation`)، أمان لوحة الإدارة (`admin-security`)، الإيصالات، تحقق Auth وإعادة التوجيه، migrations/RLS/الدمج/RLS الإدارية على PGlite، حدود الأمان |
+| `tests/` | اختبارات Node: تحقق السلة (`cart-validation`)، أمان السلة (`cart-security`)، تحقق لوحة الإدارة (`admin-validation`)، أمان لوحة الإدارة (`admin-security`)، رابط لوحة الإدارة وصلاحياته (`admin-nav`)، الإيصالات، تحقق Auth وإعادة التوجيه، طلب الجلسة وحدود صفحة الحساب (`session-request-time`)، migrations/RLS/الدمج/RLS الإدارية على PGlite، حدود الأمان |
 | `docs/` | `CACHING.md`، `DATABASE.md` |
 | `public/patterns/` | زخارف SVG مستخدمة في الخلفيات |
 
@@ -274,7 +300,7 @@
 
 ### مشكلات معروفة (مختصر)
 
-- migration لوحة الإدارة `20261220120000_admin_product_sort_order.sql` غير مطبقة على Supabase Production؛ لوحة الإدارة تعتمد `products.sort_order` ولا تعمل فعلياً قبل تطبيقها، بينما الكتالوج العام بقي دون اعتماد عليها. اختبارات PGlite تستخدم shim لـ`auth`/`storage` والأدوار (Docker غير مثبت).
+- migration لوحة الإدارة `20261220120000_admin_product_sort_order.sql` **مطبقة على Supabase Production** (عمود `sort_order` + فهرس `products_sort_order_idx` + قيد `products_sort_order_non_negative`)، لكن الكتالوج العام (`src/lib/data/catalog.ts`) ما زال لا يعتمد `sort_order` في الترتيب (خطوة لاحقة اختيارية). اختبارات PGlite تستخدم shim لـ`auth`/`storage` والأدوار (Docker غير مثبت).
 - بيانات التواصل في `src/lib/constants.ts` تجريبية (هاتف/بريد/عنوان/ساعات).
 - المفضلة ما زالت تُفقد عند إعادة التحميل وغير مرتبطة بحساب المستخدم؛ السلة أصبحت دائمة (مع بقاء المعاينة بالذاكرة دون إعداد Supabase).
 - `README.md` يذكر «تسعة أقسام» والصحيح عشرة، ولا يوثّق المراحل الجديدة بعد.
@@ -289,7 +315,7 @@
 2. اقرأ `PROJECT_CHANGELOG.md` لمعرفة تاريخ التعديلات والقرارات والأسباب، و`docs/CACHING.md` و`docs/DATABASE.md` قبل أي عمل على البيانات أو التخزين.
 3. افحص الحالة الفعلية: `git log --oneline -8`، `git status --short`، ثم الملفات التي ستعمل عليها.
 4. لا تطلب من صاحب المشروع إعادة شرح ما هو موثّق هنا؛ اطلب فقط القرارات غير المحسومة (مثل بيانات الاتصال الحقيقية، واعتماد تصميم Checkout/الطلبات).
-5. **الخطوة التالية الفورية:** عرض ملخص لوحة إدارة المنتجات ورفع الصور (غير الملتزَمة) وSQL الخاص بـ`20261220120000_admin_product_sort_order.sql` على صاحب المشروع للموافقة على التطبيق والـCommit. **المرحلة التالية المحتملة بعد ذلك هي Checkout/الطلبات/الدفع (Phase 6.3+)** — لا تبدأها قبل عرض التصميم وأخذ الموافقة.
+5. **الخطوة التالية الفورية:** اعتماد Commit دفعة إصلاح `Date.now()` ورابط «إدارة المتجر» (`feat(admin): add admin navigation and fix session prerendering`)، ثم ضبط Redirect URLs في لوحة Supabase واختبار السلة الحية وبقية حالات الإدارة المتقدمة إن لزم (راجع القسم 4). **المرحلة التالية المحتملة هي Checkout/الطلبات/الدفع (Phase 6.3+)** — لا تبدأها قبل عرض التصميم وأخذ الموافقة.
 6. عند اكتمال كل بند: حدّث `PROJECT_CHANGELOG.md` وقسم الحالة هنا، ثم أبلغ بما نُفِّذ وما لم يُتحقق منه.
 
 ### أوامر سريعة للتحقق

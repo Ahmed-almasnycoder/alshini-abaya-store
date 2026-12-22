@@ -1,6 +1,8 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
@@ -17,9 +19,16 @@ const MENU_LINKS = [
 type MobileMenuProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  adminItem?: React.ReactNode;
 };
 
-export function MobileMenu({ open, onOpenChange }: MobileMenuProps) {
+export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
+  const pathname = usePathname();
+
+  React.useEffect(() => {
+    onOpenChange(false);
+  }, [pathname, onOpenChange]);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="start" className="gap-0">
@@ -53,6 +62,7 @@ export function MobileMenu({ open, onOpenChange }: MobileMenuProps) {
                 </Link>
               </li>
             ))}
+            {adminItem}
           </ul>
         </nav>
 

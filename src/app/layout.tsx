@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cairo, Tajawal } from "next/font/google";
 import { Toaster } from "sonner";
 
 import { CartProvider } from "@/components/cart/cart-provider";
+import { AdminHeaderLink, AdminMobileMenuItem } from "@/components/layout/admin-nav";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -82,7 +84,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CartProvider>
           <WishlistProvider>
             <AnnouncementBar />
-            <SiteHeader />
+            <SiteHeader
+              adminLink={
+                <Suspense fallback={null}>
+                  <AdminHeaderLink />
+                </Suspense>
+              }
+              adminMobileItem={
+                <Suspense fallback={null}>
+                  <AdminMobileMenuItem />
+                </Suspense>
+              }
+            />
             <main id="main" className="flex-1">
               {children}
             </main>

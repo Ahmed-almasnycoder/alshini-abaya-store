@@ -15,7 +15,12 @@ import { WishlistSheet } from "@/components/layout/wishlist-sheet";
 import { NAV_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export function SiteHeader() {
+type SiteHeaderProps = {
+  adminLink?: React.ReactNode;
+  adminMobileItem?: React.ReactNode;
+};
+
+export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -94,6 +99,8 @@ export function SiteHeader() {
                 <UserRound className="size-5" aria-hidden="true" />
               </Link>
 
+              {adminLink}
+
               <WishlistHeaderButton />
 
               <CartButton />
@@ -102,7 +109,7 @@ export function SiteHeader() {
         </div>
       </header>
 
-      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} />
+      <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} adminItem={adminMobileItem} />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
       <CartSheet />
       <WishlistSheet />

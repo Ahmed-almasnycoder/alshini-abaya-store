@@ -2,7 +2,15 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, Heart, LogOut, Mail, ShieldCheck, UserRound } from "lucide-react";
+import {
+  CalendarDays,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { FormAlert } from "@/components/auth/auth-field";
@@ -118,6 +126,24 @@ async function AccountContent() {
             </div>
           </dl>
         </div>
+
+        {role === "admin" ? (
+          <div className="rounded-[1.6rem] border border-gold-500/35 bg-gold-100/50 p-5">
+            <p className="flex items-center gap-2 font-display text-sm font-bold text-ink-950">
+              <LayoutDashboard className="size-4 text-gold-700" aria-hidden="true" />
+              صلاحيات الإدارة
+            </p>
+            <p className="mt-2 text-[11px] leading-6 text-ink-500">
+              يمكنك إدارة المنتجات وإضافة منتجات جديدة ورفع صورها من لوحة الإدارة.
+            </p>
+            <Button asChild variant="gold" size="sm" className="mt-4 w-full">
+              <Link href="/admin/products">
+                <LayoutDashboard className="size-4" aria-hidden="true" />
+                إدارة المتجر
+              </Link>
+            </Button>
+          </div>
+        ) : null}
 
         <div className="rounded-[1.6rem] border border-ink-900/10 bg-ivory-100/60 p-5">
           <p className="text-[11px] leading-6 text-ink-500">
