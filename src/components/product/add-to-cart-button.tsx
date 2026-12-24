@@ -12,7 +12,7 @@ type AddToCartButtonProps = {
   product: ProductCardData;
   variant?: CartVariant;
   className?: string;
-  buttonVariant?: "gold" | "primary" | "outline" | "light";
+  buttonVariant?: "gold" | "primary" | "burgundy" | "outline" | "light";
   size?: "sm" | "md" | "lg";
   compact?: boolean;
   disabled?: boolean;

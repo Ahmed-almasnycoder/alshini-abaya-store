@@ -31,7 +31,7 @@ function SheetContent({ className, children, side = "end", ...props }: SheetCont
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute end-4 top-4 z-10 rounded-full bg-white/80 p-2 text-ink-600 transition-colors hover:bg-white hover:text-ink-950 focus-visible:ring-2 focus-visible:ring-gold-500">
+        <DialogPrimitive.Close className="absolute end-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-ivory-100/90 text-ink-500 transition-colors hover:bg-ivory-200 hover:text-ink-950 focus-visible:ring-2 focus-visible:ring-burgundy-500 focus-visible:outline-none">
           <X className="size-4" />
           <span className="sr-only">إغلاق</span>
         </DialogPrimitive.Close>

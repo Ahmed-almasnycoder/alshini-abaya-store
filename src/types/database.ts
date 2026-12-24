@@ -29,6 +29,7 @@ export type CategoryRow = {
   slug: string;
   name: string;
   description: string | null;
+  image_path: string | null;
   is_active: boolean;
   sort_order: number;
   created_at: string;
@@ -42,6 +43,11 @@ export type ProductRow = {
   name: string;
   subtitle: string | null;
   description: string | null;
+  model_number: string | null;
+  fabric: string | null;
+  cut: string | null;
+  sleeve: string | null;
+  tarha: string | null;
   price: number;
   compare_at_price: number | null;
   rating: number;

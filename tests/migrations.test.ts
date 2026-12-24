@@ -17,6 +17,7 @@ const MIGRATION_FILES = [
   "20261218183000_grants.sql",
   "20261218230000_phase6_cart_orders.sql",
   "20261220120000_admin_product_sort_order.sql",
+  "20261222100000_catalog_redesign_phase1.sql",
 ];
 
 function readMigration(file: string): string {
@@ -366,7 +367,7 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
         (select count(*)::int from public.categories) as categories,
         (select count(*)::int from public.store_settings) as settings
     `);
-    assert.deepEqual(seeds.rows[0], { categories: 3, settings: 1 });
+    assert.deepEqual(seeds.rows[0], { categories: 8, settings: 1 });
   } finally {
     await db.close();
   }
@@ -1478,6 +1479,145 @@ test("لوحة إدارة المنتجات: RLS للكتالوج والصور و
 
     await db.query(`delete from public.products where id = $1`, [createdId]);
     await db.exec("rollback;");
+  } finally {
+    await db.close();
+  }
+});
+
+test("المرحلة الأولى من إعادة التصميم: حقول المواصفات، image_path، الأقسام الخمسة، وفهرس البحث", async () => {
+  const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
+
+  async function expectReject(sql: string, params?: unknown[]) {
+    await db.exec("savepoint sp;");
+    try {
+      await assert.rejects(db.query(sql, params));
+    } finally {
+      await db.exec("rollback to savepoint sp; release savepoint sp;");
+    }
+  }
+
+  try {
+    await db.exec(SUPABASE_SHIM);
+    for (const file of MIGRATION_FILES) {
+      await db.exec(`begin;\n${readMigration(file)}\ncommit;`);
+    }
+
+    // 1. الأقسام الخمسة المعتمدة موجودة ونشطة تحت abayas، والتصنيف الجذري لم يُحذف
+    const cats = await db.query<{ slug: string; name: string; is_active: boolean }>(`
+      select slug, name, is_active
+      from public.categories
+      where department = 'abayas'
+      order by sort_order
+    `);
+    assert.deepEqual(
+      cats.rows.map((r) => [r.slug, r.name, r.is_active]),
+      [
+        ["abayas", "العبايات", true],
+        ["black-abayas", "عبايات سوداء", true],
+        ["colored-abayas", "عبايات ملونة", true],
+        ["girls-abayas", "عبايات بناتي", true],
+        ["khimars", "خمارات", true],
+        ["niqabs", "براقع", true],
+      ],
+    );
+
+    const blackCatId = (
+      await db.query<{ id: string }>(
+        `select id from public.categories where department = 'abayas' and slug = 'black-abayas'`,
+      )
+    ).rows[0].id;
+
+    // 2. قيود categories.image_path
+    await db.query(
+      `update public.categories set image_path = 'black-abayas/cover.webp' where id = $1`,
+      [blackCatId],
+    );
+    await db.exec("begin;");
+    await expectReject(`update public.categories set image_path = '   ' where id = $1`, [
+      blackCatId,
+    ]);
+    await expectReject(`update public.categories set image_path = $1 where id = $2`, [
+      "a".repeat(301),
+      blackCatId,
+    ]);
+    await db.exec("rollback;");
+
+    // 3. حقول المواصفات الجديدة nullable وآمنة للمنتجات القديمة
+    const legacyProduct = (
+      await db.query<{ id: string; model_number: string | null }>(
+        `insert into public.products (category_id, slug, name, price, is_published, is_active)
+         values ($1, 'legacy-abaya', 'عباية قديمة', 20000, true, true)
+         returning id, model_number`,
+        [blackCatId],
+      )
+    ).rows[0];
+    assert.equal(legacyProduct.model_number, null);
+
+    // 4. حفظ منتج بالمواصفات الخمسة والتحقق من قيود الطول والنص الفارغ
+    const specProduct = (
+      await db.query<{ id: string }>(
+        `insert into public.products (
+           category_id, slug, name, price, is_published, is_active,
+           model_number, fabric, cut, sleeve, tarha
+         ) values (
+           $1, 'abaya-sn-204', 'عباية مناسبات سوداء', 32000, true, true,
+           'SN-204', 'كريب ياباني', 'كلوش', 'فراشة', 'طرحة شيفون مرفقة'
+         ) returning id`,
+        [blackCatId],
+      )
+    ).rows[0].id;
+
+    await db.exec("begin;");
+    await expectReject(`update public.products set model_number = '   ' where id = $1`, [
+      specProduct,
+    ]);
+    await expectReject(`update public.products set model_number = $1 where id = $2`, [
+      "M".repeat(61),
+      specProduct,
+    ]);
+    await expectReject(`update public.products set fabric = $1 where id = $2`, [
+      "ف".repeat(81),
+      specProduct,
+    ]);
+    await expectReject(`update public.products set cut = '' where id = $1`, [specProduct]);
+    await expectReject(`update public.products set sleeve = $1 where id = $2`, [
+      "ك".repeat(81),
+      specProduct,
+    ]);
+    await expectReject(`update public.products set tarha = $1 where id = $2`, [
+      "ط".repeat(121),
+      specProduct,
+    ]);
+    await db.exec("rollback;");
+
+    // 5. البحث يشمل حقول المواصفات الجديدة وفهرس trigram موجود
+    const byModel = await db.query<{ id: string }>(
+      `select id from public.products where model_number ilike '%SN-204%'`,
+    );
+    assert.deepEqual(
+      byModel.rows.map((r) => r.id),
+      [specProduct],
+    );
+    const byFabric = await db.query<{ id: string }>(
+      `select id from public.products where fabric ilike '%ياباني%'`,
+    );
+    assert.deepEqual(
+      byFabric.rows.map((r) => r.id),
+      [specProduct],
+    );
+
+    const trgmIndex = await db.query<{ indexdef: string }>(`
+      select indexdef
+      from pg_indexes
+      where schemaname = 'public' and tablename = 'products' and indexname = 'products_search_trgm_idx'
+    `);
+    assert.equal(trgmIndex.rows.length, 1);
+    for (const col of ["model_number", "fabric", "cut", "sleeve", "tarha"]) {
+      assert.ok(
+        trgmIndex.rows[0].indexdef.includes(col),
+        `فهرس products_search_trgm_idx يجب أن يشمل ${col}`,
+      );
+    }
   } finally {
     await db.close();
   }

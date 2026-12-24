@@ -14,6 +14,7 @@ const badgeVariants = cva(
         outline: "border border-ink-900/15 bg-ivory-50/80 text-ink-700",
         soft: "bg-ivory-200 text-ink-800",
         light: "bg-white/15 text-ivory-50 backdrop-blur",
+        burgundy: "bg-burgundy-700 text-ivory-50",
       },
     },
     defaultVariants: {

@@ -51,13 +51,13 @@ export function Faq() {
             eyebrow="الأسئلة الشائعة"
             title={
               <>
-                أسئلة تتكرر، <span className="text-gold-gradient">إجابات واضحة</span>
+                أسئلة تتكرر، <span className="text-burgundy-700">إجابات واضحة</span>
               </>
             }
             description="كل ما تحتاجين معرفته قبل الطلب وبعده — وإن لم تجدي إجابتك، نحن على بعد رسالة."
           />
 
-          <div className="mt-8 rounded-2xl bg-ivory-100/70 p-6">
+          <div className="mt-8 rounded-2xl border border-ink-900/8 bg-card p-6">
             <p className="font-display text-sm font-bold text-ink-900">تحتاجين مساعدة شخصية؟</p>
             <p className="mt-2 text-xs leading-6 text-ink-500">
               فريق الصيني للعبايات يساعدك في اختيار المقاس واللون والمنتج المناسب.
@@ -66,7 +66,7 @@ export function Faq() {
               href={`https://wa.me/${STORE.whatsapp}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-gold-700 transition-colors hover:text-gold-800"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-burgundy-700 transition-colors hover:text-burgundy-800"
             >
               <MessageCircle className="size-4" aria-hidden="true" />
               راسلينا على واتساب

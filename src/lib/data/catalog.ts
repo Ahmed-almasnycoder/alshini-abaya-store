@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { mapProductDetail, mapProductRow, hasStock } from "@/lib/catalog/mapper";
+import { isMissingColumnError, PRODUCT_SPEC_COLUMNS } from "@/lib/catalog/specs";
 import type {
   CatalogCategory,
   CatalogFilters,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/data/demo-fallback";
 import { isDepartmentSlug } from "@/lib/catalog/mapper";
 import { getCatalogClient } from "@/lib/supabase/catalog";
+import { getPublicStorageUrl } from "@/lib/supabase/storage";
 import type {
   CategoryRow,
   Database,
@@ -33,6 +35,11 @@ const DEFAULT_LIMIT = 24;
 
 const PRODUCT_SELECT =
   "id, category_id, slug, name, subtitle, description, price, compare_at_price, rating, reviews_count, badge, stock_quantity, sku, is_featured, is_published, is_active, published_at, created_at, updated_at, categories!inner(department, name, slug)";
+
+/** أعمدة المواصفات الجديدة اختيارية وتُقرأ فقط في تفاصيل المنتج (وليست في البطاقات). */
+const PRODUCT_DETAIL_SELECT = `${PRODUCT_SELECT}, ${PRODUCT_SPEC_COLUMNS.join(", ")}`;
+
+const BASE_SEARCH_COLUMNS = ["name", "subtitle", "description"] as const;
 
 type ProductRowWithCategory = ProductRow & {
   categories: Pick<CategoryRow, "department" | "name" | "slug"> | null;
@@ -125,13 +132,11 @@ async function fetchMedia(
   return media;
 }
 
-async function queryCatalog(filters: CatalogFilters): Promise<CatalogProduct[]> {
-  const client = getCatalogClient();
-
-  if (!client) {
-    return getDemoCatalog(filters);
-  }
-
+function buildCatalogQuery(
+  client: SupabaseClient<Database>,
+  filters: CatalogFilters,
+  options: { readonly searchSpecs: boolean },
+) {
   const limit = clampLimit(filters.limit);
   const fetchLimit = filters.inStockOnly ? MAX_LIMIT : limit;
   const search = sanitizeSearch(filters.search);
@@ -144,14 +149,18 @@ async function queryCatalog(filters: CatalogFilters): Promise<CatalogProduct[]> 
     .eq("categories.department", filters.category ?? "abayas")
     .limit(fetchLimit);
 
-  if (filters.categorySlug) {
-    query = query.eq("categories.slug", filters.categorySlug);
+  if (filters.categorySlug && filters.categorySlug !== "abayas") {
+    query = query
+      .eq("categories.slug", filters.categorySlug)
+      .eq("categories.is_active", true);
   }
 
   if (search) {
-    query = query.or(
-      `name.ilike.%${search}%,subtitle.ilike.%${search}%,description.ilike.%${search}%`,
-    );
+    const columns: readonly string[] = options.searchSpecs
+      ? [...BASE_SEARCH_COLUMNS, ...PRODUCT_SPEC_COLUMNS]
+      : BASE_SEARCH_COLUMNS;
+
+    query = query.or(columns.map((column) => `${column}.ilike.%${search}%`).join(","));
   }
 
   if (typeof filters.minPrice === "number") {
@@ -162,9 +171,27 @@ async function queryCatalog(filters: CatalogFilters): Promise<CatalogProduct[]> 
     query = query.lte("price", Math.max(0, Math.floor(filters.maxPrice)));
   }
 
-  query = applySort(query, filters.sort);
+  return applySort(query, filters.sort);
+}
 
-  const { data, error } = await query;
+async function queryCatalog(filters: CatalogFilters): Promise<CatalogProduct[]> {
+  const client = getCatalogClient();
+
+  if (!client) {
+    return getDemoCatalog(filters);
+  }
+
+  const limit = clampLimit(filters.limit);
+  const search = sanitizeSearch(filters.search);
+
+  // قبل تطبيق migration المواصفات: نفشل بلطف إلى البحث بالأعمدة الأساسية فقط.
+  let result = await buildCatalogQuery(client, filters, { searchSpecs: Boolean(search) });
+
+  if (result.error && search && isMissingColumnError(result.error, PRODUCT_SPEC_COLUMNS)) {
+    result = await buildCatalogQuery(client, filters, { searchSpecs: false });
+  }
+
+  const { data, error } = result;
   assertNoError(error, "products");
 
   const rows = (data ?? []) as unknown as ProductRowWithCategory[];
@@ -205,23 +232,65 @@ export async function getCatalogCategories(
     return getDemoCatalogCategories(department);
   }
 
-  const query = client
-    .from("categories")
-    .select("id, department, slug, name")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
+  const departmentSlug = department ?? "abayas";
+  const selectCategories = (columns: string) =>
+    client
+      .from("categories")
+      .select(columns)
+      .eq("is_active", true)
+      .eq("department", departmentSlug)
+      // التصنيف الجذري (slug = abayas) ليس قسماً فرعياً؛ نعرض الأقسام الفرعية النشطة فقط.
+      .neq("slug", departmentSlug)
+      .order("sort_order", { ascending: true });
 
-  const { data, error } = await query.eq("department", department ?? "abayas");
+  let result = await selectCategories("id, department, slug, name, image_path");
+
+  // قبل تطبيق migration المرحلة الأولى: لا يوجد عمود image_path بعد.
+  if (result.error && isMissingColumnError(result.error, ["image_path"])) {
+    result = (await selectCategories("id, department, slug, name")) as typeof result;
+  }
+
+  const { data, error } = result;
   assertNoError(error, "categories");
 
-  return ((data ?? []) as Pick<CategoryRow, "id" | "department" | "slug" | "name">[])
+  const rows = (data ?? []) as unknown as Array<
+    Pick<CategoryRow, "id" | "department" | "slug" | "name"> & {
+      image_path?: string | null;
+    }
+  >;
+
+  return rows
     .filter((category) => isDepartmentSlug(category.department))
     .map((category) => ({
       id: category.id,
       slug: category.slug,
       name: category.name,
       department: category.department as DepartmentSlug,
+      imageUrl: category.image_path
+        ? (getPublicStorageUrl("category-images", category.image_path) ?? undefined)
+        : undefined,
     }));
+}
+
+async function fetchProductDetailRow(client: SupabaseClient<Database>, slug: string) {
+  const buildQuery = (select: string) =>
+    client
+      .from("products")
+      .select(select)
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .eq("is_active", true)
+      .eq("categories.department", "abayas")
+      .maybeSingle();
+
+  const full = await buildQuery(PRODUCT_DETAIL_SELECT);
+
+  if (!full.error || !isMissingColumnError(full.error, PRODUCT_SPEC_COLUMNS)) {
+    return full;
+  }
+
+  // قبل تطبيق migration المرحلة الأولى: نقرأ الأعمدة الأساسية وتعود المواصفات null.
+  return buildQuery(PRODUCT_SELECT);
 }
 
 /** تفاصيل منتج منشور ونشط عبر الـslug. */
@@ -236,14 +305,7 @@ export async function getProductDetailBySlug(slug: string): Promise<ProductDetai
     return getDemoProductDetail(slug);
   }
 
-  const { data, error } = await client
-    .from("products")
-    .select(PRODUCT_SELECT)
-    .eq("slug", slug)
-    .eq("is_published", true)
-    .eq("is_active", true)
-    .eq("categories.department", "abayas")
-    .maybeSingle();
+  const { data, error } = await fetchProductDetailRow(client, slug);
 
   assertNoError(error, "product-detail");
 

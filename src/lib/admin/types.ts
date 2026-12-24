@@ -10,6 +10,27 @@ export type AdminCategory = {
   readonly department: string;
   readonly slug: string;
   readonly name: string;
+  readonly description: string | null;
+  readonly imagePath: string | null;
+  readonly imageUrl: string | null;
+  readonly isActive: boolean;
+  readonly sortOrder: number;
+};
+
+export type AdminCategoryWriteInput = {
+  readonly id?: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly description?: string | null;
+  readonly sortOrder?: string | number;
+  readonly isActive?: boolean;
+};
+
+export type NormalizedCategoryInput = {
+  readonly name: string;
+  readonly slug: string;
+  readonly description: string | null;
+  readonly sortOrder: number;
   readonly isActive: boolean;
 };
 
@@ -59,6 +80,11 @@ export type AdminProductDetail = {
   readonly name: string;
   readonly subtitle: string | null;
   readonly description: string | null;
+  readonly modelNumber: string | null;
+  readonly fabric: string | null;
+  readonly cut: string | null;
+  readonly sleeve: string | null;
+  readonly tarha: string | null;
   readonly price: number;
   readonly compareAtPrice: number | null;
   readonly badge: ProductBadgeDb | null;
@@ -108,6 +134,17 @@ export type ProductSaveResult =
     }
   | AdminActionResultFailure;
 
+export type CategorySaveResult =
+  | {
+      readonly ok: true;
+      readonly categoryId: string;
+      readonly slug: string;
+      readonly created: boolean;
+      readonly message: string;
+      readonly warning?: string;
+    }
+  | AdminActionResultFailure;
+
 export type UploadedAdminImage = {
   readonly path: string;
   readonly url: string | null;
@@ -136,6 +173,11 @@ export type ProductWriteInput = {
   readonly slug?: string;
   readonly subtitle?: string;
   readonly description?: string;
+  readonly modelNumber?: string | null;
+  readonly fabric?: string | null;
+  readonly cut?: string | null;
+  readonly sleeve?: string | null;
+  readonly tarha?: string | null;
   readonly categoryId: string;
   readonly price: string | number;
   readonly compareAtPrice?: string | number | null;
@@ -163,6 +205,11 @@ export type NormalizedProductInput = {
   readonly slug: string | null;
   readonly subtitle: string | null;
   readonly description: string | null;
+  readonly modelNumber: string | null;
+  readonly fabric: string | null;
+  readonly cut: string | null;
+  readonly sleeve: string | null;
+  readonly tarha: string | null;
   readonly categoryId: string;
   readonly price: number;
   readonly compareAtPrice: number | null;

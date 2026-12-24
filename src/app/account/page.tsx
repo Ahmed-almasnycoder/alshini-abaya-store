@@ -136,7 +136,7 @@ async function AccountContent() {
             <p className="mt-2 text-[11px] leading-6 text-ink-500">
               يمكنك إدارة المنتجات وإضافة منتجات جديدة ورفع صورها من لوحة الإدارة.
             </p>
-            <Button asChild variant="gold" size="sm" className="mt-4 w-full">
+            <Button asChild variant="burgundy" size="sm" className="mt-4 w-full">
               <Link href="/admin/products">
                 <LayoutDashboard className="size-4" aria-hidden="true" />
                 إدارة المتجر

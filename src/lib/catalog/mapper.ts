@@ -1,3 +1,4 @@
+import { pickProductSpecs } from "@/lib/catalog/specs";
 import { getPublicStorageUrl } from "@/lib/supabase/storage";
 import type {
   CategoryRow,
@@ -164,5 +165,6 @@ export function mapProductDetail(
     images: galleryImages(media.images),
     variants: mapVariants(media.variants),
     stockQuantity: row.stock_quantity,
+    specs: pickProductSpecs(row),
   };
 }

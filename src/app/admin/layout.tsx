@@ -1,4 +1,4 @@
-import { ArrowRight, LayoutDashboard, Package, Store } from "lucide-react";
+import { ArrowRight, FolderTree, LayoutDashboard, Package, Store } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -36,6 +36,13 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             >
               <Package className="size-3.5 text-gold-300" aria-hidden="true" />
               المنتجات
+            </Link>
+            <Link
+              href="/admin/categories"
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-ivory-100/80 transition-colors hover:bg-white/10 hover:text-ivory-50"
+            >
+              <FolderTree className="size-3.5" aria-hidden="true" />
+              الأقسام
             </Link>
             <Link
               href="/"

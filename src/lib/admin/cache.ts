@@ -23,5 +23,6 @@ export function revalidateCatalogCache(slugs: readonly (string | null | undefine
   }
 
   revalidatePath("/admin/products");
+  revalidatePath("/admin/categories");
   revalidatePath("/admin");
 }

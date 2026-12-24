@@ -43,8 +43,8 @@ export function ProductGallery({ images, art, tone, name }: ProductGalleryProps)
               className={cn(
                 "relative size-16 shrink-0 overflow-hidden rounded-xl border transition-colors",
                 index === activeIndex
-                  ? "border-gold-500"
-                  : "border-ink-900/10 hover:border-gold-500/60",
+                  ? "border-burgundy-600"
+                  : "border-ink-900/10 hover:border-burgundy-400",
               )}
             >
               <Image src={image.url} alt="" fill sizes="64px" className="object-cover" />

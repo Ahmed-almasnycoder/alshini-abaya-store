@@ -9,7 +9,9 @@
  */
 
 export const PRODUCT_IMAGE_BUCKET = "product-images" as const;
+export const CATEGORY_IMAGE_BUCKET = "category-images" as const;
 export const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const CATEGORY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const MAX_PRODUCT_IMAGES = 12;
 
 export const PRODUCT_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -35,6 +37,8 @@ const EXTENSION_TO_MIME: Record<string, ProductImageMimeType> = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILE_NAME_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
+const CATEGORY_FILE_NAME_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
 
 function startsWithBytes(bytes: Uint8Array, signature: readonly number[]): boolean {
@@ -242,4 +246,65 @@ export function isOwnedProductImagePath(productId: string, storagePath: string):
   const parsed = parseProductImageStoragePath(storagePath);
 
   return parsed !== null && parsed.productId === productId.toLowerCase();
+}
+
+/** يولّد مسار تخزين لصورة قسم من الخادم: `{category_id}/{file_id}.{extension}`. */
+export function buildCategoryImageStoragePath(
+  categoryId: string,
+  extension: ProductImageExtension,
+  fileId: string,
+): string | null {
+  if (
+    !UUID_PATTERN.test(categoryId) ||
+    !UUID_PATTERN.test(fileId) ||
+    !PRODUCT_IMAGE_EXTENSIONS.includes(extension)
+  ) {
+    return null;
+  }
+
+  return `${categoryId.toLowerCase()}/${fileId.toLowerCase()}.${extension}`;
+}
+
+export function parseCategoryImageStoragePath(storagePath: string): {
+  readonly categoryId: string;
+  readonly fileId: string;
+  readonly extension: ProductImageExtension;
+} | null {
+  if (!storagePath || storagePath.length > 300) {
+    return null;
+  }
+
+  if (storagePath.startsWith("/") || storagePath.includes("\\") || storagePath.includes("..")) {
+    return null;
+  }
+
+  const segments = storagePath.split("/");
+
+  if (segments.length !== 2) {
+    return null;
+  }
+
+  const [categoryId, fileName] = segments;
+
+  if (!UUID_PATTERN.test(categoryId) || !CATEGORY_FILE_NAME_PATTERN.test(fileName)) {
+    return null;
+  }
+
+  const dotIndex = fileName.lastIndexOf(".");
+  const extension = fileName.slice(dotIndex + 1).toLowerCase() as ProductImageExtension;
+
+  return {
+    categoryId: categoryId.toLowerCase(),
+    fileId: fileName.slice(0, dotIndex).toLowerCase(),
+    extension,
+  };
+}
+
+export function isOwnedCategoryImagePath(categoryId: string, storagePath: string): boolean {
+  if (!UUID_PATTERN.test(categoryId)) {
+    return false;
+  }
+
+  const parsed = parseCategoryImageStoragePath(storagePath);
+  return parsed !== null && parsed.categoryId === categoryId.toLowerCase();
 }

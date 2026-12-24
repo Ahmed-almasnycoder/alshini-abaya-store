@@ -56,7 +56,7 @@ export function WishlistSheet() {
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
-            <span className="grid size-20 place-items-center rounded-full bg-rose-50 text-rose-600">
+            <span className="grid size-20 place-items-center rounded-full bg-burgundy-50 text-burgundy-700">
               <Heart className="size-8" aria-hidden="true" />
             </span>
             <div>
@@ -66,7 +66,7 @@ export function WishlistSheet() {
               </p>
             </div>
             <SheetClose asChild>
-              <Link href="/abayas" className={buttonVariants({ variant: "gold" })}>
+              <Link href="/abayas" className={buttonVariants({ variant: "burgundy" })}>
                 تصفّحي التشكيلة
               </Link>
             </SheetClose>
@@ -107,7 +107,7 @@ export function WishlistSheet() {
                         </button>
                       </div>
 
-                      <p className="text-[11px] text-ink-500">{product.subtitle}</p>
+                      <p className="text-2xs text-ink-500">{product.subtitle}</p>
 
                       <div className="mt-1.5 flex items-center justify-between gap-2">
                         <p className="text-sm font-bold text-ink-950">
@@ -119,7 +119,7 @@ export function WishlistSheet() {
                           variant="outline"
                           onClick={() => void handleAdd(product.id)}
                           disabled={isLoading || isPending}
-                          className="h-8 px-3 text-[11px]"
+                          className="h-8 px-3 text-2xs"
                         >
                           <ShoppingBag className="size-3.5" aria-hidden="true" />
                           أضيفي للسلة

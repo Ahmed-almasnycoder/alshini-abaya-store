@@ -138,14 +138,19 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
 
   for (const name of [
     "getAdminProduct",
+    "getAdminCategory",
     "listAdminCategories",
     "listAdminProducts",
+    "saveAdminCategory",
     "saveAdminProduct",
+    "setAdminCategoryActive",
     "setAdminProductPublished",
+    "deleteAdminCategoryImage",
     "deleteAdminProduct",
     "deleteAdminProductImage",
     "setPrimaryAdminProductImage",
     "reorderAdminProductImages",
+    "uploadAdminCategoryImage",
     "uploadProductImageForAdmin",
   ]) {
     const entry = blocks.find((block) => block.name === name);
@@ -154,7 +159,7 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     assert.match(entry.block, /if \(!auth\.ok\)/, `${name} لا تتعامل مع فشل الصلاحية`);
   }
 
-  assert.equal(blocks.length, 10, "يجب فحص جميع الدوال الخادمية المصدّرة");
+  assert.equal(blocks.length, 15, "يجب فحص جميع الدوال الخادمية المصدّرة");
   assert.doesNotMatch(service, /SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|service_role/);
   assert.doesNotMatch(service, /getSupabaseAdminClient|getSupabaseBrowserClient|console\./);
 
@@ -181,6 +186,10 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     "deleteProductImageAction",
     "setPrimaryProductImageAction",
     "reorderProductImagesAction",
+    "saveCategoryAction",
+    "setCategoryActiveAction",
+    "deleteCategoryImageAction",
+    "uploadCategoryImageAction",
   ]) {
     assert.match(actions, new RegExp(`export async function ${name}\\(`));
   }
@@ -200,6 +209,9 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     "src/app/admin/products/page.tsx",
     "src/app/admin/products/new/page.tsx",
     "src/app/admin/products/[id]/edit/page.tsx",
+    "src/app/admin/categories/page.tsx",
+    "src/app/admin/categories/new/page.tsx",
+    "src/app/admin/categories/[id]/edit/page.tsx",
   ]) {
     const content = read(page);
     assert.match(content, /guardAdminPage\(/, `${page} لا يستدعي بوابة الأدمن`);
@@ -286,8 +298,12 @@ test("لوحة الإدارة: التحقق من الملكية ومنع حذف 
   const validation = read("src/lib/admin/validation.ts");
   assert.match(validation, /ما يرسله العميل من حقول إضافية/);
   assert.match(validation, /rating|reviews/);
-  assert.match(validation, /isPublished: input\.isPublished === true/);
-  assert.match(validation, /const name = trimmedString\(input\.name\)/);
+  assert.match(
+    validation,
+    /isPublished:\s*z\.unknown\(\)\.optional\(\)\.transform\(\(value\) => value === true\)/,
+  );
+  assert.match(validation, /const nameField = z\.preprocess\(/);
+  assert.match(validation, /trimmedString\(value\)/);
 });
 
 test("لوحة الإدارة: migration ترتيب الظهور جاهزة وغير مطبقة تلقائياً", () => {
@@ -303,4 +319,47 @@ test("لوحة الإدارة: migration ترتيب الظهور جاهزة وغ
 
   const databaseTypes = read("src/types/database.ts");
   assert.match(databaseTypes, /sort_order: number;/);
+});
+
+test("إدارة الأقسام: حماية المسار الجذري ورفع صور الأقسام داخل category-images", () => {
+  const service = read("src/lib/admin/service.ts");
+
+  const saveCategory = exportedFunctionBlocks(service).find(
+    (block) => block.name === "saveAdminCategory",
+  );
+  assert.ok(saveCategory);
+  assert.match(saveCategory.block, /parseCategoryWriteInput\(rawInput\)/);
+  assert.match(saveCategory.block, /التصنيف الجذري/);
+  assert.match(saveCategory.block, /department:\s*"abayas"/);
+
+  const setActive = exportedFunctionBlocks(service).find(
+    (block) => block.name === "setAdminCategoryActive",
+  );
+  assert.ok(setActive);
+  assert.match(setActive.block, /لا يمكن إخفاء التصنيف الجذري للعبايات/);
+
+  const upload = exportedFunctionBlocks(service).find(
+    (block) => block.name === "uploadAdminCategoryImage",
+  );
+  assert.ok(upload);
+  assert.match(upload.block, /validateProductImageFile\(input\)/);
+  assert.match(upload.block, /buildCategoryImageStoragePath\(/);
+  assert.match(upload.block, /from\(CATEGORY_IMAGE_BUCKET\)/);
+  assert.match(upload.block, /\.remove\(\[storagePath\]\)/);
+  assert.match(upload.block, /التصنيف الجذري/);
+  assert.match(upload.block, /isOwnedCategoryImagePath\(categoryId, oldPath\)/);
+
+  const deleteImage = exportedFunctionBlocks(service).find(
+    (block) => block.name === "deleteAdminCategoryImage",
+  );
+  assert.ok(deleteImage);
+  assert.match(deleteImage.block, /isOwnedCategoryImagePath\(categoryId, row\.image_path\)/);
+  assert.match(deleteImage.block, /image_path:\s*null/);
+  assert.match(deleteImage.block, /التصنيف الجذري/);
+
+  const form = read("src/components/admin/category-form.tsx");
+  assert.match(form, /saveCategoryAction/);
+  assert.match(form, /uploadCategoryImageAction/);
+  assert.match(form, /deleteCategoryImageAction/);
+  assert.match(form, /CATEGORY_IMAGE_MAX_BYTES/);
 });

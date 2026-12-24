@@ -19,8 +19,8 @@ export const DEPARTMENTS: readonly Department[] = [
     slug: "abayas",
     name: "العبايات",
     href: "/abayas",
-    eyebrow: "أناقة محتشمة",
-    description: "قصّات تُنساب برقيّ، وتطريز يحكي حكاية كل مناسبة.",
+    eyebrow: "",
+    description: "",
     art: "abaya",
     tone: "sand",
   },
@@ -32,6 +32,15 @@ export const NAV_LINKS = [
   { label: "قصتنا", href: "/#story" },
 ] as const;
 
+/** الأقسام الفرعية المعتمدة للعبايات (لا يشمل التصنيف الجذري). */
+export const ABAYAS_SUBCATEGORIES = [
+  { name: "عبايات سوداء", slug: "black-abayas", href: "/abayas?category=black-abayas" },
+  { name: "عبايات ملونة", slug: "colored-abayas", href: "/abayas?category=colored-abayas" },
+  { name: "عبايات بناتي", slug: "girls-abayas", href: "/abayas?category=girls-abayas" },
+  { name: "خمارات", slug: "khimars", href: "/abayas?category=khimars" },
+  { name: "براقع", slug: "niqabs", href: "/abayas?category=niqabs" },
+] as const;
+
 export const FOOTER_LINKS = {
   shop: [
     { label: "العبايات", href: "/abayas" },
@@ -39,10 +48,8 @@ export const FOOTER_LINKS = {
     { label: "قصتنا", href: "/#story" },
   ],
   help: [
-    { label: "الشحن والتوصيل", href: "/#faq" },
-    { label: "الدفع والتحويل البنكي", href: "/#faq" },
-    { label: "الاستبدال والإرجاع", href: "/#faq" },
     { label: "الأسئلة الشائعة", href: "/#faq" },
+    { label: "حسابي", href: "/account" },
   ],
 } as const;
 

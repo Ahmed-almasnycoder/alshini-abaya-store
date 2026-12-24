@@ -3,14 +3,23 @@
 import { logServerError } from "@/lib/supabase/errors";
 
 import {
+  deleteAdminCategoryImage,
   deleteAdminProduct,
   deleteAdminProductImage,
   reorderAdminProductImages,
+  saveAdminCategory,
   saveAdminProduct,
+  setAdminCategoryActive,
   setAdminProductPublished,
   setPrimaryAdminProductImage,
+  uploadAdminCategoryImage,
 } from "./service";
-import type { AdminActionResult, ProductSaveResult, ProductWriteInput } from "./types";
+import type {
+  AdminActionResult,
+  CategorySaveResult,
+  ProductSaveResult,
+  ProductWriteInput,
+} from "./types";
 
 const UNEXPECTED_ERROR_MESSAGE = "تعذّر إتمام العملية حالياً. حاولي مجدداً بعد قليل.";
 
@@ -21,7 +30,7 @@ function toFailure(error: unknown): AdminActionResult {
 
 /**
  * إجراءات لوحة الإدارة — كل إجراء يستدعي خدمة خادمية تتحقق من جلسة الأدمن
- * ودوره في `profiles` قبل أي قراءة أو كتابة، ثم تتحقق من المدخلات خادمياً.
+ * ودوره في profiles قبل أي قراءة أو كتابة، ثم تتحقق من المدخلات خادمياً.
  */
 export async function saveProductAction(input: ProductWriteInput): Promise<ProductSaveResult> {
   try {
@@ -81,5 +90,54 @@ export async function reorderProductImagesAction(
     return await reorderAdminProductImages(productId, orderedImageIds);
   } catch (error) {
     return toFailure(error);
+  }
+}
+
+export async function saveCategoryAction(input: unknown): Promise<CategorySaveResult> {
+  try {
+    return await saveAdminCategory(input);
+  } catch (error) {
+    logServerError("admin:action-save-category", error);
+    return { ok: false, code: "unavailable", message: UNEXPECTED_ERROR_MESSAGE };
+  }
+}
+
+export async function setCategoryActiveAction(
+  categoryId: string,
+  isActive: boolean,
+): Promise<AdminActionResult> {
+  try {
+    return await setAdminCategoryActive(categoryId, isActive === true);
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+export async function deleteCategoryImageAction(categoryId: string): Promise<AdminActionResult> {
+  try {
+    return await deleteAdminCategoryImage(categoryId);
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+export async function uploadCategoryImageAction(
+  formData: FormData,
+): Promise<AdminActionResult & { imageUrl?: string | null; imagePath?: string | null }> {
+  try {
+    const categoryId = String(formData.get("categoryId") ?? "");
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return { ok: false, code: "invalid_file", message: "لم يُرفق ملف صورة صالح." };
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return await uploadAdminCategoryImage(categoryId, {
+      bytes,
+      fileName: file.name,
+      declaredMimeType: file.type || undefined,
+    });
+  } catch (error) {
+    logServerError("admin:action-upload-category-image", error);
+    return { ok: false, code: "unavailable", message: UNEXPECTED_ERROR_MESSAGE };
   }
 }

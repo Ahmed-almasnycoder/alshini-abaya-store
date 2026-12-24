@@ -74,6 +74,15 @@ export type ProductVariant = {
   readonly stockQuantity: number;
 };
 
+/** حقول مواصفات اختيارية للمنتج — لا تؤثر على البطاقات أو السلة. */
+export type ProductSpecs = {
+  readonly modelNumber: string | null;
+  readonly fabric: string | null;
+  readonly cut: string | null;
+  readonly sleeve: string | null;
+  readonly tarha: string | null;
+};
+
 /** بيانات صفحة تفاصيل المنتج — تُبنى في طبقة البيانات ولا تُخزَّن كنموذج عرض. */
 export type ProductDetail = ProductCardData & {
   readonly description: string;
@@ -81,4 +90,5 @@ export type ProductDetail = ProductCardData & {
   readonly images: readonly ProductGalleryImage[];
   readonly variants: readonly ProductVariant[];
   readonly stockQuantity: number;
+  readonly specs: ProductSpecs;
 };

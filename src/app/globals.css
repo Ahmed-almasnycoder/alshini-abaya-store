@@ -2,12 +2,16 @@
 
 /* ============================================================
    هوية «الصيني للعبايات» — نظام تصميم
-   فحمي (ink) · ذهبي (gold) · عاجي (ivory) · وردي (rose لمسات)
+   عنابي (burgundy) للإجراءات والتفاعل · فحمي (ink) · عاجي (ivory)
+   ذهبي (gold) للعلامة فقط · وردي (rose) لحالات الخطأ
    ============================================================ */
 
 @theme {
   --font-sans: var(--font-tajawal), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-cairo), var(--font-tajawal), ui-sans-serif, sans-serif;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
 
   --color-ink-50: #f6f4f1;
   --color-ink-100: #e9e4dd;
@@ -43,6 +47,17 @@
   --color-rose-500: #cd6678;
   --color-rose-600: #b34b60;
   --color-rose-700: #963c50;
+
+  /* عنابي هادئ — لمسة الهوية في الكتالوج والأقسام بدل الذهبي/الوردي */
+  --color-burgundy-50: #fbf4f4;
+  --color-burgundy-100: #f4e3e5;
+  --color-burgundy-200: #e7c4c9;
+  --color-burgundy-300: #d49aa3;
+  --color-burgundy-400: #b76b79;
+  --color-burgundy-500: #8a3a4a;
+  --color-burgundy-600: #742f3e;
+  --color-burgundy-700: #5e2532;
+  --color-burgundy-800: #4a1c27;
 
   --color-sand-100: #f3ead9;
   --color-sand-200: #e7d8bf;
@@ -192,11 +207,11 @@
   }
 
   ::selection {
-    @apply bg-gold-300 text-ink-950;
+    @apply bg-burgundy-200 text-ink-950;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-gold-500);
+    outline: 2px solid var(--color-burgundy-500);
     outline-offset: 3px;
   }
 
@@ -265,6 +280,11 @@
 @utility hairline-gold {
   height: 1px;
   background-image: linear-gradient(90deg, transparent, rgb(192 147 71 / 0.6), transparent);
+}
+
+@utility hairline-burgundy {
+  height: 1px;
+  background-image: linear-gradient(90deg, transparent, rgb(94 37 50 / 0.55), transparent);
 }
 
 @utility no-scrollbar {

@@ -2,15 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  CATEGORY_IMAGE_MAX_BYTES,
   PRODUCT_IMAGE_MAX_BYTES,
+  buildCategoryImageStoragePath,
   buildProductImageStoragePath,
   detectProductImageMime,
+  isOwnedCategoryImagePath,
   isOwnedProductImagePath,
+  parseCategoryImageStoragePath,
   parseProductImageStoragePath,
   validateProductImageFile,
 } from "../src/lib/admin/image-validation.ts";
 import {
   parseAdminProductFilters,
+  parseCategoryWriteInput,
   parseProductWriteInput,
   sanitizeProductSearchQuery,
   slugifyProductName,
@@ -86,6 +91,11 @@ test("تحقق المنتج: يقبل المدخلات الصالحة ويطبّ
     slug: "abaya-silk-01",
     subtitle: "حرير فاخر",
     description: "وصف تفصيلي",
+    modelNumber: null,
+    fabric: null,
+    cut: null,
+    sleeve: null,
+    tarha: null,
     categoryId: CATEGORY_ID,
     price: 25500,
     compareAtPrice: 30000,
@@ -380,4 +390,140 @@ test("مسارات صور المنتجات: تُبنى من الخادم فقط 
   assert.equal(isOwnedProductImagePath(PRODUCT_ID, `${OTHER_PRODUCT_ID}/${FILE_ID}.jpg`), false);
   assert.equal(isOwnedProductImagePath("not-a-uuid", `${PRODUCT_ID}/${FILE_ID}.jpg`), false);
   assert.equal(isOwnedProductImagePath(PRODUCT_ID, `../${PRODUCT_ID}/${FILE_ID}.jpg`), false);
+});
+
+test("تحقق المواصفات: يطبّع الحقول الاختيارية الخمسة ويفرض حدود الطول", () => {
+  const valid = parseProductWriteInput(
+    baseInput({
+      modelNumber: "  SN-204 ",
+      fabric: "  كريب ياباني ",
+      cut: "  كلوش ",
+      sleeve: "  فراشة ",
+      tarha: "  طرحة شيفون مرفقة ",
+    }),
+  );
+
+  assert.equal(valid.ok, true);
+  if (!valid.ok) return;
+  assert.equal(valid.data.modelNumber, "SN-204");
+  assert.equal(valid.data.fabric, "كريب ياباني");
+  assert.equal(valid.data.cut, "كلوش");
+  assert.equal(valid.data.sleeve, "فراشة");
+  assert.equal(valid.data.tarha, "طرحة شيفون مرفقة");
+
+  const blank = parseProductWriteInput(
+    baseInput({ modelNumber: "   ", fabric: "", cut: "  ", sleeve: null, tarha: undefined }),
+  );
+  assert.equal(blank.ok, true);
+  if (!blank.ok) return;
+  assert.deepEqual(
+    [blank.data.modelNumber, blank.data.fabric, blank.data.cut, blank.data.sleeve, blank.data.tarha],
+    [null, null, null, null, null],
+  );
+
+  const invalid = parseProductWriteInput(
+    baseInput({
+      modelNumber: "M".repeat(61),
+      fabric: "ف".repeat(81),
+      cut: "ق".repeat(81),
+      sleeve: "ك".repeat(81),
+      tarha: "ط".repeat(121),
+    }),
+  );
+  assert.equal(invalid.ok, false);
+  if (invalid.ok) return;
+  for (const field of ["modelNumber", "fabric", "cut", "sleeve", "tarha"]) {
+    assert.ok(invalid.fieldErrors[field], `يجب أن يحتوي ${field} على رسالة خطأ`);
+  }
+});
+
+test("تحقق القسم: يقبل بيانات صالحة ويطبّع الحقول", () => {
+  const result = parseCategoryWriteInput({
+    name: "  عبايات سوداء  ",
+    slug: "  Black-Abayas ",
+    description: "  وصف  ",
+    sortOrder: "10",
+    isActive: true,
+  });
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(result.data, {
+    name: "عبايات سوداء",
+    slug: "black-abayas",
+    description: "وصف",
+    sortOrder: 10,
+    isActive: true,
+  });
+
+  const defaults = parseCategoryWriteInput({ name: "خمارات", slug: "khimars" });
+  assert.equal(defaults.ok, true);
+  if (defaults.ok) {
+    assert.equal(defaults.data.description, null);
+    assert.equal(defaults.data.sortOrder, 0);
+    assert.equal(defaults.data.isActive, false);
+  }
+});
+
+test("تحقق القسم: يرفض الحقول الناقصة أو غير الصالحة", () => {
+  const invalid = parseCategoryWriteInput({ name: "", slug: "Bad Slug!", sortOrder: "-1" });
+  assert.equal(invalid.ok, false);
+  if (invalid.ok) return;
+  assert.ok(invalid.fieldErrors.name);
+  assert.ok(invalid.fieldErrors.slug);
+  assert.ok(invalid.fieldErrors.sortOrder);
+
+  const missing = parseCategoryWriteInput({});
+  assert.equal(missing.ok, false);
+  if (!missing.ok) {
+    assert.ok(missing.fieldErrors.name);
+    assert.ok(missing.fieldErrors.slug);
+  }
+
+  const tooLong = parseCategoryWriteInput({
+    name: "ا".repeat(81),
+    slug: "a".repeat(61),
+    description: "و".repeat(301),
+  });
+  assert.equal(tooLong.ok, false);
+  if (!tooLong.ok) {
+    assert.ok(tooLong.fieldErrors.name);
+    assert.ok(tooLong.fieldErrors.slug);
+    assert.ok(tooLong.fieldErrors.description);
+  }
+
+  const notObject = parseCategoryWriteInput("قسم");
+  assert.equal(notObject.ok, false);
+  if (!notObject.ok) assert.ok(notObject.fieldErrors._form);
+});
+
+test("مسارات صور الأقسام: تُبنى من الخادم فقط وتُرفض المسارات الخارجة عن مجلد القسم", () => {
+  const built = buildCategoryImageStoragePath(CATEGORY_ID, "webp", FILE_ID);
+  assert.equal(built, `${CATEGORY_ID}/${FILE_ID}.webp`);
+
+  assert.equal(buildCategoryImageStoragePath("not-a-uuid", "jpg", FILE_ID), null);
+  assert.equal(buildCategoryImageStoragePath(CATEGORY_ID, "gif" as never, FILE_ID), null);
+  assert.equal(buildCategoryImageStoragePath(CATEGORY_ID, "jpg", "not-a-uuid"), null);
+
+  assert.deepEqual(parseCategoryImageStoragePath(`${CATEGORY_ID}/${FILE_ID}.jpg`), {
+    categoryId: CATEGORY_ID,
+    fileId: FILE_ID,
+    extension: "jpg",
+  });
+
+  for (const path of [
+    "",
+    `${OTHER_PRODUCT_ID}/${FILE_ID}.jpg`,
+    `${CATEGORY_ID}/../${OTHER_PRODUCT_ID}/${FILE_ID}.jpg`,
+    `/${CATEGORY_ID}/${FILE_ID}.jpg`,
+    `${CATEGORY_ID}\\${FILE_ID}.jpg`,
+    `${CATEGORY_ID}/${FILE_ID}.gif`,
+    `${CATEGORY_ID}/${FILE_ID}.jpg.exe`,
+    "category.jpg",
+  ]) {
+    assert.equal(isOwnedCategoryImagePath(CATEGORY_ID, path), false, path);
+  }
+
+  assert.equal(isOwnedCategoryImagePath(CATEGORY_ID, `${CATEGORY_ID}/${FILE_ID}.jpg`), true);
+  assert.equal(isOwnedCategoryImagePath(CATEGORY_ID, `${OTHER_PRODUCT_ID}/${FILE_ID}.jpg`), false);
+  assert.equal(CATEGORY_IMAGE_MAX_BYTES, 5 * 1024 * 1024);
 });

@@ -6,9 +6,15 @@ type ProductGridProps = {
   products: readonly ProductCardData[];
   className?: string;
   columns?: 3 | 4;
+  mediaAspect?: "4/5" | "2/3";
 };
 
-export function ProductGrid({ products, className, columns = 4 }: ProductGridProps) {
+export function ProductGrid({
+  products,
+  className,
+  columns = 4,
+  mediaAspect = "4/5",
+}: ProductGridProps) {
   return (
     <div
       className={cn(
@@ -18,7 +24,7 @@ export function ProductGrid({ products, className, columns = 4 }: ProductGridPro
       )}
     >
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product.id} product={product} mediaAspect={mediaAspect} />
       ))}
     </div>
   );

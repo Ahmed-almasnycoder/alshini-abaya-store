@@ -1,8 +1,18 @@
-import type { NormalizedProductInput, NormalizedProductVariant, ProductWriteInput } from "./types";
+import { z } from "zod";
+
+import type {
+  NormalizedCategoryInput,
+  NormalizedProductInput,
+  NormalizedProductVariant,
+  ProductWriteInput,
+} from "./types";
 
 /**
  * تحقق نموذج المنتج — وحدة نقية تُستخدم على العميل لإرشاد المستخدم
  * وعلى الخادم كمرجع وحيد قبل الحفظ. لا تُستخدم أي قيم من العميل دون المرور بها.
+ *
+ * الحقول الأساسية والمواصفات الجديدة تتحقق عبر Zod، بينما تُحلَّل صفوف
+ * المقاسات/الألوان يدوياً لأنها تحتوي قواعد تكرار ورسائل أخطاء لكل صف.
  */
 
 export const PRODUCT_BADGE_VALUES = ["new", "bestseller", "sale", "exclusive"] as const;
@@ -19,12 +29,24 @@ export const PRODUCT_LIMITS = {
   slug: 80,
   subtitle: 160,
   description: 4000,
+  modelNumber: 60,
+  fabric: 80,
+  cut: 80,
+  sleeve: 80,
+  tarha: 120,
   sku: 64,
   variantAttribute: 40,
   priceMax: 99_999_999,
   stockMax: 999_999,
   sortOrderMax: 999_999,
   variantsMax: 50,
+} as const;
+
+export const CATEGORY_LIMITS = {
+  name: 80,
+  slug: 60,
+  description: 300,
+  sortOrderMax: 999_999,
 } as const;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -72,6 +94,10 @@ export function parseAdminProductFilters(params: Record<string, string | string[
 
 export type ProductValidationResult =
   | { readonly ok: true; readonly data: NormalizedProductInput }
+  | { readonly ok: false; readonly fieldErrors: Readonly<Record<string, string>> };
+
+export type CategoryValidationResult =
+  | { readonly ok: true; readonly data: NormalizedCategoryInput }
   | { readonly ok: false; readonly fieldErrors: Readonly<Record<string, string>> };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -122,6 +148,296 @@ function isEmpty(value: unknown): boolean {
   );
 }
 
+// ---------- مخططات Zod للحقول الأساسية والمواصفات ----------
+
+const nameField = z.preprocess(
+  (value) => trimmedString(value),
+  z
+    .string()
+    .min(1, "اسم المنتج مطلوب.")
+    .max(PRODUCT_LIMITS.name, `اسم المنتج يجب ألا يتجاوز ${PRODUCT_LIMITS.name} حرفاً.`),
+);
+
+const slugField = z.preprocess(
+  (value) => trimmedString(value).toLowerCase(),
+  z
+    .string()
+    .superRefine((value, ctx) => {
+      if (!value) {
+        return;
+      }
+
+      if (value.length > PRODUCT_LIMITS.slug) {
+        ctx.addIssue({
+          code: "custom",
+          message: `الرابط المختصر يجب ألا يتجاوز ${PRODUCT_LIMITS.slug} حرفاً.`,
+        });
+      } else if (!SLUG_PATTERN.test(value)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "الرابط المختصر يقبل الأحرف اللاتينية الصغيرة والأرقام والشرطات فقط.",
+        });
+      }
+    })
+    .transform((value) => (value ? value : null)),
+);
+
+function optionalTextField(maxLength: number, tooLongMessage: string) {
+  return z.preprocess(
+    (value) => trimmedString(value),
+    z
+      .string()
+      .max(maxLength, tooLongMessage)
+      .transform((value) => (value ? value : null)),
+  );
+}
+
+const subtitleField = optionalTextField(
+  PRODUCT_LIMITS.subtitle,
+  `الوصف المختصر يجب ألا يتجاوز ${PRODUCT_LIMITS.subtitle} حرفاً.`,
+);
+
+const descriptionField = optionalTextField(
+  PRODUCT_LIMITS.description,
+  `الوصف يجب ألا يتجاوز ${PRODUCT_LIMITS.description} حرفاً.`,
+);
+
+const modelNumberField = optionalTextField(
+  PRODUCT_LIMITS.modelNumber,
+  `رقم الموديل يجب ألا يتجاوز ${PRODUCT_LIMITS.modelNumber} حرفاً.`,
+);
+
+const fabricField = optionalTextField(
+  PRODUCT_LIMITS.fabric,
+  `القماش يجب ألا يتجاوز ${PRODUCT_LIMITS.fabric} حرفاً.`,
+);
+
+const cutField = optionalTextField(
+  PRODUCT_LIMITS.cut,
+  `القصة يجب ألا تتجاوز ${PRODUCT_LIMITS.cut} حرفاً.`,
+);
+
+const sleeveField = optionalTextField(
+  PRODUCT_LIMITS.sleeve,
+  `الكم يجب ألا يتجاوز ${PRODUCT_LIMITS.sleeve} حرفاً.`,
+);
+
+const tarhaField = optionalTextField(
+  PRODUCT_LIMITS.tarha,
+  `الطرحة يجب ألا تتجاوز ${PRODUCT_LIMITS.tarha} حرفاً.`,
+);
+
+const categoryIdField = z.preprocess(
+  (value) => trimmedString(value),
+  z
+    .string()
+    .min(1, "اختر تصنيف المنتج.")
+    .refine((value) => isDatabaseUuid(value), "التصنيف المحدد غير صالح."),
+);
+
+const priceField = z
+  .unknown()
+  .optional()
+  .superRefine((value, ctx) => {
+    if (isEmpty(value)) {
+      ctx.addIssue({ code: "custom", message: "السعر مطلوب." });
+      return;
+    }
+
+    if (parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.priceMax }) === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "أدخل السعر رقماً صحيحاً بالريال اليمني (بدون كسور).",
+      });
+    }
+  })
+  .transform((value) => parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.priceMax }) ?? 0);
+
+const compareAtPriceField = z
+  .unknown()
+  .optional()
+  .superRefine((value, ctx) => {
+    if (isEmpty(value)) {
+      return;
+    }
+
+    if (parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.priceMax }) === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "أدخل السعر السابق رقماً صحيحاً بالريال اليمني.",
+      });
+    }
+  })
+  .transform((value) =>
+    isEmpty(value) ? null : parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.priceMax }),
+  );
+
+const badgeField = z.preprocess(
+  (value) => trimmedString(value),
+  z
+    .string()
+    .refine(
+      (value) => value === "" || (PRODUCT_BADGE_VALUES as readonly string[]).includes(value),
+      "الشارة المحددة غير صالحة.",
+    )
+    .transform((value) =>
+      value ? (value as NonNullable<NormalizedProductInput["badge"]>) : null,
+    ),
+);
+
+const stockQuantityField = z
+  .unknown()
+  .optional()
+  .superRefine((value, ctx) => {
+    if (isEmpty(value)) {
+      ctx.addIssue({ code: "custom", message: "كمية المخزون مطلوبة." });
+      return;
+    }
+
+    if (parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.stockMax }) === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "كمية المخزون يجب أن تكون رقماً صحيحاً غير سالب.",
+      });
+    }
+  })
+  .transform(
+    (value) => parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.stockMax }) ?? 0,
+  );
+
+const skuField = z.preprocess(
+  (value) => trimmedString(value).toUpperCase(),
+  z
+    .string()
+    .superRefine((value, ctx) => {
+      if (!value) {
+        return;
+      }
+
+      if (value.length > PRODUCT_LIMITS.sku || !SKU_PATTERN.test(value)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "رمز SKU يقبل الأحرف اللاتينية والأرقام والرموز . _ - فقط.",
+        });
+      }
+    })
+    .transform((value) => (value ? value : null)),
+);
+
+const sortOrderField = z
+  .unknown()
+  .optional()
+  .superRefine((value, ctx) => {
+    if (isEmpty(value)) {
+      return;
+    }
+
+    if (parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.sortOrderMax }) === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "ترتيب الظهور يجب أن يكون رقماً صحيحاً من 0 إلى 999999.",
+      });
+    }
+  })
+  .transform((value) =>
+    isEmpty(value)
+      ? 0
+      : (parseStrictInteger(value, { min: 0, max: PRODUCT_LIMITS.sortOrderMax }) ?? 0),
+  );
+
+const categoryNameField = z.preprocess(
+  (value) => trimmedString(value),
+  z
+    .string()
+    .min(1, "اسم القسم مطلوب.")
+    .max(CATEGORY_LIMITS.name, `اسم القسم يجب ألا يتجاوز ${CATEGORY_LIMITS.name} حرفاً.`),
+);
+
+const categorySlugField = z.preprocess(
+  (value) => trimmedString(value).toLowerCase(),
+  z
+    .string()
+    .min(1, "الرابط المختصر للقسم مطلوب.")
+    .superRefine((value, ctx) => {
+      if (value.length > CATEGORY_LIMITS.slug) {
+        ctx.addIssue({
+          code: "custom",
+          message: `الرابط المختصر يجب ألا يتجاوز ${CATEGORY_LIMITS.slug} حرفاً.`,
+        });
+      } else if (!SLUG_PATTERN.test(value)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "الرابط المختصر يقبل الأحرف اللاتينية الصغيرة والأرقام والشرطات فقط.",
+        });
+      }
+    }),
+);
+
+const categoryDescriptionField = optionalTextField(
+  CATEGORY_LIMITS.description,
+  `وصف القسم يجب ألا يتجاوز ${CATEGORY_LIMITS.description} حرفاً.`,
+);
+
+const categorySortOrderField = z
+  .unknown()
+  .optional()
+  .superRefine((value, ctx) => {
+    if (isEmpty(value)) {
+      return;
+    }
+
+    if (parseStrictInteger(value, { min: 0, max: CATEGORY_LIMITS.sortOrderMax }) === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "ترتيب الظهور يجب أن يكون رقماً صحيحاً من 0 إلى 999999.",
+      });
+    }
+  })
+  .transform((value) =>
+    isEmpty(value)
+      ? 0
+      : (parseStrictInteger(value, { min: 0, max: CATEGORY_LIMITS.sortOrderMax }) ?? 0),
+  );
+
+const productBaseSchema = z
+  .object({
+    name: nameField,
+    slug: slugField,
+    subtitle: subtitleField,
+    description: descriptionField,
+    modelNumber: modelNumberField,
+    fabric: fabricField,
+    cut: cutField,
+    sleeve: sleeveField,
+    tarha: tarhaField,
+    categoryId: categoryIdField,
+    price: priceField,
+    compareAtPrice: compareAtPriceField,
+    badge: badgeField,
+    stockQuantity: stockQuantityField,
+    sku: skuField,
+    sortOrder: sortOrderField,
+    isFeatured: z.unknown().optional().transform((value) => value === true),
+    isPublished: z.unknown().optional().transform((value) => value === true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.compareAtPrice !== null && data.compareAtPrice <= data.price) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["compareAtPrice"],
+        message: "يجب أن يكون السعر السابق أكبر من السعر الحالي.",
+      });
+    }
+  });
+
+const categoryWriteSchema = z.object({
+  name: categoryNameField,
+  slug: categorySlugField,
+  description: categoryDescriptionField,
+  sortOrder: categorySortOrderField,
+  isActive: z.unknown().optional().transform((value) => value === true),
+});
+
 function parseVariantSku(raw: unknown): { readonly value: string | null; readonly error?: string } {
   const sku = trimmedString(raw).toUpperCase();
 
@@ -152,106 +468,15 @@ export function parseProductWriteInput(raw: unknown): ProductValidationResult {
   const input = raw as Partial<Record<keyof ProductWriteInput, unknown>>;
   const fieldErrors: Record<string, string> = {};
 
-  const name = trimmedString(input.name);
+  const baseResult = productBaseSchema.safeParse(raw);
 
-  if (!name) {
-    fieldErrors.name = "اسم المنتج مطلوب.";
-  } else if (name.length > PRODUCT_LIMITS.name) {
-    fieldErrors.name = `اسم المنتج يجب ألا يتجاوز ${PRODUCT_LIMITS.name} حرفاً.`;
-  }
+  if (!baseResult.success) {
+    for (const issue of baseResult.error.issues) {
+      const key = issue.path.length > 0 ? issue.path.map(String).join(".") : "_form";
 
-  const rawSlug = trimmedString(input.slug).toLowerCase();
-  let slug: string | null = null;
-
-  if (rawSlug) {
-    if (rawSlug.length > PRODUCT_LIMITS.slug) {
-      fieldErrors.slug = `الرابط المختصر يجب ألا يتجاوز ${PRODUCT_LIMITS.slug} حرفاً.`;
-    } else if (!SLUG_PATTERN.test(rawSlug)) {
-      fieldErrors.slug = "الرابط المختصر يقبل الأحرف اللاتينية الصغيرة والأرقام والشرطات فقط.";
-    } else {
-      slug = rawSlug;
-    }
-  }
-
-  const subtitle = trimmedString(input.subtitle);
-  if (subtitle.length > PRODUCT_LIMITS.subtitle) {
-    fieldErrors.subtitle = `الوصف المختصر يجب ألا يتجاوز ${PRODUCT_LIMITS.subtitle} حرفاً.`;
-  }
-
-  const description = trimmedString(input.description);
-  if (description.length > PRODUCT_LIMITS.description) {
-    fieldErrors.description = `الوصف يجب ألا يتجاوز ${PRODUCT_LIMITS.description} حرفاً.`;
-  }
-
-  const categoryId = trimmedString(input.categoryId);
-  if (!categoryId) {
-    fieldErrors.categoryId = "اختر تصنيف المنتج.";
-  } else if (!isDatabaseUuid(categoryId)) {
-    fieldErrors.categoryId = "التصنيف المحدد غير صالح.";
-  }
-
-  let price: number | null = null;
-  if (isEmpty(input.price)) {
-    fieldErrors.price = "السعر مطلوب.";
-  } else {
-    price = parseStrictInteger(input.price, { min: 0, max: PRODUCT_LIMITS.priceMax });
-    if (price === null) {
-      fieldErrors.price = "أدخل السعر رقماً صحيحاً بالريال اليمني (بدون كسور).";
-    }
-  }
-
-  let compareAtPrice: number | null = null;
-  if (!isEmpty(input.compareAtPrice)) {
-    compareAtPrice = parseStrictInteger(input.compareAtPrice, {
-      min: 0,
-      max: PRODUCT_LIMITS.priceMax,
-    });
-
-    if (compareAtPrice === null) {
-      fieldErrors.compareAtPrice = "أدخل السعر السابق رقماً صحيحاً بالريال اليمني.";
-    } else if (price !== null && compareAtPrice <= price) {
-      fieldErrors.compareAtPrice = "يجب أن يكون السعر السابق أكبر من السعر الحالي.";
-    }
-  }
-
-  const rawBadge = trimmedString(input.badge);
-  let badge: NormalizedProductInput["badge"] = null;
-  if (rawBadge) {
-    if ((PRODUCT_BADGE_VALUES as readonly string[]).includes(rawBadge)) {
-      badge = rawBadge as NonNullable<NormalizedProductInput["badge"]>;
-    } else {
-      fieldErrors.badge = "الشارة المحددة غير صالحة.";
-    }
-  }
-
-  let stockQuantity: number | null = null;
-  if (isEmpty(input.stockQuantity)) {
-    fieldErrors.stockQuantity = "كمية المخزون مطلوبة.";
-  } else {
-    stockQuantity = parseStrictInteger(input.stockQuantity, {
-      min: 0,
-      max: PRODUCT_LIMITS.stockMax,
-    });
-    if (stockQuantity === null) {
-      fieldErrors.stockQuantity = "كمية المخزون يجب أن تكون رقماً صحيحاً غير سالب.";
-    }
-  }
-
-  const productSku = parseVariantSku(input.sku);
-  if (productSku.error) {
-    fieldErrors.sku = productSku.error;
-  }
-
-  let sortOrder = 0;
-  if (!isEmpty(input.sortOrder)) {
-    const parsedSortOrder = parseStrictInteger(input.sortOrder, {
-      min: 0,
-      max: PRODUCT_LIMITS.sortOrderMax,
-    });
-    if (parsedSortOrder === null) {
-      fieldErrors.sortOrder = "ترتيب الظهور يجب أن يكون رقماً صحيحاً من 0 إلى 999999.";
-    } else {
-      sortOrder = parsedSortOrder;
+      if (!fieldErrors[key]) {
+        fieldErrors[key] = issue.message;
+      }
     }
   }
 
@@ -369,25 +594,67 @@ export function parseProductWriteInput(raw: unknown): ProductValidationResult {
     return { ok: false, fieldErrors };
   }
 
+  if (!baseResult.success) {
+    return {
+      ok: false,
+      fieldErrors: { _form: baseResult.error.issues[0]?.message ?? "بيانات المنتج غير صالحة." },
+    };
+  }
+
+  const data = baseResult.data;
+
   return {
     ok: true,
     data: {
-      name,
-      slug,
-      subtitle: subtitle || null,
-      description: description || null,
-      categoryId,
-      price: price as number,
-      compareAtPrice,
-      badge,
-      stockQuantity: stockQuantity as number,
-      sku: productSku.value,
-      sortOrder,
-      isFeatured: input.isFeatured === true,
-      isPublished: input.isPublished === true,
+      name: data.name,
+      slug: data.slug,
+      subtitle: data.subtitle,
+      description: data.description,
+      modelNumber: data.modelNumber,
+      fabric: data.fabric,
+      cut: data.cut,
+      sleeve: data.sleeve,
+      tarha: data.tarha,
+      categoryId: data.categoryId,
+      price: data.price,
+      compareAtPrice: data.compareAtPrice,
+      badge: data.badge,
+      stockQuantity: data.stockQuantity,
+      sku: data.sku,
+      sortOrder: data.sortOrder,
+      isFeatured: data.isFeatured,
+      isPublished: data.isPublished,
       variants,
     },
   };
+}
+
+/**
+ * يتحقق من مدخلات نموذج القسم ويطبّع الاسم والرابط والوصف والترتيب وحالة الظهور.
+ * أي حقل غير صالح يُعيد خطأً مرتبطاً باسم الحقل.
+ */
+export function parseCategoryWriteInput(raw: unknown): CategoryValidationResult {
+  if (!isRecord(raw)) {
+    return { ok: false, fieldErrors: { _form: "بيانات القسم غير صالحة." } };
+  }
+
+  const result = categoryWriteSchema.safeParse(raw);
+
+  if (!result.success) {
+    const fieldErrors: Record<string, string> = {};
+
+    for (const issue of result.error.issues) {
+      const key = issue.path.length > 0 ? issue.path.map(String).join(".") : "_form";
+
+      if (!fieldErrors[key]) {
+        fieldErrors[key] = issue.message;
+      }
+    }
+
+    return { ok: false, fieldErrors };
+  }
+
+  return { ok: true, data: result.data };
 }
 
 /** يحوّل اسم المنتج إلى جزء slug لاتيني آمن؛ يعيد نصاً فارغاً إن كان الاسم عربياً بالكامل. */

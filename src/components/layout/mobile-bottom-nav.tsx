@@ -9,12 +9,15 @@ import { useWishlist } from "@/components/wishlist/wishlist-provider";
 import { cn, formatItemCount } from "@/lib/utils";
 
 const ITEM_CLASS =
-  "flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors";
+  "flex flex-col items-center gap-1 py-2.5 text-2xs font-medium transition-colors";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { count, openCart } = useCart();
   const { count: wishlistCount, openWishlist } = useWishlist();
+
+  const isHome = pathname === "/";
+  const isAbayas = pathname === "/abayas" || pathname.startsWith("/abayas/");
 
   return (
     <nav
@@ -24,8 +27,11 @@ export function MobileBottomNav() {
       <div className="grid grid-cols-4">
         <Link
           href="/"
-          className={cn(ITEM_CLASS, pathname === "/" ? "text-gold-700" : "text-ink-500")}
-          aria-current={pathname === "/" ? "page" : undefined}
+          className={cn(
+            ITEM_CLASS,
+            isHome ? "text-burgundy-700" : "text-ink-500 hover:text-burgundy-700",
+          )}
+          aria-current={isHome ? "page" : undefined}
         >
           <Home className="size-5" aria-hidden="true" />
           الرئيسية
@@ -35,8 +41,9 @@ export function MobileBottomNav() {
           href="/abayas"
           className={cn(
             ITEM_CLASS,
-            pathname.startsWith("/abayas") ? "text-gold-700" : "text-ink-500 hover:text-ink-900",
+            isAbayas ? "text-burgundy-700" : "text-ink-500 hover:text-burgundy-700",
           )}
+          aria-current={isAbayas ? "page" : undefined}
         >
           <LayoutGrid className="size-5" aria-hidden="true" />
           العبايات
@@ -45,12 +52,12 @@ export function MobileBottomNav() {
         <button
           type="button"
           onClick={openWishlist}
-          className={cn(ITEM_CLASS, "text-ink-500 hover:text-ink-900")}
+          className={cn(ITEM_CLASS, "text-ink-500 hover:text-burgundy-700")}
           aria-label={`المفضلة — ${formatItemCount(wishlistCount)}`}
         >
           <span className="relative" aria-hidden="true">
             <Heart className="size-5" />
-            {wishlistCount > 0 ? <CountBadge value={wishlistCount} tone="rose" /> : null}
+            {wishlistCount > 0 ? <CountBadge value={wishlistCount} /> : null}
           </span>
           المفضلة
         </button>
@@ -58,12 +65,12 @@ export function MobileBottomNav() {
         <button
           type="button"
           onClick={openCart}
-          className={cn(ITEM_CLASS, "text-ink-500 hover:text-ink-900")}
+          className={cn(ITEM_CLASS, "text-ink-500 hover:text-burgundy-700")}
           aria-label={`السلة — ${formatItemCount(count)}`}
         >
           <span className="relative" aria-hidden="true">
             <ShoppingBag className="size-5" />
-            {count > 0 ? <CountBadge value={count} tone="gold" /> : null}
+            {count > 0 ? <CountBadge value={count} /> : null}
           </span>
           السلة
         </button>
@@ -72,14 +79,9 @@ export function MobileBottomNav() {
   );
 }
 
-function CountBadge({ value, tone }: { value: number; tone: "rose" | "gold" }) {
+function CountBadge({ value }: { value: number }) {
   return (
-    <span
-      className={cn(
-        "absolute -end-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full px-1 text-[9px] leading-4 font-bold",
-        tone === "rose" ? "bg-rose-600 text-white" : "bg-gold-500 text-ink-950",
-      )}
-    >
+    <span className="absolute -end-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-burgundy-700 px-1 text-[9px] leading-4 font-bold text-ivory-50">
       {value}
     </span>
   );

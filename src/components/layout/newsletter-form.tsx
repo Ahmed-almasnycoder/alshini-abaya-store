@@ -52,7 +52,7 @@ export function NewsletterForm({ className }: { className?: string }) {
           required
         />
       </div>
-      <Button type="submit" size="lg" variant="gold" className="shrink-0">
+      <Button type="submit" size="lg" variant="burgundy" className="shrink-0">
         اشتركي
         <ArrowLeft className="size-4" aria-hidden="true" />
       </Button>

@@ -108,6 +108,11 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
   );
   const [stockQuantity, setStockQuantity] = useState(product ? String(product.stockQuantity) : "0");
   const [sku, setSku] = useState(product?.sku ?? "");
+  const [modelNumber, setModelNumber] = useState(product?.modelNumber ?? "");
+  const [fabric, setFabric] = useState(product?.fabric ?? "");
+  const [cut, setCut] = useState(product?.cut ?? "");
+  const [sleeve, setSleeve] = useState(product?.sleeve ?? "");
+  const [tarha, setTarha] = useState(product?.tarha ?? "");
   const [sortOrder, setSortOrder] = useState(product ? String(product.sortOrder) : "0");
   const [badge, setBadge] = useState<string>(product?.badge ?? "");
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
@@ -589,6 +594,11 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
       slug,
       subtitle,
       description,
+      modelNumber: modelNumber.trim() === "" ? null : modelNumber,
+      fabric: fabric.trim() === "" ? null : fabric,
+      cut: cut.trim() === "" ? null : cut,
+      sleeve: sleeve.trim() === "" ? null : sleeve,
+      tarha: tarha.trim() === "" ? null : tarha,
       categoryId,
       price,
       compareAtPrice: compareAtPrice.trim() === "" ? null : compareAtPrice,
@@ -1061,6 +1071,146 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
                   className={cn(adminInputClass, fieldErrors.sku && adminErrorInputClass)}
                 />
               </AdminField>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="product-specs-heading"
+            className="rounded-[1.6rem] border border-ink-900/10 bg-white/85 p-5 shadow-soft sm:p-6"
+          >
+            <h2 id="product-specs-heading" className="font-display text-lg font-bold text-ink-950">
+              المواصفات
+            </h2>
+            <p className="mt-1 text-[11px] leading-6 text-ink-500">
+              حقول اختيارية تظهر في صفحة المنتج وتساعد في البحث، ولا تؤثر على المنتجات الحالية.
+              اللون والمقاسات تُدار من قسم المتغيرات أدناه.
+            </p>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <AdminField
+                id="product-model-number"
+                label="رقم الموديل"
+                optional
+                error={fieldErrors.modelNumber}
+                hint="معروض للعميلة وقابل للبحث (يختلف عن رمز SKU الداخلي)."
+              >
+                <input
+                  id="product-model-number"
+                  type="text"
+                  dir="ltr"
+                  value={modelNumber}
+                  maxLength={PRODUCT_LIMITS.modelNumber}
+                  disabled={controlsBusy}
+                  placeholder="مثال: SN-204"
+                  aria-invalid={fieldErrors.modelNumber ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.modelNumber ? "product-model-number-error" : undefined
+                  }
+                  onChange={(event) => {
+                    setModelNumber(event.target.value);
+                    clearFieldError("modelNumber");
+                  }}
+                  className={cn(adminInputClass, fieldErrors.modelNumber && adminErrorInputClass)}
+                />
+              </AdminField>
+
+              <AdminField
+                id="product-fabric"
+                label="القماش"
+                optional
+                error={fieldErrors.fabric}
+                hint="مثال: كريب ياباني، شيفون، حرير."
+              >
+                <input
+                  id="product-fabric"
+                  type="text"
+                  value={fabric}
+                  maxLength={PRODUCT_LIMITS.fabric}
+                  disabled={controlsBusy}
+                  placeholder="كريب ياباني فاخر"
+                  aria-invalid={fieldErrors.fabric ? true : undefined}
+                  aria-describedby={fieldErrors.fabric ? "product-fabric-error" : undefined}
+                  onChange={(event) => {
+                    setFabric(event.target.value);
+                    clearFieldError("fabric");
+                  }}
+                  className={cn(adminInputClass, fieldErrors.fabric && adminErrorInputClass)}
+                />
+              </AdminField>
+
+              <AdminField
+                id="product-cut"
+                label="القصة"
+                optional
+                error={fieldErrors.cut}
+                hint="مثال: مستقيمة، كلوش، واسعة، بشت."
+              >
+                <input
+                  id="product-cut"
+                  type="text"
+                  value={cut}
+                  maxLength={PRODUCT_LIMITS.cut}
+                  disabled={controlsBusy}
+                  placeholder="كلوش"
+                  aria-invalid={fieldErrors.cut ? true : undefined}
+                  aria-describedby={fieldErrors.cut ? "product-cut-error" : undefined}
+                  onChange={(event) => {
+                    setCut(event.target.value);
+                    clearFieldError("cut");
+                  }}
+                  className={cn(adminInputClass, fieldErrors.cut && adminErrorInputClass)}
+                />
+              </AdminField>
+
+              <AdminField
+                id="product-sleeve"
+                label="الكم"
+                optional
+                error={fieldErrors.sleeve}
+                hint="مثال: واسع، ضيق، فراشة، مطرز."
+              >
+                <input
+                  id="product-sleeve"
+                  type="text"
+                  value={sleeve}
+                  maxLength={PRODUCT_LIMITS.sleeve}
+                  disabled={controlsBusy}
+                  placeholder="واسع بحاشية مطرزة"
+                  aria-invalid={fieldErrors.sleeve ? true : undefined}
+                  aria-describedby={fieldErrors.sleeve ? "product-sleeve-error" : undefined}
+                  onChange={(event) => {
+                    setSleeve(event.target.value);
+                    clearFieldError("sleeve");
+                  }}
+                  className={cn(adminInputClass, fieldErrors.sleeve && adminErrorInputClass)}
+                />
+              </AdminField>
+
+              <div className="sm:col-span-2">
+                <AdminField
+                  id="product-tarha"
+                  label="الطرحة"
+                  optional
+                  error={fieldErrors.tarha}
+                  hint="مثال: طرحة شيفون سوداء مرفقة بنفس التطريز، أو بدون طرحة."
+                >
+                  <input
+                    id="product-tarha"
+                    type="text"
+                    value={tarha}
+                    maxLength={PRODUCT_LIMITS.tarha}
+                    disabled={controlsBusy}
+                    placeholder="طرحة مرفقة"
+                    aria-invalid={fieldErrors.tarha ? true : undefined}
+                    aria-describedby={fieldErrors.tarha ? "product-tarha-error" : undefined}
+                    onChange={(event) => {
+                      setTarha(event.target.value);
+                      clearFieldError("tarha");
+                    }}
+                    className={cn(adminInputClass, fieldErrors.tarha && adminErrorInputClass)}
+                  />
+                </AdminField>
+              </div>
             </div>
           </section>
 

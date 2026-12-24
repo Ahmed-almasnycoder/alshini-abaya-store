@@ -4,33 +4,40 @@ import { AddToCartButton } from "@/components/product/add-to-cart-button";
 import { ProductImage } from "@/components/product/product-image";
 import { WishlistButton } from "@/components/product/wishlist-button";
 import { Badge } from "@/components/ui/badge";
-import { Rating } from "@/components/ui/rating";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductBadge, ProductCardData } from "@/types/domain";
 
-const BADGE_VARIANTS: Record<ProductBadge, "ink" | "gold" | "rose" | "outline"> = {
-  جديد: "ink",
-  "الأكثر مبيعاً": "gold",
-  خصم: "rose",
+const BADGE_VARIANTS: Record<Exclude<ProductBadge, "الأكثر مبيعاً">, "burgundy" | "ink" | "outline"> = {
+  جديد: "burgundy",
+  خصم: "ink",
   حصري: "outline",
 };
+
+const MEDIA_ASPECT = {
+  "4/5": "aspect-[4/5]",
+  "2/3": "aspect-[2/3]",
+} as const;
 
 type ProductCardProps = {
   product: ProductCardData;
   className?: string;
+  mediaAspect?: keyof typeof MEDIA_ASPECT;
 };
 
-export function ProductCard({ product, className }: ProductCardProps) {
+export function ProductCard({ product, className, mediaAspect = "4/5" }: ProductCardProps) {
   const discount = product.compareAtPrice
     ? Math.round((1 - product.price / product.compareAtPrice) * 100)
     : 0;
+  // شارة «الأكثر مبيعاً» لا تُعرض دون أرقام مبيعات حقيقية.
+  const badge =
+    product.badge && product.badge !== "الأكثر مبيعاً" ? product.badge : null;
 
   return (
     <article className={cn("group relative flex h-full flex-col", className)}>
       <div className="relative overflow-hidden rounded-[1.35rem]">
         <Link
           href={`/products/${product.slug}`}
-          className="block aspect-[4/5] overflow-hidden"
+          className={cn("block overflow-hidden", MEDIA_ASPECT[mediaAspect])}
           aria-label={`عرض ${product.name}`}
         >
           <div className="h-full w-full transition-transform duration-[900ms] ease-out group-hover:scale-[1.035]">
@@ -44,10 +51,10 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </Link>
 
         <div className="absolute start-3 top-3 flex flex-col items-start gap-1.5">
-          {product.badge ? (
-            <Badge variant={BADGE_VARIANTS[product.badge]}>{product.badge}</Badge>
+          {badge ? (
+            <Badge variant={BADGE_VARIANTS[badge]}>{badge}</Badge>
           ) : null}
-          {discount > 0 ? <Badge variant="rose">خصم {discount}%</Badge> : null}
+          {discount > 0 ? <Badge variant="ink">خصم {discount}%</Badge> : null}
         </div>
 
         <WishlistButton product={product} className="absolute end-3 top-3" />
@@ -58,20 +65,18 @@ export function ProductCard({ product, className }: ProductCardProps) {
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 pt-4">
-        <p className="text-[10px] font-medium tracking-[0.14em] text-gold-700">
+        <p className="text-[10px] font-medium tracking-[0.14em] text-burgundy-600">
           {product.subtitle}
         </p>
 
         <h3 className="text-[15px] leading-6 font-semibold text-ink-950">
           <Link
             href={`/products/${product.slug}`}
-            className="transition-colors hover:text-gold-800"
+            className="transition-colors hover:text-burgundy-700"
           >
             {product.name}
           </Link>
         </h3>
-
-        <Rating value={product.rating} count={product.reviews} className="mt-0.5" />
 
         <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-2">
           <span className="font-display text-[17px] font-bold text-ink-950">

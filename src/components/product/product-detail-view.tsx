@@ -42,13 +42,13 @@ export async function ProductDetailView({ params }: ProductDetailViewProps) {
         >
           <Link
             href="/"
-            className="inline-flex items-center gap-1 transition-colors hover:text-gold-700"
+            className="inline-flex items-center gap-1 transition-colors hover:text-burgundy-700"
           >
             <Home className="size-3" aria-hidden="true" />
             الرئيسية
           </Link>
           <ChevronLeft className="size-3 text-ink-300" aria-hidden="true" />
-          <Link href={department?.href ?? "/"} className="transition-colors hover:text-gold-700">
+          <Link href={department?.href ?? "/"} className="transition-colors hover:text-burgundy-700">
             {department?.name ?? product.categoryName}
           </Link>
           <ChevronLeft className="size-3 text-ink-300" aria-hidden="true" />
@@ -85,7 +85,7 @@ export async function ProductDetailView({ params }: ProductDetailViewProps) {
               eyebrow="من نفس القسم"
               title={
                 <>
-                  قد يعجبك <span className="text-gold-gradient">أيضاً</span>
+                  قد يعجبك <span className="text-burgundy-700">أيضاً</span>
                 </>
               }
               action={{

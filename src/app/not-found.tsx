@@ -16,7 +16,7 @@ export default function NotFound() {
           ربما تغيّر الرابط أو حُذفت الصفحة. عودي إلى الرئيسية لاستكشاف تشكيلة الصيني للعبايات.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Button asChild variant="gold">
+          <Button asChild variant="burgundy">
             <Link href="/">
               <Home className="size-4" aria-hidden="true" />
               الصفحة الرئيسية

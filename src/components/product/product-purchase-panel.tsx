@@ -6,14 +6,12 @@ import { ShieldCheck, Truck } from "lucide-react";
 import { AddToCartButton } from "@/components/product/add-to-cart-button";
 import { WishlistButton } from "@/components/product/wishlist-button";
 import { Badge } from "@/components/ui/badge";
-import { Rating } from "@/components/ui/rating";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductBadge, ProductDetail } from "@/types/domain";
 
-const BADGE_VARIANTS: Record<ProductBadge, "ink" | "gold" | "rose" | "outline"> = {
-  جديد: "ink",
-  "الأكثر مبيعاً": "gold",
-  خصم: "rose",
+const BADGE_VARIANTS: Record<Exclude<ProductBadge, "الأكثر مبيعاً">, "burgundy" | "ink" | "outline"> = {
+  جديد: "burgundy",
+  خصم: "ink",
   حصري: "outline",
 };
 
@@ -62,24 +60,20 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
   const variantLabel = selectedVariant
     ? [selectedVariant.size, selectedVariant.colorName].filter(Boolean).join(" · ")
     : undefined;
+  const badge =
+    product.badge && product.badge !== "الأكثر مبيعاً" ? product.badge : null;
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        {product.badge ? (
-          <Badge variant={BADGE_VARIANTS[product.badge]}>{product.badge}</Badge>
-        ) : null}
-        {discount > 0 ? <Badge variant="rose">خصم {discount}%</Badge> : null}
-        <span className="text-[10px] tracking-[0.14em] text-gold-700">{product.subtitle}</span>
+        {badge ? <Badge variant={BADGE_VARIANTS[badge]}>{badge}</Badge> : null}
+        {discount > 0 ? <Badge variant="ink">خصم {discount}%</Badge> : null}
+        <span className="text-[10px] tracking-[0.14em] text-burgundy-600">{product.subtitle}</span>
       </div>
 
       <h1 className="mt-4 font-display text-3xl leading-tight font-bold text-ink-950 sm:text-4xl">
         {product.name}
       </h1>
-
-      <div className="mt-3">
-        <Rating value={product.rating} count={product.reviews} />
-      </div>
 
       <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-display text-2xl font-bold text-ink-950">{formatPrice(price)}</span>
@@ -90,9 +84,9 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
 
       <p className="mt-3 text-xs font-semibold">
         {available ? (
-          <span className="text-sage-700">متوفر للطلب</span>
+          <span className="text-sage-600">متوفر للطلب</span>
         ) : (
-          <span className="text-rose-600">غير متوفر حالياً</span>
+          <span className="text-burgundy-700">غير متوفر حالياً</span>
         )}
       </p>
 
@@ -110,7 +104,7 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
                   "min-w-12 rounded-full border px-4 py-2 text-xs font-medium transition-colors",
                   selectedSize === size
                     ? "border-ink-950 bg-ink-950 text-ivory-50"
-                    : "border-ink-900/15 bg-white/70 text-ink-700 hover:border-gold-500 hover:text-gold-800",
+                    : "border-ink-900/15 bg-white/70 text-ink-700 hover:border-burgundy-500 hover:text-burgundy-700",
                 )}
               >
                 {size}
@@ -137,7 +131,7 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
                 className={cn(
                   "grid size-9 place-items-center rounded-full border-2 transition-colors",
                   selectedColor === color.name
-                    ? "border-gold-600"
+                    ? "border-burgundy-600"
                     : "border-transparent hover:border-ink-900/15",
                 )}
               >
@@ -163,7 +157,7 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
                 }
               : undefined
           }
-          buttonVariant="gold"
+          buttonVariant="burgundy"
           size="lg"
           disabled={!available}
           className="min-w-44 flex-1"
@@ -176,11 +170,11 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
 
       <ul className="mt-8 grid gap-2.5 border-t border-ink-900/10 pt-6 text-[11px] leading-6 text-ink-500">
         <li className="flex items-center gap-2">
-          <Truck className="size-4 text-gold-700" aria-hidden="true" />
+          <Truck className="size-4 text-burgundy-600" aria-hidden="true" />
           توصيل إلى جميع المحافظات اليمنية — الدفع عند الاستلام أو تحويل بنكي.
         </li>
         <li className="flex items-center gap-2">
-          <ShieldCheck className="size-4 text-gold-700" aria-hidden="true" />
+          <ShieldCheck className="size-4 text-burgundy-600" aria-hidden="true" />
           استبدال خلال 3 أيام — الأسعار بالريال اليمني.
         </li>
       </ul>

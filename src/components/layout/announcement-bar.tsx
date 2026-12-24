@@ -11,8 +11,8 @@ export function AnnouncementBar() {
         <div className="flex w-max animate-marquee-rtl items-center whitespace-nowrap hover:[animation-play-state:paused]">
           {track.map((text, index) => (
             <span key={`${text}-${index}`} className="flex items-center gap-8 px-5">
-              <span className="text-[10.5px] tracking-wide text-ivory-100/80">{text}</span>
-              <span className="text-[9px] text-gold-500/80">✦</span>
+              <span className="text-2xs text-ivory-100/80">{text}</span>
+              <span className="text-[9px] text-burgundy-300/80">✦</span>
             </span>
           ))}
         </div>

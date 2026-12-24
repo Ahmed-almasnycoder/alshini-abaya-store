@@ -76,7 +76,9 @@ test("الكتالوج والإدارة: استعلامات العبايات ف�
   assert.match(adminService, /\.eq\("department", "abayas"\)/);
 
   const demo = read("src/data/demo/products.ts");
-  assert.equal([...demo.matchAll(/category:\s*"abayas"/g)].length, 4);
+  const demoCount = [...demo.matchAll(/id:\s*"demo-\d+"/g)].length;
+  assert.ok(demoCount >= 4);
+  assert.equal([...demo.matchAll(/category:\s*"abayas"/g)].length, demoCount);
   assert.doesNotMatch(demo, /cosmetics|accessories/);
 
   assert.equal(existsSync(join(ROOT, "src/data/demo/products.ts")), true);

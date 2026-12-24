@@ -8,13 +8,13 @@ import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { NAV_LINKS, STORE } from "@/lib/constants";
+import { ABAYAS_SUBCATEGORIES, NAV_LINKS, STORE } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
-const MENU_LINKS = [
-  ...NAV_LINKS,
+const SECONDARY_LINKS = [
   { label: "حسابي", href: "/account" },
   { label: "الأسئلة الشائعة", href: "/#faq" },
-];
+] as const;
 
 type MobileMenuProps = {
   open: boolean;
@@ -22,12 +22,60 @@ type MobileMenuProps = {
   adminItem?: React.ReactNode;
 };
 
+function isMenuLinkActive(
+  href: string,
+  pathname: string,
+  hash: string,
+  activeCategory: string | null,
+) {
+  if (href.startsWith("/#")) {
+    return pathname === "/" && hash === href.slice(1);
+  }
+
+  if (href === "/abayas") {
+    return pathname === "/abayas" && !activeCategory;
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
   const pathname = usePathname();
+  const [hash, setHash] = React.useState("");
+  const [activeCategory, setActiveCategory] = React.useState<string | null>(null);
+
+  const syncLocation = React.useCallback(() => {
+    setHash(window.location.hash);
+    setActiveCategory(
+      pathname === "/abayas"
+        ? new URLSearchParams(window.location.search).get("category")
+        : null,
+    );
+  }, [pathname]);
 
   React.useEffect(() => {
     onOpenChange(false);
   }, [pathname, onOpenChange]);
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(syncLocation, 0);
+    window.addEventListener("hashchange", syncLocation);
+    window.addEventListener("popstate", syncLocation);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", syncLocation);
+      window.removeEventListener("popstate", syncLocation);
+    };
+  }, [syncLocation]);
+
+  React.useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const timer = window.setTimeout(syncLocation, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, syncLocation]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -43,25 +91,139 @@ export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
 
         <nav className="flex-1 overflow-y-auto p-4" aria-label="تنقل الجوال">
           <ul className="space-y-1">
-            {MENU_LINKS.map((link, index) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={() => onOpenChange(false)}
-                  className="group flex items-center justify-between rounded-2xl px-4 py-3.5 transition-colors hover:bg-ivory-200"
-                >
-                  <span className="flex items-baseline gap-3">
-                    <span className="font-display text-[11px] text-gold-600">
-                      {String(index + 1).padStart(2, "0")}
+            {NAV_LINKS.map((link, index) => {
+              const active = isMenuLinkActive(link.href, pathname, hash, activeCategory);
+
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => {
+                      if (link.href.startsWith("/#")) {
+                        setHash(link.href.slice(1));
+                      }
+                      onOpenChange(false);
+                    }}
+                    className={cn(
+                      "group flex items-center justify-between rounded-2xl px-4 py-3.5 transition-colors",
+                      active ? "bg-burgundy-50" : "hover:bg-ivory-200",
+                    )}
+                  >
+                    <span className="flex items-baseline gap-3">
+                      <span
+                        className={cn(
+                          "font-display text-2xs",
+                          active ? "text-burgundy-700" : "text-burgundy-600",
+                        )}
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-display text-lg font-semibold",
+                          active ? "text-burgundy-800" : "text-ink-950",
+                        )}
+                      >
+                        {link.label}
+                      </span>
                     </span>
-                    <span className="font-display text-lg font-semibold text-ink-950">
-                      {link.label}
+                    <ArrowLeft
+                      className={cn(
+                        "size-4 transition-all duration-300",
+                        active
+                          ? "text-burgundy-700"
+                          : "text-ink-300 group-hover:-translate-x-1 group-hover:text-burgundy-600",
+                      )}
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-4 border-t border-ink-900/10 pt-4">
+            <p className="px-4 text-2xs font-semibold text-burgundy-700">الأقسام</p>
+            <ul className="mt-2 grid grid-cols-2 gap-1.5" aria-label="أقسام العبايات">
+              {ABAYAS_SUBCATEGORIES.map((category) => {
+                const active = pathname === "/abayas" && activeCategory === category.slug;
+
+                return (
+                  <li key={category.slug}>
+                    <Link
+                      href={category.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        setActiveCategory(category.slug);
+                        onOpenChange(false);
+                      }}
+                      className={cn(
+                        "flex min-h-11 items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-xs font-medium transition-colors",
+                        active
+                          ? "border-burgundy-700 bg-burgundy-700 text-ivory-50"
+                          : "border-ink-900/10 bg-white/60 text-ink-700 hover:border-burgundy-500/40 hover:text-burgundy-700",
+                      )}
+                    >
+                      <span>{category.name}</span>
+                      <span
+                        className={cn(
+                          "size-1.5 shrink-0 rounded-full",
+                          active ? "bg-ivory-50" : "bg-burgundy-300",
+                        )}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <ul className="mt-4 space-y-1 border-t border-ink-900/10 pt-4">
+            {SECONDARY_LINKS.map((link, index) => {
+              const active = isMenuLinkActive(link.href, pathname, hash, activeCategory);
+
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => {
+                      if (link.href.startsWith("/#")) {
+                        setHash(link.href.slice(1));
+                      }
+                      onOpenChange(false);
+                    }}
+                    className={cn(
+                      "group flex items-center justify-between rounded-2xl px-4 py-3.5 transition-colors",
+                      active ? "bg-burgundy-50" : "hover:bg-ivory-200",
+                    )}
+                  >
+                    <span className="flex items-baseline gap-3">
+                      <span className="font-display text-2xs text-burgundy-600">
+                        {String(NAV_LINKS.length + index + 1).padStart(2, "0")}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-display text-lg font-semibold",
+                          active ? "text-burgundy-800" : "text-ink-950",
+                        )}
+                      >
+                        {link.label}
+                      </span>
                     </span>
-                  </span>
-                  <ArrowLeft className="size-4 text-ink-300 transition-all duration-300 group-hover:-translate-x-1 group-hover:text-gold-600" />
-                </Link>
-              </li>
-            ))}
+                    <ArrowLeft
+                      className={cn(
+                        "size-4 transition-all duration-300",
+                        active
+                          ? "text-burgundy-700"
+                          : "text-ink-300 group-hover:-translate-x-1 group-hover:text-burgundy-600",
+                      )}
+                    />
+                  </Link>
+                </li>
+              );
+            })}
             {adminItem}
           </ul>
         </nav>
@@ -72,14 +234,14 @@ export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
             href={`https://wa.me/${STORE.whatsapp}`}
             target="_blank"
             rel="noreferrer"
-            className={buttonVariants({ variant: "primary", className: "w-full" })}
+            className={buttonVariants({ variant: "burgundy", className: "w-full" })}
           >
             <MessageCircle className="size-4" aria-hidden="true" />
             واتساب المتجر
           </a>
           <a
             href={`tel:${STORE.phone.replace(/\s/g, "")}`}
-            className="flex items-center justify-center gap-2 text-xs text-ink-500 transition-colors hover:text-gold-700"
+            className="flex min-h-11 items-center justify-center gap-2 text-xs text-ink-500 transition-colors hover:text-burgundy-700"
           >
             <Phone className="size-3.5" aria-hidden="true" />
             <span dir="ltr">{STORE.phone}</span>

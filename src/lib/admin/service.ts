@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isMissingColumnError, pickProductSpecs, PRODUCT_SPEC_COLUMNS } from "@/lib/catalog/specs";
 import { logServerError } from "@/lib/supabase/errors";
 import { getPublicStorageUrl } from "@/lib/supabase/storage";
 import type {
@@ -18,9 +19,12 @@ import type {
 import { getAdminContext } from "./auth";
 import { revalidateCatalogCache } from "./cache";
 import {
+  CATEGORY_IMAGE_BUCKET,
   MAX_PRODUCT_IMAGES,
   PRODUCT_IMAGE_BUCKET,
+  buildCategoryImageStoragePath,
   buildProductImageStoragePath,
+  isOwnedCategoryImagePath,
   isOwnedProductImagePath,
   validateProductImageFile,
 } from "./image-validation";
@@ -33,13 +37,24 @@ import type {
   AdminProductImage,
   AdminProductListItem,
   AdminProductVariant,
+  CategorySaveResult,
   NormalizedProductVariant,
   ProductSaveResult,
   ProductWriteInput,
 } from "./types";
-import { isDatabaseUuid, parseProductWriteInput, slugifyProductName } from "./validation";
+import {
+  isDatabaseUuid,
+  parseCategoryWriteInput,
+  parseProductWriteInput,
+  slugifyProductName,
+} from "./validation";
 
 type AdminSupabase = SupabaseClient<Database>;
+
+const ADMIN_PRODUCT_DETAIL_BASE_SELECT =
+  "id, category_id, slug, name, subtitle, description, price, compare_at_price, badge, stock_quantity, sku, is_featured, is_published, is_active, sort_order, published_at, created_at, updated_at";
+
+const ADMIN_PRODUCT_DETAIL_SELECT = `${ADMIN_PRODUCT_DETAIL_BASE_SELECT}, ${PRODUCT_SPEC_COLUMNS.join(", ")}`;
 
 export type AdminListResult<T> =
   { readonly ok: true; readonly items: readonly T[] } | AdminActionResultFailure;
@@ -55,6 +70,10 @@ function failure(
   fieldErrors?: Readonly<Record<string, string>>,
 ): AdminActionResultFailure {
   return fieldErrors ? { ok: false, code, message, fieldErrors } : { ok: false, code, message };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isUniqueViolation(error: { code?: string | null; message?: string | null } | null) {
@@ -157,17 +176,52 @@ async function fetchProductSlug(
   return data?.slug ?? null;
 }
 
+/**
+ * يقرأ صف المنتج مع حقول المواصفات إن كانت الأعمدة مطبقة، ويعود تلقائياً
+ * إلى الأعمدة الأساسية قبل تطبيق migration المرحلة الأولى (توافق الإنتاج).
+ */
+async function fetchAdminProductRow(supabase: AdminSupabase, productId: string) {
+  const full = await supabase
+    .from("products")
+    .select(ADMIN_PRODUCT_DETAIL_SELECT)
+    .eq("id", productId)
+    .maybeSingle();
+
+  if (!full.error || !isMissingColumnError(full.error, PRODUCT_SPEC_COLUMNS)) {
+    return full;
+  }
+
+  return supabase
+    .from("products")
+    .select(ADMIN_PRODUCT_DETAIL_BASE_SELECT)
+    .eq("id", productId)
+    .maybeSingle();
+}
+
+/** هل أعمدة المواصفات الجديدة مطبقة في قاعدة البيانات المتصلة؟ */
+async function hasProductSpecColumns(supabase: AdminSupabase): Promise<boolean> {
+  const { error } = await supabase
+    .from("products")
+    .select("id, model_number", { head: true })
+    .limit(1);
+
+  if (!error) {
+    return true;
+  }
+
+  if (isMissingColumnError(error, ["model_number"])) {
+    return false;
+  }
+
+  logServerError("admin:products-spec-columns-check", error);
+  return false;
+}
+
 async function mapProductDetail(
   supabase: AdminSupabase,
   productId: string,
 ): Promise<AdminItemResult<AdminProductDetail>> {
-  const { data: product, error } = await supabase
-    .from("products")
-    .select(
-      "id, category_id, slug, name, subtitle, description, price, compare_at_price, badge, stock_quantity, sku, is_featured, is_published, is_active, sort_order, published_at, created_at, updated_at",
-    )
-    .eq("id", productId)
-    .maybeSingle();
+  const { data: product, error } = await fetchAdminProductRow(supabase, productId);
 
   if (error) {
     logServerError("admin:products-detail", error);
@@ -228,6 +282,7 @@ async function mapProductDetail(
   );
 
   const row = product as unknown as ProductRow;
+  const specs = pickProductSpecs(row);
 
   return {
     ok: true,
@@ -238,6 +293,11 @@ async function mapProductDetail(
       name: row.name,
       subtitle: row.subtitle,
       description: row.description,
+      modelNumber: specs.modelNumber,
+      fabric: specs.fabric,
+      cut: specs.cut,
+      sleeve: specs.sleeve,
+      tarha: specs.tarha,
       price: row.price,
       compareAtPrice: row.compare_at_price,
       badge: row.badge as ProductBadgeDb | null,
@@ -278,12 +338,23 @@ export async function listAdminCategories(): Promise<AdminListResult<AdminCatego
     return auth;
   }
 
-  const { data, error } = await auth.context.supabase
+  let result = await auth.context.supabase
     .from("categories")
-    .select("id, department, slug, name, is_active")
+    .select("id, department, slug, name, description, image_path, is_active, sort_order")
     .eq("department", "abayas")
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
+
+  if (result.error && isMissingColumnError(result.error, ["image_path"])) {
+    result = await auth.context.supabase
+      .from("categories")
+      .select("id, department, slug, name, description, is_active, sort_order")
+      .eq("department", "abayas")
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }) as typeof result;
+  }
+
+  const { data, error } = result;
 
   if (error) {
     logServerError("admin:categories-list", error);
@@ -291,16 +362,380 @@ export async function listAdminCategories(): Promise<AdminListResult<AdminCatego
   }
 
   const items = (
-    (data ?? []) as Pick<CategoryRow, "id" | "department" | "slug" | "name" | "is_active">[]
+    (data ?? []) as Pick<
+      CategoryRow,
+      "id" | "department" | "slug" | "name" | "description" | "image_path" | "is_active" | "sort_order"
+    >[]
   ).map((category) => ({
     id: category.id,
     department: category.department,
     slug: category.slug,
     name: category.name,
+    description: category.description,
+    imagePath: category.image_path,
+    imageUrl: category.image_path
+      ? getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, category.image_path)
+      : null,
     isActive: category.is_active,
+    sortOrder: category.sort_order,
   }));
 
   return { ok: true, items };
+}
+
+export async function getAdminCategory(idRaw: string): Promise<AdminItemResult<AdminCategory>> {
+  const auth = await getAdminContext();
+  if (!auth.ok) return auth;
+  const id = idRaw.trim().toLowerCase();
+  if (!isDatabaseUuid(id)) return failure("not_found", "القسم المطلوب غير موجود.");
+  let result = await auth.context.supabase
+    .from("categories")
+    .select("id, department, slug, name, description, image_path, is_active, sort_order")
+    .eq("id", id)
+    .eq("department", "abayas")
+    .maybeSingle();
+  if (result.error && isMissingColumnError(result.error, ["image_path"])) {
+    result = (await auth.context.supabase
+      .from("categories")
+      .select("id, department, slug, name, description, is_active, sort_order")
+      .eq("id", id)
+      .eq("department", "abayas")
+      .maybeSingle()) as typeof result;
+  }
+  const { data, error } = result;
+  if (error) {
+    logServerError("admin:category-get", error);
+    return failure("unavailable", "تعذّر تحميل بيانات القسم حالياً.");
+  }
+  if (!data) return failure("not_found", "القسم المطلوب غير موجود.");
+  const row = data as unknown as CategoryRow;
+  return {
+    ok: true,
+    item: {
+      id: row.id,
+      department: row.department,
+      slug: row.slug,
+      name: row.name,
+      description: row.description,
+      imagePath: row.image_path,
+      imageUrl: row.image_path ? getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, row.image_path) : null,
+      isActive: row.is_active,
+      sortOrder: row.sort_order,
+    },
+  };
+}
+
+function mapCategoryWriteError(
+  error: { code?: string | null; message?: string | null } | null,
+): AdminActionResultFailure {
+  if (isUniqueViolation(error)) {
+    return failure("conflict", "الرابط المختصر مستخدم مسبقاً.", {
+      slug: "الرابط المختصر مستخدم مسبقاً لقسم آخر.",
+    });
+  }
+  if (error?.code === "23514") {
+    return failure("invalid_input", "بعض القيم لا تحقق قيود قاعدة البيانات.");
+  }
+  if (error?.code === "42501") {
+    return failure("forbidden", "لا تملكين صلاحية تنفيذ هذه العملية.");
+  }
+  return failure("save_failed", "تعذّر حفظ القسم. حاولي مجدداً بعد قليل.");
+}
+
+export async function saveAdminCategory(rawInput: unknown): Promise<CategorySaveResult> {
+  const auth = await getAdminContext();
+  if (!auth.ok) return auth;
+
+  const parsed = parseCategoryWriteInput(rawInput);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      code: "invalid_input",
+      message: "راجعي الحقول المحددة ثم أعيدي المحاولة.",
+      fieldErrors: parsed.fieldErrors,
+    };
+  }
+  const data = parsed.data;
+  const input = isRecord(rawInput) ? (rawInput as Record<string, unknown>) : {};
+  const idRaw = typeof input.id === "string" ? input.id.trim().toLowerCase() : "";
+  if (idRaw && !isDatabaseUuid(idRaw)) {
+    return failure("not_found", "القسم المطلوب غير موجود.");
+  }
+  const id = isDatabaseUuid(idRaw) ? idRaw : null;
+
+  const { supabase } = auth.context;
+
+  if (id) {
+    const { data: existing, error: existingError } = await supabase
+      .from("categories")
+      .select("id, slug, department")
+      .eq("id", id)
+      .maybeSingle();
+    if (existingError) {
+      logServerError("admin:category-existing", existingError);
+      return failure("unavailable", "تعذّر التحقق من القسم الحالي.");
+    }
+    if (!existing || (existing as { department: string }).department !== "abayas") {
+      return failure("not_found", "القسم المطلوب غير موجود.");
+    }
+    const row = existing as unknown as CategoryRow;
+    if (row.slug === "abayas") {
+      return {
+        ok: false,
+        code: "invalid_input",
+        message: "التصنيف الجذري للعبايات ثابت ولا يُعدَّل من لوحة الأقسام.",
+        fieldErrors: { _form: "التصنيف الجذري \"abayas\" محمي ولا يمكن تعديله." },
+      };
+    }
+  }
+
+  let slugQuery = supabase
+    .from("categories")
+    .select("id")
+    .eq("department", "abayas")
+    .eq("slug", data.slug)
+    .limit(1);
+  if (id) slugQuery = slugQuery.neq("id", id);
+  const { data: dup, error: dupError } = await slugQuery;
+  if (dupError) {
+    logServerError("admin:category-slug-check", dupError);
+    return failure("unavailable", "تعذّر التحقق من الرابط المختصر حالياً.");
+  }
+  if (dup && dup.length > 0) {
+    return {
+      ok: false,
+      code: "conflict",
+      message: "الرابط المختصر مستخدم مسبقاً.",
+      fieldErrors: { slug: "الرابط المختصر مستخدم مسبقاً لقسم آخر." },
+    };
+  }
+
+  const payload = {
+    department: "abayas",
+    slug: data.slug,
+    name: data.name,
+    description: data.description,
+    sort_order: data.sortOrder,
+    is_active: data.isActive,
+  };
+
+  let categoryId = id;
+  let created = false;
+
+  if (id) {
+    const { error } = await supabase
+      .from("categories")
+      .update(payload)
+      .eq("id", id)
+      .eq("department", "abayas");
+    if (error) {
+      logServerError("admin:category-update", error);
+      return mapCategoryWriteError(error);
+    }
+  } else {
+    const { data: inserted, error } = await supabase
+      .from("categories")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (error || !inserted) {
+      logServerError("admin:category-insert", error);
+      return mapCategoryWriteError(error);
+    }
+    categoryId = (inserted as { id: string }).id;
+    created = true;
+  }
+
+  revalidateCatalogCache();
+  return {
+    ok: true,
+    categoryId: categoryId!,
+    slug: data.slug,
+    created,
+    message: created ? "تم إنشاء القسم بنجاح." : "تم حفظ بيانات القسم بنجاح.",
+  };
+}
+
+export async function setAdminCategoryActive(
+  categoryIdRaw: string,
+  isActive: boolean,
+): Promise<AdminActionResult> {
+  const auth = await getAdminContext();
+  if (!auth.ok) return auth;
+  const categoryId = categoryIdRaw.trim().toLowerCase();
+  if (!isDatabaseUuid(categoryId)) return failure("not_found", "القسم المطلوب غير موجود.");
+
+  const { data: existing, error: existingError } = await auth.context.supabase
+    .from("categories")
+    .select("id, slug, department, is_active")
+    .eq("id", categoryId)
+    .maybeSingle();
+  if (existingError) {
+    logServerError("admin:category-active-check", existingError);
+    return failure("unavailable", "تعذّر التحقق من القسم حالياً.");
+  }
+  if (!existing || (existing as { department: string }).department !== "abayas") {
+    return failure("not_found", "القسم المطلوب غير موجود.");
+  }
+  const row = existing as unknown as CategoryRow;
+  if (row.slug === "abayas" && !isActive) {
+    return failure("invalid_input", "لا يمكن إخفاء التصنيف الجذري للعبايات.");
+  }
+
+  const { error } = await auth.context.supabase
+    .from("categories")
+    .update({ is_active: isActive })
+    .eq("id", categoryId)
+    .eq("department", "abayas");
+  if (error) {
+    logServerError("admin:category-active", error);
+    if (error.code === "42501") return failure("forbidden", "لا تملكين صلاحية تنفيذ هذه العملية.");
+    return failure("save_failed", "تعذّر تحديث حالة القسم.");
+  }
+  revalidateCatalogCache();
+  return { ok: true, message: isActive ? "تم إظهار القسم." : "تم إخفاء القسم." };
+}
+
+export async function uploadAdminCategoryImage(
+  categoryIdRaw: string,
+  input: { bytes: Uint8Array; fileName: string; declaredMimeType?: string },
+): Promise<AdminActionResult & { imageUrl?: string | null; imagePath?: string | null }> {
+  const auth = await getAdminContext();
+  if (!auth.ok) return auth;
+  const categoryId = categoryIdRaw.trim().toLowerCase();
+  if (!isDatabaseUuid(categoryId)) return failure("not_found", "القسم المطلوب غير موجود.");
+
+  const { data: existing, error: existingError } = await auth.context.supabase
+    .from("categories")
+    .select("id, department, slug, image_path")
+    .eq("id", categoryId)
+    .maybeSingle();
+  if (existingError) {
+    logServerError("admin:category-image-check", existingError);
+    return failure("unavailable", "تعذّر التحقق من القسم حالياً.");
+  }
+  if (!existing || (existing as { department: string }).department !== "abayas") {
+    return failure("not_found", "القسم المطلوب غير موجود.");
+  }
+  if ((existing as unknown as CategoryRow).slug === "abayas") {
+    return failure("invalid_input", "التصنيف الجذري للعبايات ثابت ولا تُعدَّل صورته من هنا.");
+  }
+
+  const validation = validateProductImageFile(input);
+  if (!validation.ok) {
+    return failure("invalid_file", validation.message);
+  }
+
+  const fileId = randomUUID();
+  const storagePath = buildCategoryImageStoragePath(categoryId, validation.extension, fileId);
+  if (!storagePath) {
+    return failure("invalid_input", "تعذّر إنشاء مسار صورة القسم.");
+  }
+
+  const { error: uploadError } = await auth.context.supabase.storage
+    .from(CATEGORY_IMAGE_BUCKET)
+    .upload(storagePath, input.bytes, {
+      contentType: validation.mimeType,
+      upsert: false,
+      cacheControl: "31536000",
+    });
+  if (uploadError) {
+    logServerError("admin:category-image-upload", uploadError);
+    return failure("storage_error", "تعذّر رفع صورة القسم. حاولي مجدداً.");
+  }
+
+  const { error: updateError } = await auth.context.supabase
+    .from("categories")
+    .update({ image_path: storagePath })
+    .eq("id", categoryId)
+    .eq("department", "abayas");
+  if (updateError) {
+    logServerError("admin:category-image-save", updateError);
+    await auth.context.supabase.storage.from(CATEGORY_IMAGE_BUCKET).remove([storagePath]);
+    return failure("save_failed", "رُفعت الصورة لكن تعذّر حفظها على القسم. حاولي مجدداً.");
+  }
+
+  const oldPath = (existing as unknown as CategoryRow).image_path;
+  if (oldPath && oldPath !== storagePath && isOwnedCategoryImagePath(categoryId, oldPath)) {
+    const { error: removeError } = await auth.context.supabase.storage
+      .from(CATEGORY_IMAGE_BUCKET)
+      .remove([oldPath]);
+    if (removeError) {
+      logServerError("admin:category-image-remove-old", removeError);
+      revalidateCatalogCache();
+      return {
+        ok: true,
+        message: "تم تحديث صورة القسم.",
+        warning: "تم حفظ الصورة الجديدة لكن تعذّر حذف الصورة القديمة من التخزين.",
+        imagePath: storagePath,
+        imageUrl: getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, storagePath),
+      };
+    }
+  }
+
+  revalidateCatalogCache();
+  return {
+    ok: true,
+    message: "تم تحديث صورة القسم بنجاح.",
+    imagePath: storagePath,
+    imageUrl: getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, storagePath),
+  };
+}
+
+export async function deleteAdminCategoryImage(categoryIdRaw: string): Promise<AdminActionResult> {
+  const auth = await getAdminContext();
+  if (!auth.ok) return auth;
+  const categoryId = categoryIdRaw.trim().toLowerCase();
+  if (!isDatabaseUuid(categoryId)) return failure("not_found", "القسم المطلوب غير موجود.");
+
+  const { data: existing, error: existingError } = await auth.context.supabase
+    .from("categories")
+    .select("id, department, slug, image_path")
+    .eq("id", categoryId)
+    .maybeSingle();
+  if (existingError) {
+    logServerError("admin:category-image-delete-check", existingError);
+    return failure("unavailable", "تعذّر التحقق من القسم حالياً.");
+  }
+  if (!existing || (existing as { department: string }).department !== "abayas") {
+    return failure("not_found", "القسم المطلوب غير موجود.");
+  }
+  const row = existing as unknown as CategoryRow;
+  if (row.slug === "abayas") {
+    return failure("invalid_input", "التصنيف الجذري للعبايات ثابت ولا تُعدَّل صورته من هنا.");
+  }
+  if (!row.image_path) {
+    return { ok: true, message: "لا توجد صورة للقسم." };
+  }
+  if (!isOwnedCategoryImagePath(categoryId, row.image_path)) {
+    return failure("invalid_input", "مسار صورة القسم غير صالح.");
+  }
+
+  const { error: updateError } = await auth.context.supabase
+    .from("categories")
+    .update({ image_path: null })
+    .eq("id", categoryId)
+    .eq("department", "abayas");
+  if (updateError) {
+    logServerError("admin:category-image-clear", updateError);
+    return failure("save_failed", "تعذّر إزالة صورة القسم.");
+  }
+
+  const { error: removeError } = await auth.context.supabase.storage
+    .from(CATEGORY_IMAGE_BUCKET)
+    .remove([row.image_path]);
+  if (removeError) {
+    logServerError("admin:category-image-remove", removeError);
+    revalidateCatalogCache();
+    return {
+      ok: true,
+      message: "تم إزالة صورة القسم.",
+      warning: "أُزيل مرجع الصورة لكن تعذّر حذف الملف من التخزين.",
+    };
+  }
+
+  revalidateCatalogCache();
+  return { ok: true, message: "تم حذف صورة القسم." };
 }
 
 type ProductListRow = Pick<
@@ -614,6 +1049,21 @@ export async function saveAdminProduct(rawInput: ProductWriteInput): Promise<Pro
     ? (existing?.published_at ?? new Date().toISOString())
     : null;
 
+  const hasSpecValues = Boolean(
+    data.modelNumber || data.fabric || data.cut || data.sleeve || data.tarha,
+  );
+  const specColumnsAvailable = await hasProductSpecColumns(supabase);
+
+  if (!specColumnsAvailable && hasSpecValues) {
+    return failure(
+      "schema_pending",
+      "حقول المواصفات الجديدة غير متاحة في قاعدة البيانات بعد. طبّقي migration المرحلة الأولى أولاً ثم أعيدي المحاولة.",
+      {
+        modelNumber: "أعمدة المواصفات تحتاج تطبيق migration المرحلة الأولى أولاً.",
+      },
+    );
+  }
+
   const rowPayload = {
     category_id: data.categoryId,
     slug,
@@ -629,6 +1079,15 @@ export async function saveAdminProduct(rawInput: ProductWriteInput): Promise<Pro
     is_featured: data.isFeatured,
     is_published: data.isPublished,
     published_at: publishedAt,
+    ...(specColumnsAvailable
+      ? {
+          model_number: data.modelNumber,
+          fabric: data.fabric,
+          cut: data.cut,
+          sleeve: data.sleeve,
+          tarha: data.tarha,
+        }
+      : {}),
   };
 
   let productId: string;

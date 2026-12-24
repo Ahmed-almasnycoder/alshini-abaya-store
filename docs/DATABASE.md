@@ -1,7 +1,7 @@
 # قاعدة البيانات — التصميم والعلاقات والسياسات
 
 > مخطط PostgreSQL لمتجر الصيني للعبايات (متجر واحد، مشروع `AbayaBeautyStore`). يُطبَّق عبر migrations في `supabase/migrations/`.
-> **آخر تحديث:** 2026-12-22
+> **آخر تحديث:** 2026-12-24
 
 ## 1. كيفية التطبيق
 
@@ -15,8 +15,9 @@
 | `20261218183000_grants.sql` | صلاحيات الجداول الصريحة لـSupabase PG17 (Phase 2.6/2.7) |
 | `20261218230000_phase6_cart_orders.sql` | السلة المستمرة، حالة `returned`، `idempotency_key`، ودوال الطلب والدمج الذرية (Phase 6.1 — مطبقة سحابياً) |
 | `20261220120000_admin_product_sort_order.sql` | عمود `products.sort_order` وقيده غير السالب وفهرسه لترتيب الظهور في لوحة الإدارة (Phase إدارة المنتجات — **مطبَّقة على Production في 2026-12-20**) |
+| `20261222100000_catalog_redesign_phase1.sql` | حقول المواصفات الاختيارية الخمسة (`model_number`, `fabric`, `cut`, `sleeve`, `tarha`) + `categories.image_path` + بذر الأقسام الفرعية الخمسة تحت `abayas` بـ`on conflict do nothing` + تحديث فهرس البحث `products_search_trgm_idx` (**محلية فقط — لم تُطبَّق على Production بعد**) |
 
-> **حالة التطبيق:** الترحيلات الستة (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) **مطبَّقة** على مشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`). `admin_product_sort_order` طُبِّقت بعد موافقة صاحبة المشروع عبر `npx supabase db push --dry-run --remote` ثم `db push --remote --yes`، وتم التحقق من `products.sort_order` (integer, NOT NULL, default 0) والفهرس `products_sort_order_idx` والقيد `products_sort_order_non_negative` ومن `migration list` (المحلي = البعيد). لا تُطبَّق أي migration جديدة إلا بموافقة صاحبة المشروع.
+> **حالة التطبيق:** الترحيلات الستة الأولى (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) **مطبَّقة** على مشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`). أما `20261222100000_catalog_redesign_phase1.sql` فهي **محلية فقط** ومختبرة على PGlite ضمن **77/77** اختباراً، ولم تُطبَّق بعد بانتظار موافقة صاحب المشروع و`dry-run`. لا تُطبَّق أي migration جديدة إلا بموافقة صاحبة المشروع، ولا يُنقل المنتج الحالي «عباية نصف القمر» قبل تأكيد تصنيفه. الترحيلة غير مدمرة ولا تحذف أو تعدّل أي منتج أو تصنيف قائم. تحديث 2026-12-24: لم تُضَف migration جديدة خلال استكمال المرحلة 2 وتلميع واجهة الكتالوج؛ حماية الجذر `abayas` ومنع حذف التصنيفات مطبقتان في طبقة الإدارة (الخدمة/الإجراءات/النموذج) وليستا قيداً جديداً في قاعدة البيانات.
 
 ### الطريقة الموصى بها — Supabase CLI
 
@@ -137,6 +138,7 @@ store_settings (صف واحد)
 | DELETE | `authenticated` بشرط `public.is_admin()` | **لا سياسة DELETE:** لا حذف من العميل ولا من جلسة الإدارة |
 
 - **صور المنتجات عبر لوحة الإدارة:** `src/lib/admin/service.ts` (محمي بـ`server-only`) يرفع صور المنتجات بجلسة الأدمن عبر RLS (`product-images` سياسات INSERT/UPDATE/DELETE لـ`authenticated` بشرط `public.is_admin()`، SELECT عام)، بعد تحقق `getAdminContext()` و`validateProductImageFile()` (بايتات سحرية/5 MB/JPEG-PNG-WebP). المسار يُولَّد خادمياً `{productId}/{uuid}.{ext}`، والحد الأعلى 12 صورة/منتج يُفرض في الخدمة، و`DELETE`/الاستبدال يتحققان من الملكية عبر `isOwnedProductImagePath()` قبل إزالة الكائن. لا يُستخدم `SUPABASE_SECRET_KEY` في هذا المسار. رفض حذف المنتج المرتبط بـ`order_items` يتم في الخدمة قبل الحذف حفاظاً على سجل الطلبات.
+- **صور الأقسام (المرحلة 2 — محلياً):** `uploadAdminCategoryImage`/`deleteAdminCategoryImage` في `src/lib/admin/service.ts` تستخدمان bucket `category-images` (المعرّف في `storage.sql`) ومساراً خادمياً `{categoryId}/{uuid}.{ext}` مبنيّاً عبر `buildCategoryImageStoragePath()` والتحقق من الملكية عبر `isOwnedCategoryImagePath()`، مع `getAdminContext()` والتحقق من الصورة قبل الرفع (`validateCategoryImageFile` / `CATEGORY_IMAGE_MAX_BYTES`). عند الاستبدال تُزال الصورة القديمة؛ وفشل التنظيف يُعاد كـ`warning` دون إفشال العملية. **التصنيف الجذري `abayas` محمي** من تغيير الصورة أو حذفها (كما هو محمي من الإخفاء والتعديل). الصور تُدار عبر Server Actions فقط (`uploadCategoryImageAction`/`deleteCategoryImageAction`) بقرار معتمد؛ لا يوجد مسار API مستقل لصور الأقسام، والحماية من الجذر ومن الحذف مطبقة في طبقة الخدمة/الإجراءات/النموذج. اختُبرت واجهة الكتالوج محلياً في وضع المعاينة فقط (390px/1280px) دون اتصال بـSupabase، ولم تُختبر صور الأقسام بعد على Storage الحقيقي.
 - `payment-proofs` ليس له أي سياسة لـ`anon` ولا يُستخدم معه أي رابط عام. القراءة تكون عبر روابط موقعة قصيرة العمر.
 - **منع الرفع المباشر (C2):** أُزيلت سياسة INSERT القديمة (`drop policy if exists "payment_proofs_storage_insert_own_order"`) وسياسة حذف الإدارة (`payment_proofs_storage_admin_delete`)؛ bucket `payment-proofs` يبقى خاصاً (`public = false`) ولا توجد سياسة كتابة للعميل عليه.
 - **خدمة الرفع الخادمية (C2/M14):** `src/lib/storage/payment-proof-upload.ts` محمي بـ`server-only` وغير مستدعى من أي واجهة بعد (مؤجل إلى Checkout). `uploadPaymentProofForCurrentUser()`:
@@ -181,7 +183,7 @@ store_settings (صف واحد)
    commit;
    ```
    لا يوجد تسجيل إدارة عام، والترقية لا تتم من الواجهة. عامل SQL Editor بلا JWT (`auth.uid()` فارغ) فيمر trigger حماية الدور للترقية الإدارية فقط.
-7. بعد التأكد من وجود حساب بدور `admin` (الحساب الحالي مؤكد عبر استعلام قراءة فقط؛ ولأي حساب مستقبلي: `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;`): إدخال التصنيفات الفرعية والمنتجات من لوحة الإدارة `/admin/products` (أو لوحة Supabase)، ورفع صور المنتجات متعددة الصور من نموذج المنتج (المسار `{productId}/{uuid}.{ext}` في bucket `product-images`). migration `sort_order` مطبقة سحابياً، والكتالوج العام (`src/lib/data/catalog.ts`) لم يُربط بعد بـ`sort_order` (خطوة اختيارية لاحقة).
+7. بعد التأكد من وجود حساب بدور `admin` (الحساب الحالي مؤكد عبر استعلام قراءة فقط؛ ولأي حساب مستقبلي: `update public.profiles set role = 'admin' where id = '<AUTH_USER_ID>' returning id, role;`): إدخال التصنيفات الفرعية والمنتجات من لوحة الإدارة `/admin/products` أو `/admin/categories` (أو لوحة Supabase)، ورفع صور المنتجات متعددة الصور من نموذج المنتج (المسار `{productId}/{uuid}.{ext}` في bucket `product-images`) وصور الأقسام من `/admin/categories` (المسار `{categoryId}/{uuid}.{ext}` في bucket `category-images`). لوحة الأقسام تعرض الأقسام الفرعية فقط تحت `abayas` وتتيح الإخفاء/الإظهار دون حذف المنتجات، وتحمي الجذر `abayas`. migration `sort_order` مطبقة سحابياً، والكتالوج العام (`src/lib/data/catalog.ts`) لم يُربط بعد بـ`sort_order` (خطوة اختيارية لاحقة). بعد تطبيق migration المرحلة 1 لاحقاً ستظهر حقول المواصفات الخمسة و`categories.image_path` وتُبذر الأقسام الخمسة تلقائياً.
 8. التحقق بعد التطبيق (أُجري اختبار لوحة الإدارة حياً بنجاح: وصول وإضافة/تعديل/رفع صور/نشر/إخفاء؛ تبقى البنود التالية للتحقق عند اكتمال المسارات):
    - تشغيل `npm test` ثم `npm run build` وفحص الصفحات بمفاتيح المشروع.
    - اختبار لوحة إدارة المنتجات: حساب غير مسجّل يُحوَّل إلى `/login?next=...`، حساب عميل يُعرض له رفض الوصول، حساب `admin` يستطيع إضافة/تعديل/نشر/إخفاء/رفع صور متعددة/تعيين رئيسية/ترتيب/استبدال/حذف صور، وحذف منتج مرتبط ببند طلب يُرفض برسالة `has_orders`، ومحاولة حذف/رفع صورة خارج ملكية المنتج تُرفض.

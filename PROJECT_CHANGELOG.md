@@ -1,16 +1,16 @@
-﻿# PROJECT_CHANGELOG — الصيني للعبايات (مشروع Supabase: AbayaBeautyStore)
+# PROJECT_CHANGELOG — الصيني للعبايات (مشروع Supabase: AbayaBeautyStore)
 
 > هذا الملف هو المرجع الأساسي لتوثيق كل تعديل يُجرى على المشروع من الآن.
 > يُقرأ قبل بدء أي مهمة جديدة، ويُحدَّث **قبل** إعلان اكتمال المهمة.
 > لا يُسجَّل فيه إلا ما نُفِّذ فعلاً، ولا تُسجَّل أي اختبارات لم تُشغَّل.
 
-**آخر تحديث:** 2026-12-22 (إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات + تطبيق SQL الاسم/إخفاء التصنيفين بعد الموافقة)
+**آخر تحديث:** 2026-12-24 (المرحلتان 1 و2 وتلميع واجهة الكتالوج والمرحلة 4 من خطة إعادة تصميم متجر «الصيني للعبايات» — الصفحة الرئيسية — محلياً فقط، بدون Commit أو تطبيق سحابي)
 **الفرع:** `main`
-**آخر Commit:** `feat: rename store to Al-Sini Abayas and focus catalog on abayas` — إعادة التسمية وقصر النطاق (50 ملفاً)
-**إيداع سابق:** `ce2eaea feat(admin): add admin navigation and fix session prerendering` — رابط لوحة الإدارة وإصلاح `Date.now()`
-**إيداع أقدم:** `ecf1ff2 feat(admin): add product management and image uploads` — لوحة إدارة المنتجات ورفع الصور (35 ملفاً، +6956/−69)
-**حالة Migration:** `20261220120000_admin_product_sort_order.sql` **مطبَّقة على Supabase Production (`ncknmtdrbjoduxljlsii`)** في 2026-12-20 بعد dry-run، ومُتحقق من العمود `products.sort_order` والفهرس `products_sort_order_idx` والقيد `products_sort_order_non_negative` ومن `migration list` (المحلي = البعيد). لا migrations جديدة في دفعة 2026-12-22.
-**Commit هذه الدفعة:** `feat: rename store to Al-Sini Abayas and focus catalog on abayas` — الهوية «الصيني للعبايات»، إزالة `/cosmetics` و`/accessories` ومنتجات التجميل/الإكسسوارات من الكود والواجهة والبيانات التجريبية، تقييد الكتالوج والإدارة بـ`abayas`، `tests/store-identity.test.ts`، تحديث التوثيق، ثم تنفيذ SQL الإنتاج بعد موافقة «نفذ».
+**آخر Commit مودَع:** `5f85b50 docs: record SQL rename and category hide applied to production`
+**إيداع برمجي سابق:** `baafada feat: rename store to Al-Sini Abayas and focus catalog on abayas`
+**حالة Migration الجديدة:** `20261222100000_catalog_redesign_phase1.sql` **محلية فقط ومختبرة على PGlite** — لم تُطبَّق على Supabase Production (`ncknmtdrbjoduxljlsii`)، ولم يُنقل المنتج الحالي «عباية نصف القمر».
+**حالة المرحلة 2 (إدارة الأقسام وتلميع الكتالوج):** **منجزة محلياً وغير ملتزمة** — الخدمات والإجراءات والصفحات وصور الأقسام عبر Server Actions فقط وحماية الجذر `abayas` واستبعاد الأقسام المخفية، وتلميع واجهة الكتالوج (لوحة التصفية وقائمة الترتيب والرقائق وشريط الأقسام وبطاقات 4:5 بلا تقييمات/مبيعات وهمية وهوية عنابية)؛ **`npm test` → 77/77** و`lint`/`typecheck`/`build` ناجحة، واختُبرت الواجهة محلياً في وضع المعاينة على 390px و1280px دون اتصال بـSupabase؛ لم تُختبر إدارة الأقسام حياً ضد Production.
+**حالة المرحلة 4 (إعادة تصميم الصفحة الرئيسية):** **منجزة محلياً وغير ملتزمة** — 16 صورة محلية في `public/images/abayas/`، و`src/lib/home-content.ts` و`src/components/home/contact-cta.tsx`، وتحديث مكونات الرئيسية وبطاقات المنتجات بإطارات 2:3 و`object-contain`، وزيادة بيانات المعاينة إلى 13 منتجاً بدلاً من 4؛ **`npm test` → 86/86** و`lint`/`typecheck`/`build` ناجحة (37 مساراً) وفق تقرير التحقق المحلي السابق؛ لم تُختبر ضد Supabase Production.
 
 ---
 
@@ -78,7 +78,11 @@
 | Phase 6.2 — السلة الدائمة (Persistent Cart) | **منجزة وملتزمة — 38/38 اختباراً** | `0a2ae30` | 2026-12-19 |
 | لوحة إدارة المنتجات ورفع الصور | **منجزة وملتزَمة — 53/53، migration `sort_order` مطبقة على Production** | `ecf1ff2` | 2026-12-20 |
 | رابط لوحة الإدارة + إصلاح `Date.now()` | **منجز وملتزَم — 58/58** | `ce2eaea` | 2026-12-21/22 |
-| إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات | **منجزة وملتزَمة + SQL الاسم/إخفاء التصنيفين منفذ — 61/61** | دفعة 2026-12-22 | 2026-12-22 |
+| إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات | **منجزة وملتزَمة + SQL الاسم/إخفاء التصنيفين منفذ — 61/61** | `baafada` + `5f85b50` | 2026-12-22 |
+| إعادة التصميم — المرحلة 1 (أساس البيانات والإدارة) | **منجزة محلياً (غير مودَعة، لم تُطبَّق سحابياً) — 72/72** | — | 2026-12-22 |
+| إعادة التصميم — المرحلة 2 (إدارة الأقسام والتصنيفات) | **منجزة محلياً (غير مودَعة، لم تُطبَّق سحابياً) — 77/77 بعد تلميع الكتالوج** | — | 2026-12-22/24 |
+| إعادة التصميم — تلميع واجهة الكتالوج والتحقق المحلي | **منجزة محلياً (غير مودَعة) — 77/77 + lint/typecheck/build + فحص متصفح 390/1280** | — | 2026-12-24 |
+| إعادة التصميم — المرحلة 4 (إعادة تصميم الصفحة الرئيسية) | **منجزة محلياً (غير مودَعة) — 86/86 + lint/typecheck/build (37 مساراً) + فحص متصفح 390/سطح المكتب** | — | 2026-12-24 |
 | Phase 6.3–6.5 — الطلبات/الدفع/الواجهة | **بانتظار الموافقة** | — | — |
 
 ### 1. الأعمال المنفذة فعلياً
@@ -96,6 +100,7 @@
 - **Phase 5:** ثلاث buckets وسياسات Storage (صور عامة للإدارة وإيصالات خاصة للعميل/الإدارة)، تحقق من بايتات الإيصالات وحجمها، رابط موقّع قصير العمر، و13 اختبار Node ناجحاً.
 - **Phase 2.5A:** تثبيت Supabase CLI `3.6.0` كـdevDependency، تهيئة `supabase/config.jsonc` عبر `supabase init` مع استثناء `.temp/` و`.branches/`، إزالة سياسة `order_items_admin_insert` الميتة وتوثيق أن إنشاء الطلبات وبنودها عبر الخادم الموثوق فقط.
 - **Phase 2.5C:** إصلاح ترتيب `public.profiles` قبل `public.is_admin()` في `20261215120000_schema.sql`، توحيد صلاحيات `REVOKE` مع سياسات RLS في `20261215121000_rls.sql`، وإضافة اختبارات PGlite (`@electric-sql/pglite@0.6.3`) في `tests/migrations.test.ts` لتنفيذ migrations الثلاثة داخل معاملات والتحقق من السلوك الفعلي للأدوار والـtriggers.
+- **المرحلة 4 من إعادة التصميم — الصفحة الرئيسية:** 16 صورة محلية في `public/images/abayas/`، `src/lib/home-content.ts`، `contact-cta.tsx`، تحديث مكونات الرئيسية وبطاقات المنتجات بإطارات 2:3 و`object-contain`، وزيادة بيانات المعاينة إلى 13 منتجاً بدلاً من 4؛ 86/86 اختباراً و`lint`/`typecheck`/`build` (37 مساراً) ناجحة محلياً.
 - **Phase 6.1/6.2:** قاعدة السلة والطلبات الذرية مطبقة سحابياً؛ السلة الدائمة (مسجّل + زائر) ودمجها بعد المصادقة ملتزمة في `0a2ae30`.
 - **لوحة إدارة المنتجات ورفع الصور (`ecf1ff2`):** CRUD كامل مع بحث/تصفية/نشر/إخفاء/حذف آمن، نموذج تحقق عربي، إدارة صور متعددة (معاينة/ضغط/تقدم/ترتيب/رئيسية/استبدال/حذف)، خدمات خادمية `server-only` بجلسة الأدمن وRLS، واختبارات آمنة، مع migration `sort_order` مطبقة على Production.
 - تحسينات إمكانية وصول ضمن المرحلة 1: `role="img"` على دوائر الألوان والتقييم، ورفع تباين نص `ink-400` وشارة الخصم الوردية.
@@ -110,6 +115,7 @@
 
 - **migration لوحة الإدارة:** `20261220120000_admin_product_sort_order.sql` طُبِّقت على Supabase Production في 2026-12-20 بعد `db push --dry-run --remote` (أظهر أنها الوحيدة المطلوبة) ثم `db push --remote --yes`، وتم التحقق من العمود `products.sort_order` (integer, NOT NULL, default 0) والفهرس `products_sort_order_idx` والقيد `products_sort_order_non_negative` ومن `migration list` (المحلي = البعيد)؛ الترحيلات الستة (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) مطبقة على المشروع السحابي. اختبار PGlite مرّ محلياً أيضاً.
 - **لوحة إدارة المنتجات ورفع الصور:** مغطاة باختبارات وحدة/ساكنة وPGlite وبناء الإنتاج فقط؛ لم تُختبر حياً في المتصفح ضد Supabase Production (رفع/استبدال/حذف صور، نشر/إخفاء، حذف منتج مرتبط بطلب) ولا وُجد حساب `admin` بعد.
+- **إدارة الأقسام وتلميع الكتالوج (المرحلة 2):** مغطاة باختبارات وحدة/ساكنة/واجهة وPGlite وفحص متصفح محلي على بناء الإنتاج في وضع المعاينة (390px و1280px)؛ لم تُختبر إدارة الأقسام حياً ضد Production بعد تطبيق migration المرحلة 1، ولم تُختبر صور الأقسام على Storage الحقيقي.
 - **السلة الدائمة (Phase 6.2):** لم يُختبر تدفقها الحي الكامل في المتصفح (إضافة/إعادة تحميل/دمج/عزل مستخدمين) رغم نجاح البناء والاختبارات الآلية.
 - **رفع الإيصالات:** التحقق في `validation.ts` مغطى باختبارات وحدة؛ الرفع الفعلي والرابط الموقّع لم يُختبرا على Storage حقيقي بعد، وواجهة الرفع مؤجلة.
 - **درجات Lighthouse** المذكورة في سياق المرحلة 1 (100/100/100) لم تُعَد تشغيلها في مهمة التوثيق هذه، ولا يوجد تقرير محفوظ داخل المستودع.
@@ -119,6 +125,77 @@
 ---
 
 ## ج. سجل التعديلات
+
+### 2026-12-24 — المرحلة 4 من إعادة التصميم: الصفحة الرئيسية — محلياً فقط
+
+**النطاق:** تعديلات محلية غير ملتزمة فوق `5f85b50`؛ لم يُنفَّذ Commit/Push، ولم تُطبَّق أي migration أو كتابة على Supabase Production (`ncknmtdrbjoduxljlsii`)، ولم يُعدَّل `.env*`، ولم تُغيَّر منطق السلة أو المفضلة أو البحث أو التصفية أو لوحة الإدارة. لم تُعَدَّل الصور الأصلية في `import-assets/abayas/`.
+
+**الصور والأصول المحلية:**
+- نُسخت **16 صورة محلية فريدة** من `import-assets/abayas/` إلى `public/images/abayas/` بأسماء ASCII منظمة (`hero-abaya.webp`، `story-abaya.webp`، صور منتجات، وأغلفة أقسام) دون تعديل الأصل أو حذف المكرر.
+- أُبقيت الصور كما هي بما فيها العلامات المائية/العناصر الجانبية بحسب تعليمات صاحب المشروع، ولم تُرفع إلى Supabase Storage.
+
+**المحتوى والواجهة:**
+- `src/lib/home-content.ts` (جديد): مراجع صور الهيرو والقصة، و`HOME_CATEGORIES` المبنية من `ABAYAS_SUBCATEGORIES` الخمسة مع أغلفة محلية (ويُستخدم `ProductArt` مؤقتاً للقسمين «عبايات ملونة» و«عبايات بناتي» لعدم توفر صور مطابقة).
+- `src/components/home/contact-cta.tsx` (جديد): دعوة تواصل عبر واتساب وتصفح العبايات، واستُبدل بها نموذج النشرة التجريبي في الصفحة الرئيسية.
+- أُعيد ترتيب الصفحة الرئيسية في `src/app/page.tsx` إلى: `Hero → TrustStrip → Departments → NewArrivals → FeaturedProducts → BrandStory → Faq → ContactCta`، واستُبعدت `PromoDuo` و`NewsletterCta` و`Testimonials` من العرض (ملفاتها القديمة باقية على القرص).
+- تحديث `hero.tsx` و`hero-art.tsx` و`trust-strip.tsx` و`departments.tsx` و`new-arrivals.tsx` و`featured-products.tsx` و`brand-story.tsx` و`faq.tsx` بالهوية العنابية/العاجية وإطارات 2:3 مع `object-contain`، وعرض الأقسام الخمسة بروابط `/abayas?category=<slug>`.
+- `product-card.tsx` و`product-grid.tsx`: إضافة خاصية `mediaAspect` (الافتراضي `4/5` مع دعم `2/3`) دون كسر بطاقات الكتالوج الحالية؛ تستخدم الرئيسية إطار 2:3 للمنتجات، مع منع تكرار المنتجات بين «وصل حديثاً» و«قطع مختارة».
+
+**بيانات المعاينة:**
+- `src/data/demo/products.ts`: أصبحت **13 منتجاً** بدلاً من 4، بأسماء عربية محلية وأسعار وصور محلية (11 عباية سوداء + خمار + خمار مع نقاب).
+- `src/lib/data/demo-fallback.ts`: تحديث خريطة الأقسام الفرعية للمنتجات التجريبية (`demo-001`…`demo-011` → `black-abayas`، `demo-012` → `khimars`، `demo-013` → `niqabs`) وربط صور تفاصيل المنتج بـ`imageUrl`.
+
+**الاختبارات والتحقق:**
+- `tests/home-ui.test.ts` (جديد، 4 اختبارات): ترتيب أقسام الرئيسية والدعوات، إطارات 2:3 و`object-contain`، الأقسام الخمسة ووجود الصور المحلية، والهوية العنابية وتفاصيل المنتج التجريبي.
+- `tests/store-identity.test.ts`: تحديث فحص بيانات المعاينة ليواكب 13 منتجاً بدلاً من 4.
+- وفق تقرير التحقق السابق: `npm run lint` ناجح، `npm run typecheck` ناجح، **`npm test` → 86/86 اختباراً ناجحاً** عبر 15 ملف اختبار، و`npm run build` ناجح (**37 مساراً**) مع تعطيل متغيرات Supabase العامة، وفحص الترميز UTF-8/عدم وجود BOM (170 ملفاً) و`git diff --check` نظيف.
+- فحص المتصفح على البناء الإنتاجي المحلي عند 390×844 وسطح المكتب: 17/17 صورة محمّلة بنسبة 2:3 و`object-contain`، صفر تجاوز أفقي، صفر أخطاء كونسول، صفر طلبات خارجية أو إلى Supabase، وأُوقف خادم الاختبار على المنفذ 3001.
+
+**ما لم يُتحقق منه:** المرحلة 4 محلية للمعاينة فقط ولم تُختبر ضد Supabase Production، ولا تزال صور `public/images/abayas/` أصول معاينة محلية غير مرفوعة إلى Storage، وقسمَا «عبايات ملونة» و«عبايات بناتي» بلا صور مطابقة (رسم خطي مؤقت)، ولا تزال كل تغييرات المرحلة 4 غير ملتزمة في Git.
+
+### 2026-12-24 — استكمال المرحلة 2 وتلميع واجهة الكتالوج — محلياً فقط
+
+**النطاق:** تعديلات محلية غير ملتزمة فوق `5f85b50`؛ لم يُنفَّذ Commit/Push، ولم تُطبَّق أي migration أو كتابة على Supabase Production (`ncknmtdrbjoduxljlsii`)، ولم يُعدَّل `.env*` ولا بيانات المنتجات/الطلبات/السلة/المفضلة، ولم يُنقل المنتج «عباية نصف القمر» ولم يُحذف أي قسم قديم.
+
+**إدارة الأقسام والحماية:**
+- `saveAdminCategory` يرفض `id` غير الصالح كـ`not_found` ويمنع تعديل الجذر `abayas`؛ `setAdminCategoryActive` و`uploadAdminCategoryImage` و`deleteAdminCategoryImage` تمنع الإخفاء/تغيير الصورة/الحذف للجذر. القائمة الإدارية تستبعد الجذر، و`category-form.tsx` يعطّل الحقول والأزرار للجذر. لا توجد دالة `deleteAdminCategory` ولا إجراء `deleteCategoryAction` (لا حذف للتصنيفات).
+- صور الأقسام تُرفع وتُحذف عبر `uploadCategoryImageAction`/`deleteCategoryImageAction` فقط داخل bucket `category-images` (قرار معتمد: بلا مسار API مستقل)، مع تحقق خادمي من الصورة والمسار والملكية وحذف الصورة القديمة عند الاستبدال وتحذير عند فشل التنظيف.
+
+**واجهة الكتالوج والمنتجات:**
+- `catalog-filters.tsx`: زرّا «التصفية» (يفتح `Sheet` جانبياً) و«الترتيب» (قائمة منسدلة صغيرة)، نموذج بحث، ورقائق فلاتر نشطة قابلة للإزالة تحافظ على بقية معايير URL؛ الإرسال عبر `router.push` مع إغلاق اللوحة.
+- `catalog-results.tsx` + `category-nav.tsx`: شريط أقسام فرعية نشطة فقط (دون الجذر) بروابط `/abayas?category=<slug>` وإبراز النشط؛ `catalog-empty.tsx` بحالة فراغ مختصرة تحمل اسم القسم أو عبارة البحث.
+- إزالة العبارات التسويقية المطوّلة من `constants.ts` و`category-hero.tsx` و`category-page.tsx` و`abayas/page.tsx` و`search/page.tsx` و`search-dialog.tsx` و`catalog-empty.tsx` و`departments.tsx`.
+- `product-card.tsx` و`product-purchase-panel.tsx`: إزالة `Rating` وإخفاء شارة «الأكثر مبيعاً» لانعدام بيانات مبيعات حقيقية؛ بطاقة 4:5 داخل `media-frame` بخلفية عاجية `#f4efe6` و`object-fit: contain` دون إطار/ظل ثقيل؛ زر الشراء عنابي.
+- `globals.css` + `button.tsx` + `badge.tsx` + `sheet.tsx`: توكنات `burgundy` وفئتا زر/شارة عنابيتان وتركيز عنابي؛ مكوّنات الكتالوج والمنتج تستخدم العنابي بدل الذهبي/الوردي. `HomePage` لم تعد تعرض `Testimonials` (الملف القديم غير المستخدم بقي على القرص).
+- `logo.tsx` و`site-header.tsx`: تصغير الشعار وأزرار الهيدر وإخفاء أيقونة «حسابي» على الشاشات الصغيرة لإزالة تجاوز أفقي على 390px.
+- `catalog.ts` و`demo-fallback.ts`: الأقسام النشطة فقط دون الجذر، وفلترة المنتجات بقسم نشط، وتوزيع منتجات المعاينة على الأقسام الخمسة مع إبقاء `niqabs` فارغاً لاختبار حالة الفراغ.
+
+**الاختبارات والتحقق:**
+- `tests/catalog-ui.test.ts` (5 اختبارات): إزالة العبارات المحظورة، وجود لوحة التصفية والقائمة والرقائق، بطاقة 4:5 عاجية `contain` بلا تقييم/الأكثر مبيعاً، روابط الأقسام النشطة دون الجذر وفلترة المعاينة، وحماية الجذر وغياب حذف التصنيفات.
+- `npm run lint` ناجح، `npm run typecheck` ناجح، `npm test` → **77/77** ناجحة، `npm run build` ناجح (28 صفحة مولّدة، ويشمل `/admin/categories` و`new` و`[id]/edit`) مع تعطيل متغيرات Supabase العامة (وضع المعاينة).
+- فحص متصفح محلي على البناء الإنتاجي (`next start` مع تعطيل متغيرات Supabase): `/abayas` على 390×844 و1280×900 — صفر تجاوز أفقي، شبكة 2/4 أعمدة، بطاقات 4:5 بخلفية `rgb(244, 239, 230)`، بلا نصوص محظورة أو تقييمات؛ فتح لوحة التصفية وإرسال `minPrice=25000&maxPrice=40000&inStock=1` حدّث URL؛ قائمة الترتيب «السعر: من الأعلى» أضافت `sort=price-desc`؛ إزالة رقاقة السعر الأدنى أبقت بقية المعايير؛ `/abayas?category=niqabs` عرض حالة الفراغ، و`black-abayas`/`khimars` فلترا المنتجات؛ `/search?q=عباية` و`/products/abaya-flared-gold-embroidery` يعملان بلا أخطاء كونسول، وزر الشراء بخلفية `rgb(94, 37, 50)` بلا تقييم/الأكثر مبيعاً؛ **صفر طلبات خارجية أو إلى Supabase**.
+- `git diff --check` نظيف، وفحص الترميز UTF-8/عدم وجود BOM أعاد exit 0، ولا ملفات `.tmp_*`. لم يُشغَّل `npm run format` تجنباً لتعديل ملفات خارج النطاق، و`git diff --check` يؤكد سلامة المسافات.
+
+**ما لم يُتحقق منه:** لم تُختبر إدارة الأقسام حياً ضد Production بعد تطبيق migration المرحلة 1 (CRUD/إخفاء/إظهار/رفع صورة/حذفها على Storage الحقيقي)؛ اختبار الواجهة جرى في وضع المعاينة المحلي فقط.
+
+### 2026-12-22 — إعادة تصميم الكتالوج: المرحلة 1 (أساس البيانات والإدارة) والمرحلة 2 (إدارة الأقسام) — محلياً فقط
+
+**النطاق:** تعديلات محلية غير ملتزمة فوق `5f85b50`؛ لم يُنفَّذ Commit/Push، ولم تُطبَّق أي migration أو كتابة على Supabase Production (`ncknmtdrbjoduxljlsii`)، ولم يُعدَّل `.env` ولا بيانات المنتجات/الطلبات/السلة، ولم يُنقل المنتج «عباية نصف القمر».
+
+**المرحلة 1 — أساس البيانات والإدارة:**
+- **Migration:** `supabase/migrations/20261222100000_catalog_redesign_phase1.sql` غير مدمرة: تضيف `products.model_number`, `products.fabric`, `products.cut`, `products.sleeve`, `products.tarha` (نصوص اختيارية بقيود طول)، و`categories.image_path`، وبذر الأقسام الفرعية الخمسة (`black-abayas`, `colored-abayas`, `girls-abayas`, `khimars`, `niqabs`) تحت `abayas` بـ`on conflict (department, slug) do nothing`، وتحديث فهرس البحث `products_search_trgm_idx`؛ لا تحتوي أي `DELETE`/`TRUNCATE`/`UPDATE` للمنتجات أو الأقسام.
+- **الأنواع والتوافق قبل/بعد الترحيلة:** `src/types/database.ts` و`src/types/domain.ts` يعرّفان حقول المواصفات الاختيارية؛ `src/lib/catalog/specs.ts` يوفّر `PRODUCT_SPEC_COLUMNS` و`EMPTY_PRODUCT_SPECS` و`pickProductSpecs` و`isMissingColumnError`، وتستخدمه `src/lib/catalog/mapper.ts` و`src/lib/data/catalog.ts` و`src/lib/admin/service.ts` مع رجوع آمن للاستعلامات الأساسية إذا لم تُطبَّق الأعمدة بعد.
+- **التحقق بـZod:** `src/lib/admin/validation.ts` أُعيد بناؤه بمخططات Zod للمنتج (`parseProductWriteInput`) والقسم (`parseCategoryWriteInput`, `CATEGORY_LIMITS`) مع تطبيع الحقول، وتجاهل الحقول غير المعروفة، وقبول غياب الحقول الاختيارية (`.optional()`) للحفاظ على التوافق مع النماذج القديمة؛ ونموذج المنتج `src/components/admin/product-form.tsx` يربط حقول المواصفات الخمسة.
+- **صور الأقسام:** `src/lib/admin/image-validation.ts` يضيف `CATEGORY_IMAGE_BUCKET`/`CATEGORY_IMAGE_MAX_BYTES` و`buildCategoryImageStoragePath`/`parseCategoryImageStoragePath`/`isOwnedCategoryImagePath` (bucket `category-images` الموجود في `storage.sql`).
+
+**المرحلة 2 — إدارة الأقسام:**
+- **الخدمة (`src/lib/admin/service.ts`):** `listAdminCategories` (أقسام `department = abayas` الفرعية فقط دون الجذر، مع `image_path`)، `getAdminCategory` (تحقق UUID)، `saveAdminCategory` (تحقق `parseCategoryWriteInput`، قسم `abayas` فقط، منع تكرار `slug` عبر `.neq("id", id)`، إنشاء/تعديل، ومنع تعديل الجذر `abayas`)، `setAdminCategoryActive` (إخفاء/إظهار دون حذف المنتجات، مع منع إخفاء الجذر `abayas`)، `uploadAdminCategoryImage`/`deleteAdminCategoryImage` (تحقق من الصورة والمسار والملكية، إزالة الصورة القديمة عند الاستبدال، وإرجاع `warning` عند فشل التنظيف، ومنع تغيير صورة الجذر `abayas`)، وإبطال الكاش عبر `revalidateCatalogCache()`.
+- **الإجراءات (`src/lib/admin/actions.ts`):** الملف يبدأ بـ`"use server"` ويصدّر `saveCategoryAction` و`setCategoryActiveAction` و`uploadCategoryImageAction` (تستقبل `FormData` وتُمرّرها للخدمة) و`deleteCategoryImageAction` إلى جانب إجراءات المنتجات.
+- **الصفحات والمكوّنات:** `src/app/admin/categories/page.tsx` (قائمة الأقسام الفرعية مع حالة ظاهر/مخفي، واستبعاد الجذر)، `src/app/admin/categories/new/page.tsx`، `src/app/admin/categories/[id]/edit/page.tsx`، `src/components/admin/category-form.tsx` (نموذج القسم مع صورة القسم)، `src/components/admin/category-row-actions.tsx` (تعديل/إخفاء/إظهار)، ورابط «الأقسام» في `src/app/admin/layout.tsx` مع الإبقاء على التنقل السابق.
+- **الكتالوج:** `src/lib/data/catalog.ts` يستبعد الأقسام المخفية من المرشحات وفلترة صفحة القسم (`categories.is_active = true`)، ويستبعد الجذر `abayas` من قائمة الأقسام الفرعية، ويفلتر المنتجات بقسم `abayas`؛ `src/components/catalog/catalog-empty.tsx` يعرض اسم القسم عند عدم وجود نتائج؛ `src/lib/data/demo-fallback.ts` يعرض الأقسام الخمسة الجديدة؛ `src/lib/admin/cache.ts` يضيف مسار `/admin/categories` إلى إعادة التحقق.
+- **غير منفَّذ بعد:** مسار API مستقل لصورة القسم (مثل `src/app/api/admin/categories/[id]/image/route.ts`)؛ الرفع/الحذف حالياً عبر Server Actions فقط، ويمكن إضافته لاحقاً على نمط مسار صور المنتجات المحمي.
+
+**الاختبارات:** `tests/admin-categories.test.ts` جديد يغطي CRUD الأقسام، الصلاحيات (`getAdminContext` في كل دالة/إجراء/صفحة)، الإخفاء/الإظهار، حماية الجذر `abayas`، مسارات صور الأقسام، تصفية الكتالوج بالأقسام النشطة، استبعاد الجذر، حفظ «عباية نصف القمر» (الـmigration غير مدمرة)، والتوافق قبل/بعد الترحيلة؛ وتُحدِّث `tests/admin-validation.test.ts` و`tests/admin-security.test.ts` لتغطية `parseCategoryWriteInput` ومسارات صور الأقسام والدوال/الإجراءات/الصفحات الجديدة. أُصلحت أيضاً BOM في عدة ملفات مصدرية. **`npm test` → 77/77** بعد إضافة اختبارات واجهة الكتالوج، مع نجاح `lint`/`typecheck`/`build` (التفاصيل الكاملة في إدخال 2026-12-24).
 
 ### 2026-12-22 — إعادة التسمية إلى «الصيني للعبايات» وقصر المتجر على العبايات (دفعة 2026-12-22 + SQL إنتاج بعد الموافقة)
 

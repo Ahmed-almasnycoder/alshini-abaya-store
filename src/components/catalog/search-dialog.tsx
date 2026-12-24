@@ -109,7 +109,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
       <DialogContent className="top-[6vh] p-0 sm:top-[10vh]">
         <DialogTitle className="sr-only">البحث في المتجر</DialogTitle>
         <DialogDescription className="sr-only">
-          ابحثي بالاسم أو التصنيف في كتالوج العبايات، ثم انتقلي إلى صفحة المنتج أو نتائج البحث.
+          ابحثي بالاسم أو التصنيف، ثم انتقلي إلى صفحة المنتج أو نتائج البحث.
         </DialogDescription>
 
         <form
@@ -119,7 +119,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
           }}
           className="flex items-center gap-3 border-b border-ink-900/10 px-5 py-4 pe-14"
         >
-          <Search className="size-5 shrink-0 text-gold-600" aria-hidden="true" />
+          <Search className="size-5 shrink-0 text-burgundy-600" aria-hidden="true" />
           <input
             type="search"
             name="q"
@@ -142,11 +142,10 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                 <p className="text-[11px] font-semibold text-ink-500" aria-live="polite">
                   {state === "ready" ? resultsLabel(results.length) : "جارٍ البحث..."}
                 </p>
-                <span className="text-[10px] text-ink-400">من كتالوج المتجر</span>
               </div>
 
               {state === "error" ? (
-                <div className="mt-6 rounded-2xl border border-dashed border-rose-200 bg-rose-50/50 px-5 py-6 text-center">
+                <div className="mt-6 rounded-2xl border border-dashed border-burgundy-200 bg-burgundy-50/60 px-5 py-6 text-center">
                   <p className="font-display text-sm font-bold text-ink-900">تعذّر البحث الآن</p>
                   <p className="mt-2 text-xs leading-6 text-ink-500">
                     تحققي من الاتصال وحاولي مجدداً، أو تصفّحي القسم أدناه.
@@ -161,7 +160,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                       <Link
                         href={`/products/${product.slug}`}
                         onClick={() => handleOpenChange(false)}
-                        className="group flex items-center gap-3 rounded-2xl border border-ink-900/10 bg-white/60 p-2.5 transition-colors hover:border-gold-500/60 hover:bg-white"
+                        className="group flex items-center gap-3 rounded-2xl border border-ink-900/10 bg-white/60 p-2.5 transition-colors hover:border-burgundy-400 hover:bg-white"
                       >
                         <span className="size-14 shrink-0 overflow-hidden rounded-xl">
                           <ProductImage
@@ -187,7 +186,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                             {formatPrice(product.price)}
                           </span>
                           <ArrowLeft
-                            className="size-3.5 text-ink-300 transition-transform duration-300 group-hover:-translate-x-1 group-hover:text-gold-700"
+                            className="size-3.5 text-ink-300 transition-transform duration-300 group-hover:-translate-x-1 group-hover:text-burgundy-700"
                             aria-hidden="true"
                           />
                         </span>
@@ -212,7 +211,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                 <button
                   type="button"
                   onClick={() => goToSearch(query)}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink-900/15 px-4 py-2.5 text-xs font-semibold text-ink-700 transition-colors hover:border-gold-500 hover:text-gold-700"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink-900/15 px-4 py-2.5 text-xs font-semibold text-ink-700 transition-colors hover:border-burgundy-500 hover:text-burgundy-700"
                 >
                   عرض كل نتائج «{query.trim()}»
                   <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -228,9 +227,9 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                     key={item}
                     type="button"
                     onClick={() => updateQuery(item)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-white/60 px-4 py-2 text-xs text-ink-700 transition-colors hover:border-gold-500 hover:text-gold-700"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-white/60 px-4 py-2 text-xs text-ink-700 transition-colors hover:border-burgundy-500 hover:text-burgundy-700"
                   >
-                    <Sparkles className="size-3 text-gold-600" aria-hidden="true" />
+                    <Sparkles className="size-3 text-burgundy-600" aria-hidden="true" />
                     {item}
                   </button>
                 ))}
@@ -250,7 +249,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
                   key={department.slug}
                   href={department.href}
                   onClick={() => handleOpenChange(false)}
-                  className="rounded-2xl border border-ink-900/10 bg-white/50 px-4 py-2.5 text-center text-[11px] font-medium text-ink-700 transition-colors hover:border-gold-500 hover:text-gold-700"
+                  className="rounded-2xl border border-ink-900/10 bg-white/50 px-4 py-2.5 text-center text-[11px] font-medium text-ink-700 transition-colors hover:border-burgundy-500 hover:text-burgundy-700"
                 >
                   {department.name}
                 </Link>
@@ -258,10 +257,6 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
             </div>
           </div>
 
-          <p className="mt-4 text-[10px] leading-5 text-ink-400">
-            البحث يشمل المنتجات المنشورة في الكتالوج. عند عدم ربط قاعدة البيانات تُعرض بيانات
-            المعاينة المحلية.
-          </p>
         </div>
       </DialogContent>
     </Dialog>

@@ -3,6 +3,7 @@ import {
   getDemoFeaturedProducts,
   getDemoNewArrivals as getDemoNewArrivalProducts,
 } from "@/data/demo";
+import { EMPTY_PRODUCT_SPECS } from "@/lib/catalog/specs";
 import { matchesSearch } from "@/lib/search";
 import type {
   CatalogCategory,
@@ -21,6 +22,26 @@ import type { DepartmentSlug, ProductDetail } from "@/types/domain";
  */
 
 const MAX_LIMIT = 60;
+
+/**
+ * ربط منتجات المعاينة بالأقسام الفرعية الخمسة حتى تحاكي الفلترة الحقيقية
+ * عند غياب إعداد Supabase (الربط الحقيقي يتم عبر category_id في القاعدة).
+ */
+const DEMO_PRODUCT_SUBCATEGORY: Record<string, string> = {
+  "demo-001": "black-abayas",
+  "demo-002": "black-abayas",
+  "demo-003": "black-abayas",
+  "demo-004": "black-abayas",
+  "demo-005": "black-abayas",
+  "demo-006": "black-abayas",
+  "demo-007": "black-abayas",
+  "demo-008": "black-abayas",
+  "demo-009": "black-abayas",
+  "demo-010": "black-abayas",
+  "demo-011": "black-abayas",
+  "demo-012": "khimars",
+  "demo-013": "niqabs",
+};
 
 function clampLimit(limit: number | undefined) {
   if (!limit || limit <= 0) {
@@ -55,8 +76,8 @@ export function getDemoCatalog(filters: CatalogFilters = {}): CatalogProduct[] {
 
     if (
       filters.categorySlug &&
-      DEPARTMENTS.some((item) => item.slug === filters.categorySlug) &&
-      product.category !== filters.categorySlug
+      filters.categorySlug !== "abayas" &&
+      DEMO_PRODUCT_SUBCATEGORY[product.id] !== filters.categorySlug
     ) {
       return false;
     }
@@ -83,6 +104,14 @@ export function getDemoCatalog(filters: CatalogFilters = {}): CatalogProduct[] {
   return sortProducts(filtered, filters.sort).slice(0, clampLimit(filters.limit));
 }
 
+const DEMO_SUBCATEGORIES: readonly CatalogCategory[] = [
+  { id: "demo-black-abayas", slug: "black-abayas", name: "عبايات سوداء", department: "abayas" },
+  { id: "demo-colored-abayas", slug: "colored-abayas", name: "عبايات ملونة", department: "abayas" },
+  { id: "demo-girls-abayas", slug: "girls-abayas", name: "عبايات بناتي", department: "abayas" },
+  { id: "demo-khimars", slug: "khimars", name: "خمارات", department: "abayas" },
+  { id: "demo-niqabs", slug: "niqabs", name: "براقع", department: "abayas" },
+];
+
 export function getDemoProductDetail(slug: string): ProductDetail | null {
   const product = DEMO_PRODUCTS.find((item) => item.slug === slug);
 
@@ -98,19 +127,15 @@ export function getDemoProductDetail(slug: string): ProductDetail | null {
     description:
       "قطعة مختارة من تشكيلة الصيني للعبايات. هذه بيانات معاينة محلية تُستبدل ببيانات المنتج الحقيقية عند ربط قاعدة البيانات.",
     categoryName: department?.name ?? product.subtitle,
-    images: [],
+    images: card.imageUrl ? [{ url: card.imageUrl, alt: product.name }] : [],
     variants: [],
     stockQuantity: 0,
+    specs: EMPTY_PRODUCT_SPECS,
   };
 }
 
 export function getDemoCatalogCategories(department?: DepartmentSlug): CatalogCategory[] {
-  return DEPARTMENTS.filter((item) => !department || item.slug === department).map((item) => ({
-    id: `demo-${item.slug}`,
-    slug: item.slug,
-    name: item.name,
-    department: item.slug,
-  }));
+  return DEMO_SUBCATEGORIES.filter((item) => !department || item.department === department);
 }
 
 export function getDemoFeatured(limit = 8): CatalogProduct[] {

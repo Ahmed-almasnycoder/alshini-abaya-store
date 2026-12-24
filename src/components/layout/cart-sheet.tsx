@@ -71,7 +71,7 @@ export function CartSheet() {
           </div>
         ) : lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
-            <span className="grid size-20 place-items-center rounded-full bg-ivory-200 text-gold-700">
+            <span className="grid size-20 place-items-center rounded-full bg-burgundy-50 text-burgundy-700">
               <ShoppingBag className="size-8" aria-hidden="true" />
             </span>
             <div>
@@ -79,7 +79,7 @@ export function CartSheet() {
               <p className="mt-2 text-sm leading-6 text-ink-500">ابدئي باختيار عباية تُشبهك.</p>
             </div>
             <SheetClose asChild>
-              <Link href="/abayas" className={buttonVariants({ variant: "gold" })}>
+              <Link href="/abayas" className={buttonVariants({ variant: "burgundy" })}>
                 تصفّحي التشكيلة
               </Link>
             </SheetClose>
@@ -151,16 +151,16 @@ export function CartSheet() {
                             </button>
                           </div>
 
-                          <p className="text-[11px] text-ink-500">
+                          <p className="text-2xs text-ink-500">
                             {variant ? variant.label : product.subtitle}
                           </p>
 
                           {!available ? (
-                            <p className="text-[11px] font-semibold text-rose-600">
+                            <p className="text-2xs font-semibold text-rose-600">
                               غير متاح حالياً — يمكنك إزالته من السلة.
                             </p>
                           ) : stockAdjusted ? (
-                            <p className="text-[11px] text-amber-700">
+                            <p className="text-2xs text-amber-700">
                               الكمية محدودة بالمخزون المتاح ({formatNumber(maxQuantity)}).
                             </p>
                           ) : null}
@@ -204,7 +204,7 @@ export function CartSheet() {
                                 </button>
                               </div>
                             ) : (
-                              <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-600">
+                              <span className="rounded-full bg-rose-50 px-2.5 py-1 text-2xs font-semibold text-rose-600">
                                 غير متاح
                               </span>
                             )}
@@ -219,12 +219,12 @@ export function CartSheet() {
 
             <div className="space-y-4 border-t border-ink-900/10 bg-ivory-100/60 p-6">
               {hasUnavailable ? (
-                <p className="rounded-xl bg-rose-50 px-3 py-2 text-[11px] leading-5 text-rose-700">
+                <p className="rounded-xl bg-rose-50 px-3 py-2 text-2xs leading-5 text-rose-700">
                   بعض المنتجات غير متاحة حالياً ولم تُحتسب في المجموع. يمكنك إزالتها لمتابعة الطلب.
                 </p>
               ) : null}
               {hasStockAdjusted ? (
-                <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-2xs leading-5 text-amber-800">
                   عدّلنا بعض الكميات حسب المخزون المتاح.
                 </p>
               ) : null}
@@ -234,12 +234,12 @@ export function CartSheet() {
                   {formatPrice(subtotal)}
                 </span>
               </div>
-              <p className="text-[11px] leading-5 text-ink-400">
+              <p className="text-2xs leading-5 text-ink-400">
                 سلتك محفوظة تلقائياً؛ إتمام الطلب والدفع قيد التفعيل.
               </p>
               <Button
                 type="button"
-                variant="gold"
+                variant="burgundy"
                 className="w-full"
                 disabled={hasUnavailable}
                 onClick={() =>

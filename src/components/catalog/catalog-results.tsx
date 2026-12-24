@@ -1,5 +1,6 @@
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import { CatalogFilters } from "@/components/catalog/catalog-filters";
+import { CategoryNav } from "@/components/catalog/category-nav";
 import { ProductGrid } from "@/components/product/product-grid";
 import { parseCatalogParams, type CatalogSearchParams } from "@/lib/catalog/filters";
 import { getCatalogCategories, getCatalogProducts } from "@/lib/data/catalog";
@@ -23,14 +24,14 @@ export async function CatalogResults({
   showSearch = false,
 }: CatalogResultsProps) {
   const params = await searchParams;
-  const values = parseCatalogParams(params);
-  const search = fixedCategory ? undefined : values.search;
+  const parsed = parseCatalogParams(params);
+  const values = fixedCategory ? { ...parsed, search: undefined } : parsed;
 
   const [products, categories] = await Promise.all([
     getCatalogProducts({
       category: fixedCategory,
       categorySlug: values.categorySlug,
-      search,
+      search: values.search,
       minPrice: values.minPrice,
       maxPrice: values.maxPrice,
       inStockOnly: values.inStockOnly,
@@ -40,31 +41,37 @@ export async function CatalogResults({
     getCatalogCategories(fixedCategory),
   ]);
 
+  const selectedCategoryName = categories.find(
+    (category) => category.slug === values.categorySlug,
+  )?.name;
+
   return (
-    <section className="py-10 sm:py-14">
+    <section className="py-7 sm:py-9">
       <div className="container-page">
+        {fixedCategory ? (
+          <CategoryNav
+            basePath={basePath}
+            categories={categories}
+            activeSlug={values.categorySlug}
+          />
+        ) : null}
+
         <CatalogFilters
           basePath={basePath}
           values={values}
           categories={categories}
           showSearch={showSearch}
+          resultCount={products.length}
         />
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[11px] font-semibold text-ink-500" aria-live="polite">
-            {products.length > 0 ? `${products.length} منتجاً` : "لا توجد نتائج"}
-          </p>
-          {search ? (
-            <p className="text-[11px] text-ink-400">
-              البحث عن: <span className="font-semibold text-ink-700">«{search}»</span>
-            </p>
-          ) : null}
-        </div>
-
         {products.length > 0 ? (
-          <ProductGrid products={products} className="mt-6" />
+          <ProductGrid products={products} className="mt-8" />
         ) : (
-          <CatalogEmpty basePath={basePath} search={search} />
+          <CatalogEmpty
+            basePath={basePath}
+            search={values.search}
+            categoryName={selectedCategoryName}
+          />
         )}
       </div>
     </section>

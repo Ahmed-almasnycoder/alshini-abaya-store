@@ -4,8 +4,7 @@ import { CategoryPage } from "@/components/catalog/category-page";
 
 export const metadata: Metadata = {
   title: "العبايات",
-  description:
-    "تشكيلة الصيني للعبايات: قصّات يومية، عبايات مناسبات، وبشوت خليجية بتطريز يدوي — بأسعار بالريال اليمني.",
+  description: "عبايات يومية ومناسبات، خمارات وبراقع، بأسعار بالريال اليمني.",
 };
 
 export default function AbayasPage({ searchParams }: PageProps<"/abayas">) {
