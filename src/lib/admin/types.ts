@@ -19,6 +19,7 @@ export type AdminCategory = {
   readonly description: string | null;
   readonly imagePath: string | null;
   readonly imageUrl: string | null;
+  readonly linkUrl: string | null;
   readonly isActive: boolean;
   readonly sortOrder: number;
 };
@@ -28,6 +29,7 @@ export type AdminCategoryWriteInput = {
   readonly name: string;
   readonly slug: string;
   readonly description?: string | null;
+  readonly linkUrl?: string | null;
   readonly sortOrder?: string | number;
   readonly isActive?: boolean;
 };
@@ -36,6 +38,7 @@ export type NormalizedCategoryInput = {
   readonly name: string;
   readonly slug: string;
   readonly description: string | null;
+  readonly linkUrl: string | null;
   readonly sortOrder: number;
   readonly isActive: boolean;
 };

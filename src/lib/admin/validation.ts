@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import {
+  CATEGORY_LINK_URL_MAX_LENGTH,
+  isSafeCategoryLinkUrl,
+} from "../catalog/category-link.ts";
 import type {
   AdminOrderFilters,
   NormalizedCategoryInput,
@@ -49,6 +53,7 @@ export const CATEGORY_LIMITS = {
   name: 80,
   slug: 60,
   description: 300,
+  linkUrl: CATEGORY_LINK_URL_MAX_LENGTH,
   sortOrderMax: 999_999,
 } as const;
 
@@ -569,6 +574,30 @@ const categoryDescriptionField = optionalTextField(
   `وصف القسم يجب ألا يتجاوز ${CATEGORY_LIMITS.description} حرفاً.`,
 );
 
+const categoryLinkUrlField = z.preprocess(
+  (value) => trimmedString(value),
+  z
+    .string()
+    .superRefine((value, ctx) => {
+      if (!value) {
+        return;
+      }
+
+      if (value.length > CATEGORY_LIMITS.linkUrl) {
+        ctx.addIssue({
+          code: "custom",
+          message: `وجهة الرابط يجب ألا تتجاوز ${CATEGORY_LIMITS.linkUrl} حرفاً.`,
+        });
+      } else if (!isSafeCategoryLinkUrl(value)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "يُسمح بالمسارات الداخلية فقط (تبدأ بـ / ودون روابط خارجية أو بروتوكولات).",
+        });
+      }
+    })
+    .transform((value) => (value ? value : null)),
+);
+
 const categorySortOrderField = z
   .unknown()
   .optional()
@@ -625,6 +654,7 @@ const categoryWriteSchema = z.object({
   name: categoryNameField,
   slug: categorySlugField,
   description: categoryDescriptionField,
+  linkUrl: categoryLinkUrlField,
   sortOrder: categorySortOrderField,
   isActive: z.unknown().optional().transform((value) => value === true),
 });

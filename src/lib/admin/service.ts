@@ -338,20 +338,28 @@ export async function listAdminCategories(): Promise<AdminListResult<AdminCatego
     return auth;
   }
 
-  let result = await auth.context.supabase
-    .from("categories")
-    .select("id, department, slug, name, description, image_path, is_active, sort_order")
-    .eq("department", "abayas")
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  if (result.error && isMissingColumnError(result.error, ["image_path"])) {
-    result = await auth.context.supabase
+  const runListQuery = (columns: string) =>
+    auth.context.supabase
       .from("categories")
-      .select("id, department, slug, name, description, is_active, sort_order")
+      .select(columns)
       .eq("department", "abayas")
       .order("sort_order", { ascending: true })
-      .order("name", { ascending: true }) as typeof result;
+      .order("name", { ascending: true });
+
+  let result = await runListQuery(
+    "id, department, slug, name, description, image_path, link_url, is_active, sort_order",
+  );
+
+  if (result.error && isMissingColumnError(result.error, ["link_url"])) {
+    result = (await runListQuery(
+      "id, department, slug, name, description, image_path, is_active, sort_order",
+    )) as typeof result;
+  }
+
+  if (result.error && isMissingColumnError(result.error, ["image_path"])) {
+    result = (await runListQuery(
+      "id, department, slug, name, description, is_active, sort_order",
+    )) as typeof result;
   }
 
   const { data, error } = result;
@@ -362,23 +370,31 @@ export async function listAdminCategories(): Promise<AdminListResult<AdminCatego
   }
 
   const items = (
-    (data ?? []) as Pick<
-      CategoryRow,
-      "id" | "department" | "slug" | "name" | "description" | "image_path" | "is_active" | "sort_order"
-    >[]
-  ).map((category) => ({
-    id: category.id,
-    department: category.department,
-    slug: category.slug,
-    name: category.name,
-    description: category.description,
-    imagePath: category.image_path,
-    imageUrl: category.image_path
-      ? getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, category.image_path)
-      : null,
-    isActive: category.is_active,
-    sortOrder: category.sort_order,
-  }));
+    (data ?? []) as unknown as Array<
+      Pick<
+        CategoryRow,
+        "id" | "department" | "slug" | "name" | "description" | "is_active" | "sort_order"
+      > & {
+        image_path?: string | null;
+        link_url?: string | null;
+      }
+    >
+  ).map((category) => {
+    const imagePath = category.image_path ?? null;
+
+    return {
+      id: category.id,
+      department: category.department,
+      slug: category.slug,
+      name: category.name,
+      description: category.description,
+      imagePath,
+      imageUrl: imagePath ? getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, imagePath) : null,
+      linkUrl: category.link_url ?? null,
+      isActive: category.is_active,
+      sortOrder: category.sort_order,
+    };
+  });
 
   return { ok: true, items };
 }
@@ -388,19 +404,26 @@ export async function getAdminCategory(idRaw: string): Promise<AdminItemResult<A
   if (!auth.ok) return auth;
   const id = idRaw.trim().toLowerCase();
   if (!isDatabaseUuid(id)) return failure("not_found", "القسم المطلوب غير موجود.");
-  let result = await auth.context.supabase
-    .from("categories")
-    .select("id, department, slug, name, description, image_path, is_active, sort_order")
-    .eq("id", id)
-    .eq("department", "abayas")
-    .maybeSingle();
-  if (result.error && isMissingColumnError(result.error, ["image_path"])) {
-    result = (await auth.context.supabase
+  const runGetQuery = (columns: string) =>
+    auth.context.supabase
       .from("categories")
-      .select("id, department, slug, name, description, is_active, sort_order")
+      .select(columns)
       .eq("id", id)
       .eq("department", "abayas")
-      .maybeSingle()) as typeof result;
+      .maybeSingle();
+
+  let result = await runGetQuery(
+    "id, department, slug, name, description, image_path, link_url, is_active, sort_order",
+  );
+  if (result.error && isMissingColumnError(result.error, ["link_url"])) {
+    result = (await runGetQuery(
+      "id, department, slug, name, description, image_path, is_active, sort_order",
+    )) as typeof result;
+  }
+  if (result.error && isMissingColumnError(result.error, ["image_path"])) {
+    result = (await runGetQuery(
+      "id, department, slug, name, description, is_active, sort_order",
+    )) as typeof result;
   }
   const { data, error } = result;
   if (error) {
@@ -408,7 +431,11 @@ export async function getAdminCategory(idRaw: string): Promise<AdminItemResult<A
     return failure("unavailable", "تعذّر تحميل بيانات القسم حالياً.");
   }
   if (!data) return failure("not_found", "القسم المطلوب غير موجود.");
-  const row = data as unknown as CategoryRow;
+  const row = data as unknown as CategoryRow & {
+    image_path?: string | null;
+    link_url?: string | null;
+  };
+  const imagePath = row.image_path ?? null;
   return {
     ok: true,
     item: {
@@ -417,8 +444,9 @@ export async function getAdminCategory(idRaw: string): Promise<AdminItemResult<A
       slug: row.slug,
       name: row.name,
       description: row.description,
-      imagePath: row.image_path,
-      imageUrl: row.image_path ? getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, row.image_path) : null,
+      imagePath,
+      imageUrl: imagePath ? getPublicStorageUrl(CATEGORY_IMAGE_BUCKET, imagePath) : null,
+      linkUrl: row.link_url ?? null,
       isActive: row.is_active,
       sortOrder: row.sort_order,
     },
@@ -510,7 +538,7 @@ export async function saveAdminCategory(rawInput: unknown): Promise<CategorySave
     };
   }
 
-  const payload = {
+  const basePayload = {
     department: "abayas",
     slug: data.slug,
     name: data.name,
@@ -518,26 +546,58 @@ export async function saveAdminCategory(rawInput: unknown): Promise<CategorySave
     sort_order: data.sortOrder,
     is_active: data.isActive,
   };
+  const payload = {
+    ...basePayload,
+    link_url: data.linkUrl,
+  };
 
   let categoryId = id;
   let created = false;
 
   if (id) {
-    const { error } = await supabase
+    let { error } = await supabase
       .from("categories")
       .update(payload)
       .eq("id", id)
       .eq("department", "abayas");
+    if (error && isMissingColumnError(error, ["link_url"])) {
+      if (data.linkUrl !== null) {
+        return failure(
+          "unavailable",
+          "تعذّر حفظ وجهة الرابط المخصصة لأن عمود link_url غير مطبَّق على قاعدة البيانات بعد.",
+          { linkUrl: "يلزم تطبيق ترحيلة link_url أولاً لحفظ وجهة مخصصة." },
+        );
+      }
+      ({ error } = await supabase
+        .from("categories")
+        .update(basePayload)
+        .eq("id", id)
+        .eq("department", "abayas"));
+    }
     if (error) {
       logServerError("admin:category-update", error);
       return mapCategoryWriteError(error);
     }
   } else {
-    const { data: inserted, error } = await supabase
+    let { data: inserted, error } = await supabase
       .from("categories")
       .insert(payload)
       .select("id")
       .single();
+    if (error && isMissingColumnError(error, ["link_url"])) {
+      if (data.linkUrl !== null) {
+        return failure(
+          "unavailable",
+          "تعذّر حفظ وجهة الرابط المخصصة لأن عمود link_url غير مطبَّق على قاعدة البيانات بعد.",
+          { linkUrl: "يلزم تطبيق ترحيلة link_url أولاً لحفظ وجهة مخصصة." },
+        );
+      }
+      ({ data: inserted, error } = await supabase
+        .from("categories")
+        .insert(basePayload)
+        .select("id")
+        .single());
+    }
     if (error || !inserted) {
       logServerError("admin:category-insert", error);
       return mapCategoryWriteError(error);

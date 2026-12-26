@@ -1,7 +1,7 @@
 # قاعدة البيانات — التصميم والعلاقات والسياسات
 
 > مخطط PostgreSQL لمتجر الصيني للعبايات (متجر واحد، مشروع `AbayaBeautyStore`). يُطبَّق عبر migrations في `supabase/migrations/`.
-> **آخر تحديث:** 2026-12-24
+> **آخر تحديث:** 2026-12-26
 
 ## 1. كيفية التطبيق
 
@@ -16,8 +16,10 @@
 | `20261218230000_phase6_cart_orders.sql` | السلة المستمرة، حالة `returned`، `idempotency_key`، ودوال الطلب والدمج الذرية (Phase 6.1 — مطبقة سحابياً) |
 | `20261220120000_admin_product_sort_order.sql` | عمود `products.sort_order` وقيده غير السالب وفهرسه لترتيب الظهور في لوحة الإدارة (Phase إدارة المنتجات — **مطبَّقة على Production في 2026-12-20**) |
 | `20261222100000_catalog_redesign_phase1.sql` | حقول المواصفات الاختيارية الخمسة (`model_number`, `fabric`, `cut`, `sleeve`, `tarha`) + `categories.image_path` + بذر الأقسام الفرعية الخمسة تحت `abayas` بـ`on conflict do nothing` + تحديث فهرس البحث `products_search_trgm_idx` (**محلية فقط — لم تُطبَّق على Production بعد**) |
+| `20261226120000_admin_orders.sql` | أعمدة `orders.order_source` (`online`/`manual`) و`stock_deducted` و`stock_restored_at` مع قيود وفهرس `orders_order_source_idx`، تحديث `enforce_guest_cod_only()` للسماح بالتحويل البنكي للطلب اليدوي فقط، حارس `orders_guard_writes`، والدالتان الذريتان `create_manual_order_atomic` و`transition_order_status_atomic` المحميتان بـ`public.is_admin()` (**محلية فقط — لم تُطبَّق على Production بعد**) |
+| `20261226210000_category_link_url.sql` | عمود اختياري `categories.link_url` لتخصيص وجهة رابط القسم مع قيد `categories_link_url_valid` لحصر القيم بالمسارات الداخلية الآمنة فقط، والوجهة الافتراضية `/abayas?category=<slug>` عند تركه فارغاً (المرحلة 5.3 — **محلية فقط — لم تُطبَّق على Production بعد**) |
 
-> **حالة التطبيق:** الترحيلات الستة الأولى (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) **مطبَّقة** على مشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`). أما `20261222100000_catalog_redesign_phase1.sql` فهي **محلية فقط** ومختبرة على PGlite ضمن **77/77** اختباراً، ولم تُطبَّق بعد بانتظار موافقة صاحب المشروع و`dry-run`. لا تُطبَّق أي migration جديدة إلا بموافقة صاحبة المشروع، ولا يُنقل المنتج الحالي «عباية نصف القمر» قبل تأكيد تصنيفه. الترحيلة غير مدمرة ولا تحذف أو تعدّل أي منتج أو تصنيف قائم. تحديث 2026-12-24: لم تُضَف migration جديدة خلال استكمال المرحلة 2 وتلميع واجهة الكتالوج؛ حماية الجذر `abayas` ومنع حذف التصنيفات مطبقتان في طبقة الإدارة (الخدمة/الإجراءات/النموذج) وليستا قيداً جديداً في قاعدة البيانات.
+> **حالة التطبيق:** الترحيلات الستة الأولى (`schema`, `rls`, `storage`, `grants`, `phase6_cart_orders`, `admin_product_sort_order`) **مطبَّقة** على مشروع `AbayaBeautyStore` (`ncknmtdrbjoduxljlsii`). أما الترحيلات الثلاث الأخيرة (`20261222100000_catalog_redesign_phase1.sql` و`20261226120000_admin_orders.sql` و`20261226210000_category_link_url.sql`) فهي **محلية فقط**، ولم تُطبَّق على Production بعد بانتظار `dry-run` وموافقة صاحبة المشروع (الترحيلتان الأوليان مختبرتان على PGlite ضمن **106/106**، أما `20261226210000_category_link_url.sql` فهي مغطاة باختبارات التحقق والساكنة في `tests/category-link-url.test.ts`). لا تُطبَّق أي migration جديدة إلا بموافقة صاحبة المشروع، ولا يُنقل المنتج الحالي «عباية نصف القمر» قبل تأكيد تصنيفه. **قرار نموذج البيع المعتمد (2026-12-26):** الاستمرار عبر **واتساب فقط**، وتأجيل Checkout الإلكتروني والدفع الإلكتروني إلى المستقبل (خارج النطاق الحالي).
 
 ### الطريقة الموصى بها — Supabase CLI
 
@@ -62,12 +64,13 @@ store_settings (صف واحد)
 | الجدول | المبرر | قرارات مهمة |
 | --- | --- | --- |
 | `profiles` | دور العميل/المدير وبياناته | الدور الافتراضي `customer`؛ trigger يمنع ترقية الذات وتغيير `created_at` |
-| `categories` | تصنيفات فرعية لقسم العبايات (يبقى قيد `department` في المخطط للأقسام القديمة دون حذف) | `department` يحدد القسم؛ التطبيق الحالي يعرض ويقبل `abayas` فقط |
+| `categories` | تصنيفات فرعية لقسم العبايات (يبقى قيد `department` في المخطط للأقسام القديمة دون حذف) | `department` يحدد القسم؛ التطبيق الحالي يعرض ويقبل `abayas` فقط؛ تضيف `20261222100000` (محلياً) `image_path`، وتضيف `20261226210000` (محلياً) `link_url` الاختياري لوجهة رابط داخلية (والافتراضي `/abayas?category=<slug>`) |
 | `products` | المنتج الأساسي وسعره ومخزونه | `is_published` و`is_active` يحددان الظهور العام؛ `sort_order` (بعد تطبيق migration لوحة الإدارة) يحدد ترتيب الظهور الأصغر أولاً |
 | `product_images` | صور المنتج في Storage | صورة أساسية واحدة عبر unique partial index |
 | `product_variants` | المقاسات والألوان ومخزونها | عند وجود متغيرات نشطة تصبح مصدر الإتاحة |
 | `wishlist_items` | مفضلة العميل المسجّل | تُضاف فقط منتجات منشورة ونشطة؛ الزائر يبقى في الذاكرة |
-| `orders` | الطلب وإجمالياته وحالتاه | الإجمالي = `subtotal + shipping_fee - discount_total`، وtrigger يمنع تحديث الإجماليات بما لا يطابق `order_items` |
+| `orders` | الطلب وإجمالياته وحالتاه | الإجمالي = `subtotal + shipping_fee - discount_total`، وtrigger يمنع تحديث الإجماليات بما لا يطابق `order_items`؛ يضيف `phase6_cart_orders` أعمدة `idempotency_key` و`guest_access_token_hash`، وتضيف `20261226120000_admin_orders.sql` (محلياً) `order_source` و`stock_deducted` و`stock_restored_at` |
+| `carts` / `cart_items` | السلة المستمرة للمسجّل والزائر (`phase6_cart_orders` — مطبَّقة سحابياً) | بلا أسعار في `cart_items`، كميات `1..99`، `carts_owner_xor` لعزل المالك، وبصمة SHA-256 فقط لرمز الزائر |
 | `order_items` | بنود الطلب ونسخته التاريخية | `line_total` عمود محسوب؛ لا تعديل من العميل ولا حذف |
 | `order_status_history` | تدقيق تغيرات الحالة والدفع | يُكتب عبر trigger؛ غير قابل للتعديل أو الحذف |
 | `payment_proofs` | إيصالات التحويل البنكي | الحالة تبدأ `pending`؛ الرفع ليس دليلاً على الدفع؛ يُنشأ من الخادم فقط ولا يُحذف |
@@ -75,7 +78,6 @@ store_settings (صف واحد)
 
 ### جداول لم تُنشأ — ولماذا
 
-- **`carts` / `cart_items`**: السلة الحالية في ذاكرة المتصفح، وCheckout خارج نطاق هذه المرحلة. ستُصمَّم عند تنفيذ Checkout مع تحديد ما إذا كانت تُحفظ للزائر أو للمسجّل فقط.
 - **`product_reviews`**: الواجهة تعرض تقييماً مجمّعاً فقط ولا يوجد نموذج مراجعة. الحقول `rating` و`reviews_count` محفوظة على المنتج، ويمكن إضافة جدول المراجعات عند بناء واجهتها.
 - **جداول بائعين/متاجر**: المشروع لمتجر واحد.
 
@@ -87,6 +89,12 @@ store_settings (صف واحد)
 - `total = subtotal + shipping_fee - discount_total` مفروض في قاعدة البيانات.
 - **اتساق إجماليات الطلب (M2/M14):** trigger `orders_enforce_totals` يرفض أي `UPDATE` على `subtotal`/`shipping_fee`/`discount_total`/`total` إذا لم يطابق `subtotal` مجموع `order_items.line_total` أو لم يطابق `total` المعادلة. **تصميم Checkout المستقبلي:** يحسب الخادم أسعار البنود والمجموع والشحن والخصم والمخزون ويتحقق منها، ثم يكتب الطلب وبنوده في معاملة واحدة؛ لا يُقبل أي مبلغ من العميل، وتبقى `order_items` نسخة تاريخية.
 - **إيصال الدفع (C1/M14):** الحد الأقصى 5 MB والأنواع `image/jpeg`, `image/png`, `image/webp`, `application/pdf` مفروضة في الجدول وStorage. عند الإنشاء يفرض trigger `payment_proofs_prepare_insert`: `status = 'pending'`، و`reviewed_by`/`reviewed_at`/`review_note = NULL`، وأن `storage_path` بالصيغة `{user_id}/{order_id}/{file_name}` ومطابقاً لـ`uploaded_by` و`order_id`، و`file_name` مطابقاً لاسم الكائن، وأن الطلب يملكه الرافع وغير ملغى. قيمة `file_size` و`mime_type` تأتي من تحقق الخادم وتقيّدها check constraints.
+- **وجهة رابط القسم الاختيارية (`categories.link_url` — المرحلة 5.3، محلية فقط):** عمود `text` اختياري (`nullable`) يُضاف عبر `20261226210000_category_link_url.sql` (غير مطبّق على Production). عند تركه فارغاً (`NULL`) تُستخدم الوجهة الافتراضية `/abayas?category=<slug>`. يفرض قيد `categories_link_url_valid` قبول المسارات الداخلية الآمنة فقط:
+  - الطول بين 1 و200 حرف، ودون مسافات طرفية (`link_url = btrim(link_url)`).
+  - يبدأ بـ`/` ولا يبدأ بـ`//` (`link_url like '/%' and link_url not like '//%'`).
+  - خالٍ من محارف التحكم والشرطة المائلة العكسية (`link_url !~ '[[:cntrl:]\\]'`).
+  - يرفض البروتوكولات الخطرة أو المضمّنة بعد `/` (`link_url !~* '^/(?:https?:|javascript:|data:|vbscript:)'`).
+  - ويُعاد فرض نفس القواعد في التطبيق عبر `src/lib/catalog/category-link.ts` و`src/lib/admin/validation.ts`، مع توافق عكسي في `getCatalogCategories()` و`saveAdminCategory()` قبل تطبيق الترحيلة (لا تُحفظ وجهة مخصصة قبل وجود العمود).
 - فهارس: تصنيف المنتج، حالة النشر، المنتجات المميزة، `created_at`، بحث trigram على الاسم والوصف، طلبات المستخدم، حالات الطلب، وإيصالات كل طلب.
 
 ## 5. ملخص RLS
@@ -117,6 +125,26 @@ store_settings (صف واحد)
 - `wishlist_items_insert_own` لا تسمح بإضافة عنصر إلا لمنتج `is_published` و`is_active` (M5).
 - سجل الحالات يُكتب بدالة `security definer` مع إلغاء صلاحية تنفيذها من العملاء. جميع دوال `security definer` تستخدم `set search_path = ''` مع تأهيل المراجع بالكامل (`public.*`, `auth.uid()`, `pg_catalog.*`) (M13).
 - لا تُخزَّن مفاتيح أو أسرار في القاعدة؛ إعدادات التحويل البنكي بيانات عرض مقصودة.
+
+### إدارة الطلبات اليدوية والانتقالات الذرية (المرحلة 3 — محلية فقط)
+
+تُضاف عبر `supabase/migrations/20261226120000_admin_orders.sql` (لم تُطبَّق على Production بعد):
+
+- **أعمدة `orders` الجديدة:** `order_source` (`'online' | 'manual'`, الافتراضي `'online'`)، `stock_deducted` (`boolean`, الافتراضي `false`، وتُحدَّث الطلبات السابقة `online` إلى `true`)، و`stock_restored_at` (`timestamptz`)، مع قيد `orders_stock_restored_consistency` وفهرس `orders_order_source_idx`.
+- **حارس `orders_guard_writes` (`BEFORE INSERT OR UPDATE`):** يضبط `stock_deducted := (new.order_source = 'online')` عند الإنشاء، ويمنع تعديل `id`/`order_number`/`placed_at`/`order_source`، ويمنع تعديل `stock_deducted`/`stock_restored_at` أو `status` إلا عبر المعاملة الداخلية للـRPC (`app.order_transition_rpc = 'on'`).
+- **تحديث `enforce_guest_cod_only()`:** يبقي قيد الدفع عند الاستلام (`cod`) للطلبات القادمة من المتجر (`online`) للزوار، ويسمح بالتحويل البنكي للطلبات اليدوية (`manual`) فقط، دون تعطيل `ON DELETE SET NULL` عند حذف حساب عميل سابق.
+- **`create_manual_order_atomic(...)`:** دالة `security definer` بـ`set search_path = ''`، مسحوبة من `public`/`anon` وممنوحة لـ`authenticated` فقط، وتتحقق داخلياً من `auth.uid() is not null and public.is_admin()` (`42501`). تتحقق من البنود والمنتجات المنشورة/النشطة والمتغيرات والكميات (`1..99` بعد التجميع)، وتحسب الأسعار والشحن والإجمالي في الخادم من القاعدة فقط، وتنشئ الطلب بـ`order_source='manual'` و`stock_deducted=false` و`status='pending'` و`payment_status='unpaid'` دون خصم مخزون عند الإنشاء.
+- **`transition_order_status_atomic(p_order_id, p_new_status)`:** بنفس الحماية (`is_admin()`، `authenticated` فقط). تقفل صف الطلب (`FOR UPDATE`) وتتحقق من المصفوفة المعتمدة:
+  - `pending → confirmed | cancelled`
+  - `confirmed → processing | cancelled`
+  - `processing → shipped | cancelled`
+  - `shipped → delivered`
+  - `delivered → returned`
+  - `cancelled` و`returned` حالتان نهائيتان.
+- **قواعد المخزون الذرية:**
+  - خصم المخزون مرة واحدة فقط عند الانتقال إلى `processing` إذا كان `stock_deducted = false`، وبأقفال مرتبة حتمياً (`FOR UPDATE`) مع تراجع كامل عند نقص المخزون أو غياب المنتج/المتغير.
+  - إعادة المخزون مرة واحدة فقط عند الانتقال إلى `cancelled` إذا كان `stock_deducted = true` و`stock_restored_at is null`، ثم ضبط `stock_deducted = false` و`stock_restored_at = now()`. إذا كان البند لمتغير حُذف لاحقاً (`variant_id is null` و`variant_label is not null`) لا تُعاد الكمية إلى مخزون المنتج الأساسي.
+  - حالة `returned` لا تعيد المخزون وفق القرار المعتمد.
 
 ## 6. التخزين — Storage (المرحلة 5)
 
@@ -157,7 +185,7 @@ store_settings (صف واحد)
 ## 7. ما يحتاج إعداداً يدوياً
 
 1. ربط مشروع Supabase الموجود: `npx supabase login` ثم `npx supabase link --project-ref <PROJECT_REF>` (لا تُنشئ مشروعاً جديداً؛ CLI والإعداد المحلي جاهزان).
-2. الترحيلات الستة مطبقة بالفعل؛ لا تُعِد تطبيق أي migration مطبقة ولا تُطبِّق أي migration جديدة قبل موافقة صاحبة المشروع (التحقق أولاً بـ`npx supabase migration list --remote` و`npx supabase db push --dry-run --remote`).
+2. الترحيلات الستة الأولى مطبقة بالفعل؛ أما `20261222100000_catalog_redesign_phase1.sql` و`20261226120000_admin_orders.sql` و`20261226210000_category_link_url.sql` فمحلية فقط. لا تُعِد تطبيق أي migration مطبقة ولا تُطبِّق أي migration جديدة قبل موافقة صاحبة المشروع (التحقق أولاً بـ`npx supabase migration list --remote` و`npx supabase db push --dry-run --remote`).
 3. ضبط `.env.local` (انسخه من `.env.example`؛ لا تضع قيماً حقيقية في Git):
    ```env
    NEXT_PUBLIC_SITE_URL=https://<النطاق>        # محلياً: http://localhost:3000
@@ -221,7 +249,8 @@ commit;
 
 ## 9. قرارات تحتاج مراجعة صاحب المشروع
 
-- **`cart` في القاعدة**: مؤجلة إلى Checkout.
+- **`carts` / `cart_items` في القاعدة**: منفّذتان في Phase 6.1/6.2 ومطبقتان سحابياً.
+- **Checkout الإلكتروني والدفع الإلكتروني**: مؤجلان خارج النطاق الحالي بقرار نموذج البيع المعتمد (2026-12-26: الاستمرار عبر واتساب فقط).
 - **`product_reviews`**: مؤجلة إلى واجهة المراجعات.
 - **حذف الإيصالات**: ممنوع حالياً للحفاظ على سجل التدقيق (لا سياسة DELETE للجدول ولا لكائنات Storage، وtrigger يمنع الحذف)؛ الرفض عبر `status = 'rejected'`.
 - **تصميم Checkout (M14):** المجاميع تُحسب في الخادم وتُكتب الطلبات/البنود في معاملة واحدة عبر الخادم الموثوق (`service role`) فقط؛ `orders` و`order_items` لا تقبلان INSERT من `anon` أو `authenticated` (والسياسة الميتة `order_items_admin_insert` أُزيلت، وسُحبت صلاحيتا INSERT/DELETE من الجدولين)، ومسار إيصال الدفع يُولَّد من الخادم مرتبطاً بـ`{user_id}/{order_id}` ولا يُقبل من العميل؛ يحتاج موافقة قبل التنفيذ.

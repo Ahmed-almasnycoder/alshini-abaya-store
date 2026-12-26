@@ -19,6 +19,7 @@ import {
   getDemoProductSlugs,
 } from "@/lib/data/demo-fallback";
 import { isDemoFallbackAllowed } from "@/lib/data/demo-mode";
+import { normalizeCategoryLinkUrl } from "@/lib/catalog/category-link";
 import { isDepartmentSlug } from "@/lib/catalog/mapper";
 import { getCatalogClient } from "@/lib/supabase/catalog";
 import { getPublicStorageUrl } from "@/lib/supabase/storage";
@@ -244,11 +245,18 @@ export async function getCatalogCategories(
       .neq("slug", departmentSlug)
       .order("sort_order", { ascending: true });
 
-  let result = await selectCategories("id, department, slug, name, image_path");
+  let result = await selectCategories("id, department, slug, name, description, image_path, link_url");
+
+  // قبل تطبيق migration link_url: نقرأ الأعمدة المتوفرة دون link_url.
+  if (result.error && isMissingColumnError(result.error, ["link_url"])) {
+    result = (await selectCategories(
+      "id, department, slug, name, description, image_path",
+    )) as typeof result;
+  }
 
   // قبل تطبيق migration المرحلة الأولى: لا يوجد عمود image_path بعد.
   if (result.error && isMissingColumnError(result.error, ["image_path"])) {
-    result = (await selectCategories("id, department, slug, name")) as typeof result;
+    result = (await selectCategories("id, department, slug, name, description")) as typeof result;
   }
 
   const { data, error } = result;
@@ -256,7 +264,9 @@ export async function getCatalogCategories(
 
   const rows = (data ?? []) as unknown as Array<
     Pick<CategoryRow, "id" | "department" | "slug" | "name"> & {
+      description?: string | null;
       image_path?: string | null;
+      link_url?: string | null;
     }
   >;
 
@@ -267,9 +277,11 @@ export async function getCatalogCategories(
       slug: category.slug,
       name: category.name,
       department: category.department as DepartmentSlug,
+      description: category.description?.trim() || undefined,
       imageUrl: category.image_path
         ? (getPublicStorageUrl("category-images", category.image_path) ?? undefined)
         : undefined,
+      linkUrl: normalizeCategoryLinkUrl(category.link_url) ?? undefined,
     }));
 }
 

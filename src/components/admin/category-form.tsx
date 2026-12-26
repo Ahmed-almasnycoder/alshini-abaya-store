@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ImagePlus, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { FormAlert } from "@/components/auth/auth-field";
@@ -12,6 +12,7 @@ import {
   adminInputClass,
   adminTextareaClass,
 } from "@/components/admin/form-field";
+import { ProductArt } from "@/components/product/product-art";
 import { Button } from "@/components/ui/button";
 import {
   deleteCategoryImageAction,
@@ -21,6 +22,7 @@ import {
 import { CATEGORY_IMAGE_MAX_BYTES, PRODUCT_IMAGE_ACCEPT } from "@/lib/admin/image-validation";
 import type { AdminCategory } from "@/lib/admin/types";
 import { CATEGORY_LIMITS, parseCategoryWriteInput } from "@/lib/admin/validation";
+import { defaultCategoryHref, resolveCategoryHref } from "@/lib/catalog/category-link";
 import { cn } from "@/lib/utils";
 
 type CategoryFormProps = {
@@ -32,6 +34,7 @@ type CategoryFormState = {
   name: string;
   slug: string;
   description: string;
+  linkUrl: string;
   sortOrder: string;
   isActive: boolean;
 };
@@ -50,6 +53,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
     name: category?.name ?? "",
     slug: category?.slug ?? "",
     description: category?.description ?? "",
+    linkUrl: category?.linkUrl ?? "",
     sortOrder: String(category?.sortOrder ?? 0),
     isActive: category?.isActive ?? true,
   });
@@ -84,6 +88,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
           name: parsed.data.name,
           slug: parsed.data.slug,
           description: parsed.data.description,
+          linkUrl: parsed.data.linkUrl,
           sortOrder: parsed.data.sortOrder,
           isActive: parsed.data.isActive,
         });
@@ -171,6 +176,10 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
 
   const busy = saving || pending || uploading;
   const isRoot = category?.slug === "abayas";
+  const previewSlug = state.slug.trim() || "category-slug";
+  const previewHref = resolveCategoryHref(previewSlug, state.linkUrl);
+  const previewName = state.name.trim() || "اسم القسم";
+  const previewDescription = state.description.trim();
 
   return (
     <form onSubmit={submit} className="space-y-6">
@@ -282,6 +291,31 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
               />
             </AdminField>
 
+            <AdminField
+              id="category-link-url"
+              label="وجهة رابط القسم"
+              optional
+              hint={`اتركيه فارغاً لاستخدام الوجهة الافتراضية (${defaultCategoryHref(previewSlug)}). يُسمح بالمسارات الداخلية فقط.`}
+              error={fieldErrors.linkUrl}
+            >
+              <input
+                id="category-link-url"
+                dir="ltr"
+                value={state.linkUrl}
+                onChange={(event) => setField("linkUrl", event.target.value)}
+                placeholder={defaultCategoryHref(previewSlug)}
+                className={cn(
+                  adminInputClass,
+                  "font-mono text-[13px]",
+                  fieldErrors.linkUrl && adminErrorInputClass,
+                )}
+                maxLength={CATEGORY_LIMITS.linkUrl}
+                disabled={busy || isRoot}
+                aria-invalid={fieldErrors.linkUrl ? true : undefined}
+                aria-describedby={fieldErrors.linkUrl ? "category-link-url-error" : undefined}
+              />
+            </AdminField>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminField
                 id="category-sort"
@@ -373,10 +407,53 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
               ) : null}
             </div>
           ) : (
-            <p className="mt-4 rounded-xl border border-dashed border-ink-900/12 bg-ivory-50/60 px-4 py-3 text-[11px] leading-6 text-ink-500">
-              احفظي القسم أولاً ثم أضيفي صورته من صفحة التعديل.
+          <p className="mt-4 rounded-xl border border-dashed border-ink-900/12 bg-ivory-50/60 px-4 py-3 text-[11px] leading-6 text-ink-500">
+            احفظي القسم أولاً ثم أضيفي صورته من صفحة التعديل.
+          </p>
+        )}
+
+          <div className="mt-6 border-t border-ink-900/10 pt-5">
+            <h3 className="font-display text-sm font-bold text-ink-950">
+              معاينة البطاقة قبل الحفظ
+            </h3>
+            <p className="mt-1 text-[11px] leading-5 text-ink-500">
+              تحاكي شكل ظهور القسم في الصفحة الرئيسية.
             </p>
-          )}
+
+            <div className="mt-4 max-w-[220px] rounded-[1.35rem]">
+              <div className="relative aspect-[2/3] media-frame overflow-hidden rounded-[1.35rem] border border-ink-900/10 bg-ivory-100">
+                {imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={imageUrl}
+                    alt={previewName}
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <ProductArt art="abaya" tone="ink" />
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-2 px-1 pt-3">
+                <p className="truncate font-display text-base font-bold text-ink-950">
+                  {previewName}
+                </p>
+                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-ink-900/10 text-ink-500">
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                </span>
+              </div>
+              {previewDescription ? (
+                <p className="mt-1 line-clamp-2 px-1 text-[11px] leading-5 text-ink-500">
+                  {previewDescription}
+                </p>
+              ) : null}
+              <p
+                dir="ltr"
+                className="mt-1.5 truncate px-1 text-right font-mono text-[10px] text-ink-400"
+              >
+                {previewHref}
+              </p>
+            </div>
+          </div>
         </section>
       </div>
     </form>

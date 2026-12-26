@@ -21,7 +21,9 @@ export type CatalogCategory = {
   readonly slug: string;
   readonly name: string;
   readonly department: DepartmentSlug;
+  readonly description?: string;
   readonly imageUrl?: string;
+  readonly linkUrl?: string;
 };
 
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
