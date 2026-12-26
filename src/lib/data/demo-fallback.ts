@@ -2,8 +2,10 @@ import {
   DEMO_PRODUCTS,
   getDemoFeaturedProducts,
   getDemoNewArrivals as getDemoNewArrivalProducts,
+  type DemoProduct,
 } from "@/data/demo";
 import { EMPTY_PRODUCT_SPECS } from "@/lib/catalog/specs";
+import { isStockAvailable } from "@/lib/catalog/stock";
 import { matchesSearch } from "@/lib/search";
 import type {
   CatalogCategory,
@@ -17,11 +19,21 @@ import type { DepartmentSlug, ProductDetail } from "@/types/domain";
 
 /**
  * جسر بيانات المعاينة إلى طبقة الكتالوج.
- * يُستخدم فقط عندما لا يكون Supabase مضبوطاً، أو في بناء محلي بلا اتصال.
+ * يُستخدم فقط في التطوير/الاختبار عندما لا يكون Supabase مضبوطاً.
  * كل عنصر يبقى تجريبياً ومعلَّماً في مصدره (`src/data/demo`).
  */
 
 const MAX_LIMIT = 60;
+
+/** مخزون معاينة محلي فقط؛ يبقى منطق التوفر مشتقاً منه مثل بيانات الإنتاج. */
+const DEMO_STOCK_QUANTITY = 5;
+
+function toDemoCard(product: DemoProduct): CatalogProduct {
+  return toProductCardData({
+    ...product,
+    inStock: isStockAvailable(DEMO_STOCK_QUANTITY),
+  });
+}
 
 /**
  * ربط منتجات المعاينة بالأقسام الفرعية الخمسة حتى تحاكي الفلترة الحقيقية
@@ -68,7 +80,7 @@ function sortProducts(products: CatalogProduct[], sort: CatalogSort | undefined)
 }
 
 export function getDemoCatalog(filters: CatalogFilters = {}): CatalogProduct[] {
-  const products = DEMO_PRODUCTS.map((product) => toProductCardData({ ...product, inStock: true }));
+  const products = DEMO_PRODUCTS.map(toDemoCard);
   const filtered = products.filter((product) => {
     if (filters.category && product.category !== filters.category) {
       return false;
@@ -119,7 +131,7 @@ export function getDemoProductDetail(slug: string): ProductDetail | null {
     return null;
   }
 
-  const card = toProductCardData({ ...product, inStock: true });
+  const card = toDemoCard(product);
   const department = DEPARTMENTS.find((item) => item.slug === product.category);
 
   return {
@@ -129,7 +141,7 @@ export function getDemoProductDetail(slug: string): ProductDetail | null {
     categoryName: department?.name ?? product.subtitle,
     images: card.imageUrl ? [{ url: card.imageUrl, alt: product.name }] : [],
     variants: [],
-    stockQuantity: 0,
+    stockQuantity: DEMO_STOCK_QUANTITY,
     specs: EMPTY_PRODUCT_SPECS,
   };
 }
@@ -139,15 +151,11 @@ export function getDemoCatalogCategories(department?: DepartmentSlug): CatalogCa
 }
 
 export function getDemoFeatured(limit = 8): CatalogProduct[] {
-  return getDemoFeaturedProducts(limit).map((product) =>
-    toProductCardData({ ...product, inStock: true }),
-  );
+  return getDemoFeaturedProducts(limit).map(toDemoCard);
 }
 
 export function getDemoNewArrivals(limit = 4): CatalogProduct[] {
-  return getDemoNewArrivalProducts(limit).map((product) =>
-    toProductCardData({ ...product, inStock: true }),
-  );
+  return getDemoNewArrivalProducts(limit).map(toDemoCard);
 }
 
 export function getDemoDepartmentCounts(): Record<DepartmentSlug, number> {

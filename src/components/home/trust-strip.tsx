@@ -2,24 +2,24 @@ import { BadgeCheck, Banknote, MessageCircle, Truck } from "lucide-react";
 
 const ITEMS = [
   {
-    icon: Truck,
-    title: "توصيل لكل المحافظات",
-    description: "شحن آمن إلى جميع المدن اليمنية",
+    icon: MessageCircle,
+    title: "الطلب عبر واتساب",
+    description: "أرسلي طلبك وأكّديه معنا",
   },
   {
     icon: Banknote,
-    title: "دفع مرن",
-    description: "عند الاستلام أو تحويل بنكي",
+    title: "الدفع والتوصيل",
+    description: "تُتفق تفاصيلهما عبر واتساب",
   },
   {
     icon: BadgeCheck,
-    title: "منتجات أصلية",
-    description: "مختارة بعناية من مصادر موثوقة",
+    title: "اختيار بعناية",
+    description: "تشكيلة مختارة من العبايات",
   },
   {
-    icon: MessageCircle,
-    title: "دعم مباشر",
-    description: "نرشدك في الاختيار عبر واتساب",
+    icon: Truck,
+    title: "متابعة الطلب",
+    description: "للاستفسار عن حالة طلبك",
   },
 ];
 

@@ -18,6 +18,7 @@ import {
   getDemoProductDetail,
   getDemoProductSlugs,
 } from "@/lib/data/demo-fallback";
+import { isDemoFallbackAllowed } from "@/lib/data/demo-mode";
 import { isDepartmentSlug } from "@/lib/catalog/mapper";
 import { getCatalogClient } from "@/lib/supabase/catalog";
 import { getPublicStorageUrl } from "@/lib/supabase/storage";
@@ -178,7 +179,7 @@ async function queryCatalog(filters: CatalogFilters): Promise<CatalogProduct[]> 
   const client = getCatalogClient();
 
   if (!client) {
-    return getDemoCatalog(filters);
+    return isDemoFallbackAllowed() ? getDemoCatalog(filters) : [];
   }
 
   const limit = clampLimit(filters.limit);
@@ -229,7 +230,7 @@ export async function getCatalogCategories(
   const client = getCatalogClient();
 
   if (!client) {
-    return getDemoCatalogCategories(department);
+    return isDemoFallbackAllowed() ? getDemoCatalogCategories(department) : [];
   }
 
   const departmentSlug = department ?? "abayas";
@@ -302,7 +303,7 @@ export async function getProductDetailBySlug(slug: string): Promise<ProductDetai
   const client = getCatalogClient();
 
   if (!client) {
-    return getDemoProductDetail(slug);
+    return isDemoFallbackAllowed() ? getDemoProductDetail(slug) : null;
   }
 
   const { data, error } = await fetchProductDetailRow(client, slug);
@@ -327,7 +328,7 @@ export async function getFeaturedProducts(limit = 8): Promise<CatalogProduct[]> 
   const client = getCatalogClient();
 
   if (!client) {
-    return getDemoFeatured(limit);
+    return isDemoFallbackAllowed() ? getDemoFeatured(limit) : [];
   }
 
   const { data, error } = await client
@@ -359,7 +360,7 @@ export async function getNewArrivals(limit = 4): Promise<CatalogProduct[]> {
   const client = getCatalogClient();
 
   if (!client) {
-    return getDemoNewArrivals(limit);
+    return isDemoFallbackAllowed() ? getDemoNewArrivals(limit) : [];
   }
 
   const { data, error } = await client
@@ -390,7 +391,7 @@ export async function getDepartmentCounts(): Promise<Record<DepartmentSlug, numb
   const client = getCatalogClient();
 
   if (!client) {
-    return getDemoDepartmentCounts();
+    return isDemoFallbackAllowed() ? getDemoDepartmentCounts() : { abayas: 0 };
   }
 
   const { data, error } = await client
@@ -425,7 +426,7 @@ export async function getProductSlugs(): Promise<string[]> {
   const client = getCatalogClient();
 
   if (!client) {
-    return getDemoProductSlugs();
+    return isDemoFallbackAllowed() ? getDemoProductSlugs() : [];
   }
 
   const { data, error } = await client

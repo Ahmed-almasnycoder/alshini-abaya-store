@@ -5,7 +5,7 @@ export function AnnouncementBar() {
 
   return (
     <div className="relative z-40 overflow-hidden bg-ink-950 text-ivory-100">
-      <p className="sr-only">توصيل إلى جميع المحافظات اليمنية · الدفع عند الاستلام أو تحويل بنكي</p>
+      <p className="sr-only">{ANNOUNCEMENTS.join(" · ")}</p>
 
       <div className="flex h-8 items-center" aria-hidden="true">
         <div className="flex w-max animate-marquee-rtl items-center whitespace-nowrap hover:[animation-play-state:paused]">

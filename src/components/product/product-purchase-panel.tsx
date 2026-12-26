@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ShieldCheck, Truck } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 
 import { AddToCartButton } from "@/components/product/add-to-cart-button";
 import { WishlistButton } from "@/components/product/wishlist-button";
@@ -55,7 +55,7 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
   const available =
     product.variants.length > 0
       ? Boolean(selectedVariant && selectedVariant.stockQuantity > 0)
-      : product.inStock !== false;
+      : product.inStock === true && product.stockQuantity > 0;
 
   const variantLabel = selectedVariant
     ? [selectedVariant.size, selectedVariant.colorName].filter(Boolean).join(" · ")
@@ -170,12 +170,12 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
 
       <ul className="mt-8 grid gap-2.5 border-t border-ink-900/10 pt-6 text-[11px] leading-6 text-ink-500">
         <li className="flex items-center gap-2">
-          <Truck className="size-4 text-burgundy-600" aria-hidden="true" />
-          توصيل إلى جميع المحافظات اليمنية — الدفع عند الاستلام أو تحويل بنكي.
+          <MessageCircle className="size-4 text-burgundy-600" aria-hidden="true" />
+          أكّدي الطلب عبر واتساب للاتفاق على الدفع والتوصيل.
         </li>
         <li className="flex items-center gap-2">
           <ShieldCheck className="size-4 text-burgundy-600" aria-hidden="true" />
-          استبدال خلال 3 أيام — الأسعار بالريال اليمني.
+          الأسعار بالريال اليمني.
         </li>
       </ul>
     </div>

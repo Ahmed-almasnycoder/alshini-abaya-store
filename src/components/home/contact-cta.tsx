@@ -31,7 +31,7 @@ export function ContactCta() {
 
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row lg:justify-end">
               <Button asChild size="lg" variant="burgundy">
-                <a href={`https://wa.me/${STORE.whatsapp}`} target="_blank" rel="noreferrer">
+                <a href={STORE.whatsappUrl} target="_blank" rel="noreferrer">
                   <MessageCircle className="size-4" aria-hidden="true" />
                   راسلينا على واتساب
                 </a>

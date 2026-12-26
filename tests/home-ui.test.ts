@@ -31,7 +31,7 @@ test("الصفحة الرئيسية: ترتيب الأقسام وتوحيد ال
   }
 
   assert.doesNotMatch(page, /PromoDuo|NewsletterCta|Testimonials/);
-  assert.match(read("src/components/home/contact-cta.tsx"), /wa\.me/);
+  assert.match(read("src/components/home/contact-cta.tsx"), /href=\{STORE\.whatsappUrl\}/);
   assert.doesNotMatch(read("src/components/home/contact-cta.tsx"), /NewsletterForm/);
 });
 

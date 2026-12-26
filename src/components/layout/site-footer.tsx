@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, Clock, Landmark, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Banknote, Clock, MapPin, MessageCircle } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { FOOTER_LINKS, STORE } from "@/lib/constants";
@@ -23,12 +23,12 @@ export function SiteFooter() {
 
             <div className="flex flex-wrap gap-2 pt-1">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-ivory-100/12 px-3 py-1.5 text-2xs text-ivory-200/65">
-                <Banknote className="size-3.5 text-burgundy-300/80" aria-hidden="true" />
-                الدفع عند الاستلام
+                <MessageCircle className="size-3.5 text-burgundy-300/80" aria-hidden="true" />
+                تأكيد الطلب عبر واتساب
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-ivory-100/12 px-3 py-1.5 text-2xs text-ivory-200/65">
-                <Landmark className="size-3.5 text-burgundy-300/80" aria-hidden="true" />
-                تحويل بنكي
+                <Banknote className="size-3.5 text-burgundy-300/80" aria-hidden="true" />
+                الدفع والتوصيل بالاتفاق عبر واتساب
               </span>
             </div>
           </div>
@@ -66,31 +66,13 @@ export function SiteFooter() {
             <ul className="mt-5 space-y-3 text-[13px] leading-6 text-ivory-200/65">
               <li>
                 <a
-                  href={`https://wa.me/${STORE.whatsapp}`}
+                  href={STORE.whatsappUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="flex min-h-11 items-center gap-3 transition-colors hover:text-burgundy-200 focus-visible:outline-burgundy-300"
                 >
                   <MessageCircle className={contactIcon} aria-hidden="true" />
                   واتساب المتجر
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`tel:${STORE.phone.replace(/\s/g, "")}`}
-                  className="flex min-h-11 items-center gap-3 transition-colors hover:text-burgundy-200 focus-visible:outline-burgundy-300"
-                >
-                  <Phone className={contactIcon} aria-hidden="true" />
-                  <span dir="ltr">{STORE.phone}</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`mailto:${STORE.email}`}
-                  className="flex min-h-11 items-center gap-3 transition-colors hover:text-burgundy-200 focus-visible:outline-burgundy-300"
-                >
-                  <Mail className={contactIcon} aria-hidden="true" />
-                  <span dir="ltr">{STORE.email}</span>
                 </a>
               </li>
               <li className="flex items-start gap-3">

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
+import { ArrowLeft, MessageCircle } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button";
@@ -231,20 +231,13 @@ export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
         <div className="space-y-3 border-t border-ink-900/10 bg-ivory-100 p-6">
           <p className="text-xs font-semibold text-ink-700">تحتاجين مساعدة في الاختيار؟</p>
           <a
-            href={`https://wa.me/${STORE.whatsapp}`}
+            href={STORE.whatsappUrl}
             target="_blank"
             rel="noreferrer"
             className={buttonVariants({ variant: "burgundy", className: "w-full" })}
           >
             <MessageCircle className="size-4" aria-hidden="true" />
             واتساب المتجر
-          </a>
-          <a
-            href={`tel:${STORE.phone.replace(/\s/g, "")}`}
-            className="flex min-h-11 items-center justify-center gap-2 text-xs text-ink-500 transition-colors hover:text-burgundy-700"
-          >
-            <Phone className="size-3.5" aria-hidden="true" />
-            <span dir="ltr">{STORE.phone}</span>
           </a>
         </div>
       </SheetContent>

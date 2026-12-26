@@ -60,7 +60,7 @@ export function RegisterForm({ configured }: RegisterFormProps) {
             autoComplete="tel"
             dir="ltr"
             inputMode="tel"
-            placeholder="+967 777 000 000"
+            placeholder="+967 7X XXX XXXX"
             required={false}
             maxLength={20}
             defaultValue={state.values?.phone}

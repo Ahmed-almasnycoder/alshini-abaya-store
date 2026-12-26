@@ -87,7 +87,8 @@ test("قائمة الجوال: الأقسام الفرعية الخمسة دون
   assert.match(menu, /label: "حسابي", href: "\/account"/);
   assert.doesNotMatch(menu, /variant:\s*"gold"|variant="gold"/);
   assert.match(menu, /variant:\s*"burgundy"/);
-  assert.match(menu, /href=\{`tel:/);
+  assert.match(menu, /href=\{STORE\.whatsappUrl\}/);
+  assert.doesNotMatch(menu, /tel:|mailto:|STORE\.phone|STORE\.email/);
 });
 
 test("الشريط السفلي: أربعة عناصر ثابتة بلا حساب مع إبراز العنابي وaria-current", () => {
@@ -109,9 +110,8 @@ test("الفوتر: إزالة تكرار التواصل وروابط مساعد
   const footer = read("src/components/layout/site-footer.tsx");
   const constants = read("src/lib/constants.ts");
 
-  assert.equal((footer.match(/https:\/\/wa\.me\//g) ?? []).length, 1);
-  assert.equal((footer.match(/mailto:/g) ?? []).length, 1);
-  assert.equal((footer.match(/tel:/g) ?? []).length, 1);
+  assert.equal((footer.match(/href=\{STORE\.whatsappUrl\}/g) ?? []).length, 1);
+  assert.doesNotMatch(footer, /mailto:|tel:|https:\/\/wa\.me\/|STORE\.phone|STORE\.email/);
   assert.match(footer, /<h2/);
   assert.match(footer, /hairline-burgundy/);
   assert.match(footer, /focus-visible:outline-burgundy-300/);

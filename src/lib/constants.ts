@@ -1,13 +1,15 @@
 import type { Department } from "@/types/domain";
 
+/** الرقم المعتمد لواتساب التاجر — مصدر مركزي واحد لكل روابط التواصل. */
+const WHATSAPP_NUMBER = "967774598155";
+
 export const STORE = {
   name: "الصيني للعبايات",
   fullName: "الصيني للعبايات",
   tagline: "عبايات مختارة بعناية",
   description: "عبايات مختارة بعناية بقصّات يومية ومناسبات وبشوت خليجية — من قلب صنعاء إلى بابك.",
-  phone: "+967 777 000 000",
-  whatsapp: "967777000000",
-  email: "hello@alsini.store",
+  whatsapp: WHATSAPP_NUMBER,
+  whatsappUrl: `https://wa.me/${WHATSAPP_NUMBER}`,
   address: "صنعاء، الجمهورية اليمنية",
   hours: "السبت – الخميس · 9 صباحاً – 9 مساءً",
   currency: "YER",
@@ -54,8 +56,8 @@ export const FOOTER_LINKS = {
 } as const;
 
 export const ANNOUNCEMENTS = [
-  "توصيل إلى جميع المحافظات اليمنية",
-  "الدفع عند الاستلام أو تحويل بنكي",
+  "تأكيد الطلب عبر واتساب",
+  "الدفع والتوصيل بالاتفاق عبر واتساب",
   "قطع مختارة بعناية — كميات محدودة",
-  "استبدال مجاني خلال 3 أيام",
+  "للاستفسار عن المقاسات راسلينا على واتساب",
 ] as const;

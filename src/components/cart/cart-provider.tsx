@@ -150,7 +150,7 @@ function buildLocalLine(
 ): CartLine {
   const safeQuantity = normalizePreviewQuantity(quantity);
   const unitPrice = Math.max(0, product.price + (variant?.priceDelta ?? 0));
-  const available = product.inStock !== false;
+  const available = product.inStock === true;
 
   return {
     product: { ...product, inStock: available },

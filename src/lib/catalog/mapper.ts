@@ -1,4 +1,5 @@
 import { pickProductSpecs } from "@/lib/catalog/specs";
+import { isStockAvailable } from "@/lib/catalog/stock";
 import { getPublicStorageUrl } from "@/lib/supabase/storage";
 import type {
   CategoryRow,
@@ -82,7 +83,7 @@ function uniqueColors(variants: readonly ProductVariantRow[]) {
 }
 
 export function isVariantStockPositive(variant: ProductVariantRow) {
-  return variant.is_active && variant.stock_quantity > 0;
+  return variant.is_active && isStockAvailable(variant.stock_quantity);
 }
 
 export function hasStock(row: ProductRow, variants: readonly ProductVariantRow[]): boolean {
@@ -90,7 +91,7 @@ export function hasStock(row: ProductRow, variants: readonly ProductVariantRow[]
     return variants.some(isVariantStockPositive);
   }
 
-  return row.stock_quantity > 0;
+  return isStockAvailable(row.stock_quantity);
 }
 
 function primaryImage(images: readonly ProductImageRow[]) {
