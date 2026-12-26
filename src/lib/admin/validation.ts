@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 import type {
+  AdminOrderFilters,
   NormalizedCategoryInput,
+  NormalizedManualOrderInput,
+  NormalizedManualOrderItem,
   NormalizedProductInput,
   NormalizedProductVariant,
   ProductWriteInput,
@@ -49,6 +52,30 @@ export const CATEGORY_LIMITS = {
   sortOrderMax: 999_999,
 } as const;
 
+export const MANUAL_ORDER_LIMITS = {
+  customerName: 120,
+  customerPhone: 30,
+  customerEmail: 180,
+  shippingAddress: 500,
+  city: 80,
+  notes: 500,
+  itemsMax: 50,
+  lineQuantityMax: 99,
+} as const;
+
+// قائمة حالات محلية لتفادي اعتماد وقت التشغيل بين وحدات TS في اختبارات Node.
+const ORDER_STATUS_VALUES_LOCAL = [
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+  "returned",
+] as const;
+const PAYMENT_METHOD_VALUES = ["cod", "bank_transfer"] as const;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const UUID_ANY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -92,12 +119,176 @@ export function parseAdminProductFilters(params: Record<string, string | string[
   return { query, categoryId, status };
 }
 
+/** تنظيف نص بحث الطلبات من محارف PostgREST/ILIKE الحساسة قبل استخدامه في `.or()`. */
+export function sanitizeOrderSearchQuery(value: string | undefined): string {
+  if (!value) {
+    return "";
+  }
+
+  return value
+    .replace(/[%_,()"'\\*.:]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+}
+
+export function parseAdminOrderFilters(
+  params: Record<string, string | string[] | undefined>,
+): AdminOrderFilters {
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  const query = sanitizeOrderSearchQuery(first(params.q));
+  const rawStatus = first(params.status);
+  const status = (ORDER_STATUS_VALUES_LOCAL as readonly string[]).includes(rawStatus ?? "")
+    ? (rawStatus as AdminOrderFilters["status"])
+    : "all";
+  const rawSource = first(params.source);
+  const orderSource = rawSource === "online" || rawSource === "manual" ? rawSource : "all";
+
+  return { query, status, orderSource };
+}
+
+/**
+ * يتحقق من مدخلات إنشاء الطلب اليدوي ويطبّعها. الأسعار والإجماليات لا تُقبل من العميل
+ * إطلاقاً؛ تُحسب داخل دالة قاعدة البيانات الذرية من products/product_variants.
+ */
+export function parseManualOrderInput(raw: unknown): ManualOrderValidationResult {
+  if (!isRecord(raw)) {
+    return { ok: false, fieldErrors: { _form: "بيانات الطلب غير صالحة." } };
+  }
+
+  const fieldErrors: Record<string, string> = {};
+
+  const customerName = trimmedString(raw.customerName);
+  if (!customerName) {
+    fieldErrors.customerName = "اسم العميل مطلوب.";
+  } else if (customerName.length > MANUAL_ORDER_LIMITS.customerName) {
+    fieldErrors.customerName = `اسم العميل يجب ألا يتجاوز ${MANUAL_ORDER_LIMITS.customerName} حرفاً.`;
+  }
+
+  const customerPhone = trimmedString(raw.customerPhone);
+  if (!customerPhone) {
+    fieldErrors.customerPhone = "رقم الهاتف مطلوب.";
+  } else if (customerPhone.length > MANUAL_ORDER_LIMITS.customerPhone) {
+    fieldErrors.customerPhone = `رقم الهاتف يجب ألا يتجاوز ${MANUAL_ORDER_LIMITS.customerPhone} خانة.`;
+  }
+
+  const customerEmail = trimmedString(raw.customerEmail);
+  if (customerEmail.length > MANUAL_ORDER_LIMITS.customerEmail) {
+    fieldErrors.customerEmail = `البريد الإلكتروني يجب ألا يتجاوز ${MANUAL_ORDER_LIMITS.customerEmail} حرفاً.`;
+  } else if (customerEmail && !EMAIL_PATTERN.test(customerEmail)) {
+    fieldErrors.customerEmail = "صيغة البريد الإلكتروني غير صحيحة.";
+  }
+
+  const shippingAddress = trimmedString(raw.shippingAddress);
+  if (!shippingAddress) {
+    fieldErrors.shippingAddress = "عنوان التوصيل مطلوب.";
+  } else if (shippingAddress.length > MANUAL_ORDER_LIMITS.shippingAddress) {
+    fieldErrors.shippingAddress = `عنوان التوصيل يجب ألا يتجاوز ${MANUAL_ORDER_LIMITS.shippingAddress} حرفاً.`;
+  }
+
+  const city = trimmedString(raw.city);
+  if (city.length > MANUAL_ORDER_LIMITS.city) {
+    fieldErrors.city = `المدينة يجب ألا تتجاوز ${MANUAL_ORDER_LIMITS.city} حرفاً.`;
+  }
+
+  const notes = trimmedString(raw.notes);
+  if (notes.length > MANUAL_ORDER_LIMITS.notes) {
+    fieldErrors.notes = `الملاحظات يجب ألا تتجاوز ${MANUAL_ORDER_LIMITS.notes} حرفاً.`;
+  }
+
+  const paymentMethod = trimmedString(raw.paymentMethod);
+  if (!(PAYMENT_METHOD_VALUES as readonly string[]).includes(paymentMethod)) {
+    fieldErrors.paymentMethod = "اختاري طريقة دفع صالحة.";
+  }
+
+  const items: NormalizedManualOrderItem[] = [];
+  const rawItems = raw.items;
+
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    fieldErrors.items = "أضيفي منتجاً واحداً على الأقل للطلب.";
+  } else if (rawItems.length > MANUAL_ORDER_LIMITS.itemsMax) {
+    fieldErrors.items = `لا يمكن إضافة أكثر من ${MANUAL_ORDER_LIMITS.itemsMax} بنداً للطلب.`;
+  } else {
+    rawItems.forEach((rawItem, index) => {
+      if (!isRecord(rawItem)) {
+        fieldErrors[`items.${index}.productId`] = "بند الطلب غير صالح.";
+        return;
+      }
+
+      const productId = trimmedString(rawItem.productId).toLowerCase();
+      let valid = true;
+
+      if (!productId) {
+        fieldErrors[`items.${index}.productId`] = "اختاري المنتج لهذا البند.";
+        valid = false;
+      } else if (!isDatabaseUuid(productId)) {
+        fieldErrors[`items.${index}.productId`] = "معرّف المنتج غير صالح.";
+        valid = false;
+      }
+
+      const rawVariantId = rawItem.variantId;
+      let variantId: string | null = null;
+
+      if (!isEmpty(rawVariantId)) {
+        const normalizedVariantId = trimmedString(rawVariantId).toLowerCase();
+        if (!isDatabaseUuid(normalizedVariantId)) {
+          fieldErrors[`items.${index}.variantId`] = "معرّف الخيار غير صالح.";
+          valid = false;
+        } else {
+          variantId = normalizedVariantId;
+        }
+      }
+
+      const quantity = isEmpty(rawItem.quantity)
+        ? null
+        : parseStrictInteger(rawItem.quantity, {
+            min: 1,
+            max: MANUAL_ORDER_LIMITS.lineQuantityMax,
+          });
+
+      if (quantity === null) {
+        fieldErrors[`items.${index}.quantity`] =
+          `الكمية يجب أن تكون عدداً صحيحاً بين 1 و ${MANUAL_ORDER_LIMITS.lineQuantityMax}.`;
+        valid = false;
+      }
+
+      if (!valid || quantity === null) {
+        return;
+      }
+
+      items.push({ productId, variantId, quantity });
+    });
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, fieldErrors };
+  }
+
+  return {
+    ok: true,
+    data: {
+      customerName,
+      customerPhone,
+      customerEmail: customerEmail || null,
+      shippingAddress,
+      city: city || null,
+      notes: notes || null,
+      paymentMethod: paymentMethod as NormalizedManualOrderInput["paymentMethod"],
+      items,
+    },
+  };
+}
+
 export type ProductValidationResult =
   | { readonly ok: true; readonly data: NormalizedProductInput }
   | { readonly ok: false; readonly fieldErrors: Readonly<Record<string, string>> };
 
 export type CategoryValidationResult =
   | { readonly ok: true; readonly data: NormalizedCategoryInput }
+  | { readonly ok: false; readonly fieldErrors: Readonly<Record<string, string>> };
+
+export type ManualOrderValidationResult =
+  | { readonly ok: true; readonly data: NormalizedManualOrderInput }
   | { readonly ok: false; readonly fieldErrors: Readonly<Record<string, string>> };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

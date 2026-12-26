@@ -18,6 +18,7 @@ const MIGRATION_FILES = [
   "20261218230000_phase6_cart_orders.sql",
   "20261220120000_admin_product_sort_order.sql",
   "20261222100000_catalog_redesign_phase1.sql",
+  "20261226120000_admin_orders.sql",
 ];
 
 function readMigration(file: string): string {
@@ -156,9 +157,11 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
     assert.deepEqual(
       functions.rows.map((row) => row.proname),
       [
+        "create_manual_order_atomic",
         "create_order_atomic",
         "enforce_guest_cod_only",
         "enforce_order_totals",
+        "guard_order_writes",
         "handle_new_user",
         "is_admin",
         "merge_guest_cart_atomic",
@@ -167,6 +170,7 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
         "prevent_profile_role_escalation",
         "record_order_status_change",
         "set_updated_at",
+        "transition_order_status_atomic",
         "validate_cart_item",
       ],
     );
@@ -179,9 +183,10 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
       where n.nspname = 'public' and not t.tgisinternal
       order by t.tgname
     `);
-    assert.equal(triggers.rows.length, 18);
+    assert.equal(triggers.rows.length, 19);
     assert.ok(triggers.rows.some((row) => row.tgname === "orders_enforce_totals"));
     assert.ok(triggers.rows.some((row) => row.tgname === "orders_enforce_guest_cod_only"));
+    assert.ok(triggers.rows.some((row) => row.tgname === "orders_guard_writes"));
     assert.ok(triggers.rows.some((row) => row.tgname === "cart_items_validate_product_variant"));
     assert.ok(triggers.rows.some((row) => row.tgname === "payment_proofs_prepare_insert"));
     assert.ok(triggers.rows.some((row) => row.tgname === "profiles_prevent_role_escalation"));
@@ -643,7 +648,9 @@ test("سلوك RLS والـtriggers والصلاحيات يعمل فعلياً �
     await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
 
     assert.equal((await db.query(`select id from public.products`)).rows.length, 2);
-    await db.query(`update public.orders set status = 'confirmed' where id = $1`, [orderAId]);
+    // تغيير حالة الطلب مباشرة مرفوض؛ المسار المعتمد هو الإجراء الذري.
+    await expectReject(`update public.orders set status = 'confirmed' where id = $1`, [orderAId]);
+    await db.query(`select public.transition_order_status_atomic($1, 'confirmed')`, [orderAId]);
     const history = await db.query<{ status: string; changed_by: string | null }>(
       `select status::text, changed_by from public.order_status_history where order_id = $1 order by created_at asc`,
       [orderAId],
@@ -736,13 +743,15 @@ test("Phase 6.1: السلة المستمرة، حالة returned، خصم الم
     const userA = "11111111-1111-4111-8111-111111111111";
     const userB = "22222222-2222-4222-8222-222222222222";
     const userDel = "44444444-4444-4444-8444-444444444444";
+    const adminId = "33333333-3333-4333-8333-333333333333";
     const guestHashA = "a".repeat(64);
     const guestHashB = "b".repeat(64);
 
     await db.query(
-      `insert into auth.users (id, raw_user_meta_data) values ($1, '{}'::jsonb), ($2, '{}'::jsonb), ($3, '{}'::jsonb)`,
-      [userA, userB, userDel],
+      `insert into auth.users (id, raw_user_meta_data) values ($1, '{}'::jsonb), ($2, '{}'::jsonb), ($3, '{}'::jsonb), ($4, '{}'::jsonb)`,
+      [userA, userB, userDel, adminId],
     );
+    await db.query(`update public.profiles set role = 'admin' where id = $1`, [adminId]);
     await db.query(
       `update public.store_settings set shipping_fee = 2000, free_shipping_threshold = 50000 where id = true`,
     );
@@ -1012,19 +1021,35 @@ test("Phase 6.1: السلة المستمرة، حالة returned، خصم الم
     );
 
     // التحقق من أن orders_enforce_totals ينجح على الطلب المنشأ، وأن حالة returned مسموحة وتُسجَّل بالتدقيق
-    await db.query(`update public.orders set status = 'returned' where id = $1`, [
-      guestOrder.order_id,
-    ]);
+    await db.exec("begin;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+    for (const nextStatus of ["confirmed", "processing", "shipped", "delivered", "returned"]) {
+      await db.query(
+        `select public.transition_order_status_atomic($1, $2::public.order_status)`,
+        [guestOrder.order_id, nextStatus],
+      );
+    }
+    await db.exec("commit;");
     await db.query(`update public.orders set discount_total = 1000, total = 31000 where id = $1`, [
       guestOrder.order_id,
     ]);
     const hist = await db.query<{ status: string }>(
-      `select status::text from public.order_status_history where order_id = $1 order by created_at asc`,
+      `select status::text from public.order_status_history where order_id = $1`,
       [guestOrder.order_id],
     );
     assert.deepEqual(
-      hist.rows.map((r) => r.status),
-      ["pending", "returned"],
+      hist.rows.map((r) => r.status).sort(),
+      ["confirmed", "delivered", "pending", "processing", "returned", "shipped"],
+    );
+    // طلب المتجر خُصم عند الإنشاء؛ الانتقال إلى processing لم يخصم مرة ثانية، وreturned لا يعيد المخزون.
+    assert.equal(
+      (
+        await db.query<{ stock_quantity: number }>(
+          `select stock_quantity from public.products where id = $1`,
+          [prodSimple],
+        )
+      ).rows[0].stock_quantity,
+      3,
     );
 
     // 7. طلب تحويل بنكي للعميل المسجّل (شحن مجاني فوق 50000) ثم حذف المستخدم (ON DELETE SET NULL لا ينكسر!)
@@ -1618,6 +1643,571 @@ test("المرحلة الأولى من إعادة التصميم: حقول ال�
         `فهرس products_search_trgm_idx يجب أن يشمل ${col}`,
       );
     }
+  } finally {
+    await db.close();
+  }
+});
+
+test("المرحلة 3: الطلبات اليدوية، الانتقالات الذرية، خصم/إرجاع المخزون مرة واحدة، والحماية", async () => {
+  const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
+
+  async function expectReject(sql: string, params?: unknown[]) {
+    await db.exec("savepoint sp;");
+    try {
+      await assert.rejects(db.query(sql, params));
+    } finally {
+      await db.exec("rollback to savepoint sp; release savepoint sp;");
+    }
+  }
+
+  async function stockOfProduct(id: string): Promise<number> {
+    return (
+      await db.query<{ stock_quantity: number }>(
+        `select stock_quantity from public.products where id = $1`,
+        [id],
+      )
+    ).rows[0].stock_quantity;
+  }
+
+  async function stockOfVariant(id: string): Promise<number> {
+    return (
+      await db.query<{ stock_quantity: number }>(
+        `select stock_quantity from public.product_variants where id = $1`,
+        [id],
+      )
+    ).rows[0].stock_quantity;
+  }
+
+  try {
+    await db.exec(SUPABASE_SHIM);
+    for (const file of MIGRATION_FILES) {
+      await db.exec(`begin;\n${readMigration(file)}\ncommit;`);
+    }
+
+    const adminId = "33333333-3333-4333-8333-333333333333";
+    const customerId = "11111111-1111-4111-8111-111111111111";
+
+    await db.query(
+      `insert into auth.users (id, raw_user_meta_data) values ($1, '{}'::jsonb), ($2, '{}'::jsonb)`,
+      [adminId, customerId],
+    );
+    await db.query(`update public.profiles set role = 'admin' where id = $1`, [adminId]);
+    await db.query(
+      `update public.store_settings set shipping_fee = 2000, free_shipping_threshold = 50000 where id = true`,
+    );
+
+    const categoryId = (
+      await db.query<{ id: string }>(
+        `select id from public.categories where slug = 'abayas' limit 1`,
+      )
+    ).rows[0].id;
+
+    // معرّفات ثابتة تضمن ترتيب أقفال المنتجات حتمياً داخل اختبار التراجع الذري.
+    const pSimple = "aaaaaaaa-0000-4000-8000-000000000001";
+    const pVar = "aaaaaaaa-0000-4000-8000-000000000002";
+    const pLimited = "aaaaaaaa-0000-4000-8000-000000000003";
+    const pDraft = "aaaaaaaa-0000-4000-8000-000000000004";
+    const pOther = "aaaaaaaa-0000-4000-8000-000000000005";
+
+    await db.query(
+      `insert into public.products (id, category_id, slug, name, price, stock_quantity, is_published, is_active)
+       values
+         ($1, $6, 'phase3-simple', 'عباية بسيطة', 10000, 5, true, true),
+         ($2, $6, 'phase3-variant', 'عباية بخيارات', 20000, 0, true, true),
+         ($3, $6, 'phase3-limited', 'طرحة محدودة', 5000, 1, true, true),
+         ($4, $6, 'phase3-draft', 'منتج مسودة', 7000, 5, false, true),
+         ($5, $6, 'phase3-other', 'منتج آخر', 3000, 10, true, true)`,
+      [pSimple, pVar, pLimited, pDraft, pOther, categoryId],
+    );
+    const vM = (
+      await db.query<{ id: string }>(
+        `insert into public.product_variants (product_id, size, color_name, price_delta, stock_quantity, is_active)
+         values ($1, 'M', 'أسود', 2000, 3, true) returning id`,
+        [pVar],
+      )
+    ).rows[0].id;
+
+    const createManualSql = `select public.create_manual_order_atomic(
+      $1::text, $2::text, $3::text, $4::text, $5::text, $6::text,
+      $7::public.payment_method, $8::jsonb
+    ) as res`;
+
+    // 1. anon لا يملك صلاحية تنفيذ أي من إجرائي الطلبات الجديدين.
+    await db.exec("begin; set local role anon;");
+    await expectReject(createManualSql, [
+      "زائر",
+      "777000000",
+      null,
+      "صنعاء",
+      null,
+      null,
+      "cod",
+      JSON.stringify([{ product_id: pSimple, quantity: 1 }]),
+    ]);
+    await expectReject(
+      `select public.transition_order_status_atomic($1, 'confirmed')`,
+      ["aaaaaaaa-0000-4000-8000-000000000099"],
+    );
+    await db.exec("rollback;");
+
+    // 2. مستخدم عادي (غير إدارة) يُرفض حتى مع امتلاكه EXECUTE على الدالة.
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [customerId]);
+    await expectReject(createManualSql, [
+      "عميلة",
+      "777000001",
+      null,
+      "صنعاء",
+      null,
+      null,
+      "cod",
+      JSON.stringify([{ product_id: pSimple, quantity: 1 }]),
+    ]);
+    await expectReject(
+      `select public.transition_order_status_atomic($1, 'confirmed')`,
+      ["aaaaaaaa-0000-4000-8000-000000000099"],
+    );
+    await db.exec("rollback;");
+
+    // 3. الإدارة تنشئ طلباً يدوياً بتحويل بنكي وبأسعار مزوّرة من العميل تُتجاهل تماماً.
+    let manualOrderId = "";
+    let pendingCancelOrderId = "";
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+
+    const manualOrder = (
+      await db.query<{
+        res: {
+          order_id: string;
+          order_number: string;
+          status: string;
+          payment_status: string;
+          payment_method: string;
+          order_source: string;
+          stock_deducted: boolean;
+          subtotal: number;
+          shipping_fee: number;
+          discount_total: number;
+          total: number;
+          currency: string;
+        };
+      }>(createManualSql, [
+        "عميلة يدوية",
+        "777000111",
+        "customer@example.com",
+        "صنعاء - شارع الزبيري",
+        "صنعاء",
+        "اتصال قبل التوصيل",
+        "bank_transfer",
+        JSON.stringify([
+          { product_id: pSimple, quantity: 1, unit_price: 1, price: 1 },
+          { product_id: pSimple, quantity: 1, unit_price: 999 },
+          { product_id: pVar, variant_id: vM, quantity: 1, unit_price: 1 },
+        ]),
+      ])
+    ).rows[0].res;
+
+    manualOrderId = manualOrder.order_id;
+    assert.equal(manualOrder.status, "pending");
+    assert.equal(manualOrder.payment_status, "unpaid");
+    assert.equal(manualOrder.payment_method, "bank_transfer");
+    assert.equal(manualOrder.order_source, "manual");
+    assert.equal(manualOrder.stock_deducted, false);
+    assert.equal(manualOrder.subtotal, 42000); // 10000*2 + (20000+2000)
+    assert.equal(manualOrder.shipping_fee, 2000);
+    assert.equal(manualOrder.discount_total, 0);
+    assert.equal(manualOrder.total, 44000);
+    assert.equal(manualOrder.currency, "YER");
+
+    const storedOrder = (
+      await db.query<{
+        stock_deducted: boolean;
+        stock_restored_at: string | null;
+        order_source: string;
+        customer_email: string | null;
+      }>(
+        `select stock_deducted, stock_restored_at, order_source, customer_email
+         from public.orders where id = $1`,
+        [manualOrderId],
+      )
+    ).rows[0];
+    assert.equal(storedOrder.stock_deducted, false);
+    assert.equal(storedOrder.stock_restored_at, null);
+    assert.equal(storedOrder.order_source, "manual");
+    assert.equal(storedOrder.customer_email, "customer@example.com");
+
+    const manualItems = await db.query<{
+      product_id: string;
+      variant_id: string | null;
+      variant_label: string | null;
+      unit_price: number;
+      quantity: number;
+      line_total: number;
+    }>(
+      `select product_id, variant_id, variant_label, unit_price, quantity, line_total
+       from public.order_items
+       where order_id = $1
+       order by line_total desc`,
+      [manualOrderId],
+    );
+    assert.deepEqual(manualItems.rows, [
+      {
+        product_id: pVar,
+        variant_id: vM,
+        variant_label: "M · أسود",
+        unit_price: 22000,
+        quantity: 1,
+        line_total: 22000,
+      },
+      {
+        product_id: pSimple,
+        variant_id: null,
+        variant_label: null,
+        unit_price: 10000,
+        quantity: 2,
+        line_total: 20000,
+      },
+    ]);
+    assert.equal(await stockOfProduct(pSimple), 5);
+    assert.equal(await stockOfVariant(vM), 3);
+
+    const manualHistory = await db.query<{ status: string; note: string | null }>(
+      `select status::text, note from public.order_status_history where order_id = $1 order by created_at asc`,
+      [manualOrderId],
+    );
+    assert.deepEqual(manualHistory.rows, [{ status: "pending", note: "إنشاء الطلب" }]);
+
+    // طلب يدوي ثانٍ يتجاوز حد الشحن المجاني، ثم إلغاؤه قبل التجهيز لا يغيّر المخزون.
+    const pendingCancelOrder = (
+      await db.query<{ res: { order_id: string; shipping_fee: number; total: number } }>(
+        createManualSql,
+        [
+          "عميلة ثانية",
+          "777000112",
+          null,
+          "تعز",
+          "تعز",
+          null,
+          "cod",
+          JSON.stringify([{ product_id: pSimple, quantity: 6 }]),
+        ],
+      )
+    ).rows[0].res;
+    pendingCancelOrderId = pendingCancelOrder.order_id;
+    assert.equal(pendingCancelOrder.shipping_fee, 0);
+    assert.equal(pendingCancelOrder.total, 60000);
+
+    await db.query(`select public.transition_order_status_atomic($1, 'cancelled')`, [
+      pendingCancelOrderId,
+    ]);
+    const cancelledBeforeDeduction = (
+      await db.query<{
+        status: string;
+        stock_deducted: boolean;
+        stock_restored_at: string | null;
+      }>(
+        `select status::text, stock_deducted, stock_restored_at
+         from public.orders where id = $1`,
+        [pendingCancelOrderId],
+      )
+    ).rows[0];
+    assert.equal(cancelledBeforeDeduction.status, "cancelled");
+    assert.equal(cancelledBeforeDeduction.stock_deducted, false);
+    assert.equal(cancelledBeforeDeduction.stock_restored_at, null);
+    assert.equal(await stockOfProduct(pSimple), 5);
+    await db.exec("commit;");
+
+    // 4. رفض إنشاء الطلب اليدوي للمنتجات غير المتاحة أو الخيارات الخاطئة أو الكميات غير الصالحة.
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+    const invalidItems: unknown[][] = [
+      [{ product_id: pDraft, quantity: 1 }],
+      [{ product_id: pVar, quantity: 1 }],
+      [{ product_id: pOther, variant_id: vM, quantity: 1 }],
+      [{ product_id: pSimple, quantity: 0 }],
+      [{ product_id: pSimple, quantity: 100 }],
+      [{ product_id: pSimple, quantity: 1.5 }],
+      [],
+    ];
+    for (const items of invalidItems) {
+      await expectReject(createManualSql, [
+        "عميلة",
+        "777000113",
+        null,
+        "عدن",
+        "عدن",
+        null,
+        "cod",
+        JSON.stringify(items),
+      ]);
+    }
+    await db.exec("rollback;");
+
+    // 5. مسار الطلب اليدوي الكامل: الخصم فقط عند processing، منع التكرار، والإرجاع مرة واحدة عند الإلغاء.
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+
+    const confirmedRes = (
+      await db.query<{ res: { status: string; stock_deducted: boolean } }>(
+        `select public.transition_order_status_atomic($1, 'confirmed') as res`,
+        [manualOrderId],
+      )
+    ).rows[0].res;
+    assert.equal(confirmedRes.status, "confirmed");
+    assert.equal(confirmedRes.stock_deducted, false);
+    assert.equal(await stockOfProduct(pSimple), 5);
+    assert.equal(await stockOfVariant(vM), 3);
+
+    const processingRes = (
+      await db.query<{
+        res: { status: string; stock_deducted: boolean; stock_restored_at: string | null };
+      }>(`select public.transition_order_status_atomic($1, 'processing') as res`, [manualOrderId])
+    ).rows[0].res;
+    assert.equal(processingRes.status, "processing");
+    assert.equal(processingRes.stock_deducted, true);
+    assert.equal(processingRes.stock_restored_at, null);
+    assert.equal(await stockOfProduct(pSimple), 3);
+    assert.equal(await stockOfVariant(vM), 2);
+
+    // محاولة الخصم مرة ثانية أو تعديل التتبع/المصدر/الحالة مباشرة مرفوضة ولا تغيّر المخزون.
+    await expectReject(`select public.transition_order_status_atomic($1, 'processing')`, [
+      manualOrderId,
+    ]);
+    await expectReject(`update public.orders set stock_deducted = false where id = $1`, [
+      manualOrderId,
+    ]);
+    await expectReject(`update public.orders set order_source = 'online' where id = $1`, [
+      manualOrderId,
+    ]);
+    await expectReject(`update public.orders set status = 'shipped' where id = $1`, [manualOrderId]);
+    await expectReject(`delete from public.orders where id = $1`, [manualOrderId]);
+    assert.equal(await stockOfProduct(pSimple), 3);
+    assert.equal(await stockOfVariant(vM), 2);
+
+    const cancelRes = (
+      await db.query<{
+        res: { status: string; stock_deducted: boolean; stock_restored_at: string | null };
+      }>(`select public.transition_order_status_atomic($1, 'cancelled') as res`, [manualOrderId])
+    ).rows[0].res;
+    assert.equal(cancelRes.status, "cancelled");
+    assert.equal(cancelRes.stock_deducted, false);
+    assert.ok(cancelRes.stock_restored_at);
+    assert.equal(await stockOfProduct(pSimple), 5);
+    assert.equal(await stockOfVariant(vM), 3);
+
+    // الحالة cancelled نهائية: لا إلغاء ثانٍ ولا إرجاع مخزون مكرر ولا إعادة تفعيل.
+    await expectReject(`select public.transition_order_status_atomic($1, 'cancelled')`, [
+      manualOrderId,
+    ]);
+    await expectReject(`select public.transition_order_status_atomic($1, 'pending')`, [
+      manualOrderId,
+    ]);
+    assert.equal(await stockOfProduct(pSimple), 5);
+    assert.equal(await stockOfVariant(vM), 3);
+
+    const fullHistory = await db.query<{ status: string; changed_by: string | null }>(
+      `select status::text, changed_by from public.order_status_history
+       where order_id = $1`,
+      [manualOrderId],
+    );
+    assert.deepEqual(
+      fullHistory.rows.map((row) => row.status).sort(),
+      ["cancelled", "confirmed", "pending", "processing"],
+    );
+    assert.ok(fullHistory.rows.every((row) => row.changed_by === adminId));
+    await db.exec("commit;");
+
+    // 6. نقص المخزون: فشل processing يتراجع عن خصم كل البنود ذرياً ويُبقي الحالة كما هي.
+    const limitedItem = (
+      await db.query<{ id: string }>(
+        `select id from public.products where id = $1`,
+        [pLimited],
+      )
+    ).rows[0].id;
+
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+    const limitedOrder = (
+      await db.query<{ res: { order_id: string; subtotal: number; total: number } }>(
+        createManualSql,
+        [
+          "عميلة المخزون",
+          "777000114",
+          null,
+          "الحديدة",
+          "الحديدة",
+          null,
+          "cod",
+          JSON.stringify([
+            { product_id: pSimple, quantity: 2 },
+            { product_id: limitedItem, quantity: 2 },
+          ]),
+        ],
+      )
+    ).rows[0].res;
+    assert.equal(limitedOrder.subtotal, 30000); // 10000*2 + 5000*2
+    assert.equal(limitedOrder.total, 32000);
+
+    await db.query(`select public.transition_order_status_atomic($1, 'confirmed')`, [
+      limitedOrder.order_id,
+    ]);
+    await expectReject(`select public.transition_order_status_atomic($1, 'processing')`, [
+      limitedOrder.order_id,
+    ]);
+    // البند الأول (pSimple) كان سيُخصم أولاً قبل فشل البند الثاني؛ يجب أن يتراجع كلياً.
+    assert.equal(await stockOfProduct(pSimple), 5);
+    assert.equal(await stockOfProduct(pLimited), 1);
+    const stillConfirmed = (
+      await db.query<{ status: string; stock_deducted: boolean }>(
+        `select status::text, stock_deducted from public.orders where id = $1`,
+        [limitedOrder.order_id],
+      )
+    ).rows[0];
+    assert.equal(stillConfirmed.status, "confirmed");
+    assert.equal(stillConfirmed.stock_deducted, false);
+    const limitedHistory = await db.query<{ status: string }>(
+      `select status::text from public.order_status_history where order_id = $1`,
+      [limitedOrder.order_id],
+    );
+    assert.deepEqual(
+      limitedHistory.rows.map((row) => row.status).sort(),
+      ["confirmed", "pending"],
+    );
+    await db.exec("commit;");
+
+    // بعد توفر المخزون يكتمل الخصم، ثم لا يُسمح بالإلغاء بعد الشحن.
+    await db.query(`update public.products set stock_quantity = 4 where id = $1`, [pLimited]);
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+    await db.query(`select public.transition_order_status_atomic($1, 'processing')`, [
+      limitedOrder.order_id,
+    ]);
+    assert.equal(await stockOfProduct(pSimple), 3);
+    assert.equal(await stockOfProduct(pLimited), 2);
+    await db.query(`select public.transition_order_status_atomic($1, 'shipped')`, [
+      limitedOrder.order_id,
+    ]);
+    await expectReject(`select public.transition_order_status_atomic($1, 'cancelled')`, [
+      limitedOrder.order_id,
+    ]);
+    const shippedOrder = (
+      await db.query<{ status: string; stock_deducted: boolean }>(
+        `select status::text, stock_deducted from public.orders where id = $1`,
+        [limitedOrder.order_id],
+      )
+    ).rows[0];
+    assert.equal(shippedOrder.status, "shipped");
+    assert.equal(shippedOrder.stock_deducted, true);
+    assert.equal(await stockOfProduct(pSimple), 3);
+    assert.equal(await stockOfProduct(pLimited), 2);
+    await db.exec("commit;");
+
+    // 7. طلب المتجر (online) خُصم عند الإنشاء: processing لا يخصم مرة ثانية،
+    // وshipped/delivered لا يُلغيان، وreturned نهائي وبلا إعادة مخزون وفق القرار المعتمد.
+    const onlineOrder = (
+      await db.query<{ res: { order_id: string } }>(
+        `select public.create_order_atomic(
+           $1, null, 'online-phase3-1234567', 'عميلة المتجر', '777000115', null,
+           'صنعاء', null, null, 'cod', $2::jsonb
+         ) as res`,
+        [customerId, JSON.stringify([{ product_id: pSimple, quantity: 1 }])],
+      )
+    ).rows[0].res;
+
+    const onlineRow = (
+      await db.query<{ order_source: string; stock_deducted: boolean }>(
+        `select order_source, stock_deducted from public.orders where id = $1`,
+        [onlineOrder.order_id],
+      )
+    ).rows[0];
+    assert.equal(onlineRow.order_source, "online");
+    assert.equal(onlineRow.stock_deducted, true);
+    assert.equal(await stockOfProduct(pSimple), 2);
+
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+    await db.query(`select public.transition_order_status_atomic($1, 'confirmed')`, [
+      onlineOrder.order_id,
+    ]);
+    await db.query(`select public.transition_order_status_atomic($1, 'processing')`, [
+      onlineOrder.order_id,
+    ]);
+    assert.equal(await stockOfProduct(pSimple), 2); // لم يُخصم مرة ثانية
+    await db.query(`select public.transition_order_status_atomic($1, 'shipped')`, [
+      onlineOrder.order_id,
+    ]);
+    await expectReject(`select public.transition_order_status_atomic($1, 'cancelled')`, [
+      onlineOrder.order_id,
+    ]);
+    await db.query(`select public.transition_order_status_atomic($1, 'delivered')`, [
+      onlineOrder.order_id,
+    ]);
+    await expectReject(`select public.transition_order_status_atomic($1, 'cancelled')`, [
+      onlineOrder.order_id,
+    ]);
+    await db.query(`select public.transition_order_status_atomic($1, 'returned')`, [
+      onlineOrder.order_id,
+    ]);
+
+    const returnedOrder = (
+      await db.query<{
+        status: string;
+        stock_deducted: boolean;
+        stock_restored_at: string | null;
+      }>(
+        `select status::text, stock_deducted, stock_restored_at
+         from public.orders where id = $1`,
+        [onlineOrder.order_id],
+      )
+    ).rows[0];
+    assert.equal(returnedOrder.status, "returned");
+    assert.equal(returnedOrder.stock_deducted, true);
+    assert.equal(returnedOrder.stock_restored_at, null);
+    assert.equal(await stockOfProduct(pSimple), 2);
+
+    await expectReject(`select public.transition_order_status_atomic($1, 'cancelled')`, [
+      onlineOrder.order_id,
+    ]);
+    await expectReject(`select public.transition_order_status_atomic($1, 'pending')`, [
+      onlineOrder.order_id,
+    ]);
+    assert.equal(await stockOfProduct(pSimple), 2);
+    await db.exec("commit;");
+
+    // 8. إلغاء طلب المتجر قبل الشحن يعيد مخزونه مرة واحدة فقط رغم أنه خُصم عند الإنشاء.
+    const onlineCancelOrder = (
+      await db.query<{ res: { order_id: string } }>(
+        `select public.create_order_atomic(
+           $1, null, 'online-phase3-cancel-123', 'عميلة إلغاء', '777000116', null,
+           'صنعاء', null, null, 'cod', $2::jsonb
+         ) as res`,
+        [customerId, JSON.stringify([{ product_id: pSimple, quantity: 1 }])],
+      )
+    ).rows[0].res;
+    assert.equal(await stockOfProduct(pSimple), 1);
+
+    await db.exec("begin; set local role authenticated;");
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [adminId]);
+    const onlineCancelRes = (
+      await db.query<{
+        res: { status: string; stock_deducted: boolean; stock_restored_at: string | null };
+      }>(`select public.transition_order_status_atomic($1, 'cancelled') as res`, [
+        onlineCancelOrder.order_id,
+      ])
+    ).rows[0].res;
+    assert.equal(onlineCancelRes.status, "cancelled");
+    assert.equal(onlineCancelRes.stock_deducted, false);
+    assert.ok(onlineCancelRes.stock_restored_at);
+    assert.equal(await stockOfProduct(pSimple), 2);
+
+    await expectReject(`select public.transition_order_status_atomic($1, 'cancelled')`, [
+      onlineCancelOrder.order_id,
+    ]);
+    await expectReject(`select public.transition_order_status_atomic($1, 'pending')`, [
+      onlineCancelOrder.order_id,
+    ]);
+    assert.equal(await stockOfProduct(pSimple), 2);
+    await db.exec("commit;");
   } finally {
     await db.close();
   }

@@ -37,6 +37,23 @@ export function formatItemCount(count: number): string {
   return `${formatNumber(count)} قطعة`;
 }
 
+const dateTimeFormatter = new Intl.DateTimeFormat("ar-YE-u-nu-latn", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Aden",
+});
+
+/** تنسيق تاريخ ووقت الطلبات بتوقيت اليمن مع أرقام لاتينية. */
+export function formatDateTime(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return dateTimeFormatter.format(date);
+}
+
 /** تحويل نص إلى slug لاتيني آمن (للروابط لاحقًا). */
 export function slugify(value: string): string {
   return value

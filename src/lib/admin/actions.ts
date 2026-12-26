@@ -3,6 +3,10 @@
 import { logServerError } from "@/lib/supabase/errors";
 
 import {
+  createAdminManualOrder,
+  transitionAdminOrderStatus,
+} from "./orders";
+import {
   deleteAdminCategoryImage,
   deleteAdminProduct,
   deleteAdminProductImage,
@@ -17,6 +21,8 @@ import {
 import type {
   AdminActionResult,
   CategorySaveResult,
+  ManualOrderCreateResult,
+  ManualOrderInput,
   ProductSaveResult,
   ProductWriteInput,
 } from "./types";
@@ -139,5 +145,27 @@ export async function uploadCategoryImageAction(
   } catch (error) {
     logServerError("admin:action-upload-category-image", error);
     return { ok: false, code: "unavailable", message: UNEXPECTED_ERROR_MESSAGE };
+  }
+}
+
+export async function createManualOrderAction(
+  input: ManualOrderInput,
+): Promise<ManualOrderCreateResult> {
+  try {
+    return await createAdminManualOrder(input);
+  } catch (error) {
+    logServerError("admin:action-create-manual-order", error);
+    return { ok: false, code: "unavailable", message: UNEXPECTED_ERROR_MESSAGE };
+  }
+}
+
+export async function transitionOrderStatusAction(
+  orderId: string,
+  newStatus: string,
+): Promise<AdminActionResult> {
+  try {
+    return await transitionAdminOrderStatus(orderId, newStatus);
+  } catch (error) {
+    return toFailure(error);
   }
 }

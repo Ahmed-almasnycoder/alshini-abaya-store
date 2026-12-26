@@ -43,6 +43,7 @@ test("لوحة الإدارة: الطبقة الخادمية server-only وال�
     "src/lib/admin/cache.ts",
     "src/lib/admin/page-guard.ts",
     "src/lib/admin/service.ts",
+    "src/lib/admin/orders.ts",
     "src/app/api/admin/products/[id]/images/route.ts",
   ]) {
     assert.match(
@@ -66,6 +67,7 @@ test("لوحة الإدارة: الطبقة الخادمية server-only وال�
 
   const forbiddenInAdminClient = [
     "@/lib/admin/service",
+    "@/lib/admin/orders",
     "@/lib/admin/auth",
     "@/lib/admin/cache",
     "@/lib/admin/page-guard",
@@ -190,6 +192,8 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     "setCategoryActiveAction",
     "deleteCategoryImageAction",
     "uploadCategoryImageAction",
+    "createManualOrderAction",
+    "transitionOrderStatusAction",
   ]) {
     assert.match(actions, new RegExp(`export async function ${name}\\(`));
   }
@@ -212,6 +216,9 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     "src/app/admin/categories/page.tsx",
     "src/app/admin/categories/new/page.tsx",
     "src/app/admin/categories/[id]/edit/page.tsx",
+    "src/app/admin/orders/page.tsx",
+    "src/app/admin/orders/new/page.tsx",
+    "src/app/admin/orders/[id]/page.tsx",
   ]) {
     const content = read(page);
     assert.match(content, /guardAdminPage\(/, `${page} لا يستدعي بوابة الأدمن`);

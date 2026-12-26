@@ -10,6 +10,7 @@ export type UserRole = "customer" | "admin";
 export type ProductBadgeDb = "new" | "bestseller" | "sale" | "exclusive";
 export type OrderStatusDb =
   "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
+export type OrderSourceDb = "online" | "manual";
 export type PaymentStatusDb = "unpaid" | "awaiting_review" | "paid" | "rejected" | "refunded";
 export type PaymentMethodDb = "cod" | "bank_transfer";
 export type PaymentProofStatusDb = "pending" | "approved" | "rejected";
@@ -118,6 +119,9 @@ export type OrderRow = {
   user_id: string | null;
   idempotency_key: string | null;
   guest_access_token_hash: string | null;
+  order_source: OrderSourceDb;
+  stock_deducted: boolean;
+  stock_restored_at: string | null;
   customer_name: string;
   customer_phone: string;
   customer_email: string | null;
@@ -307,6 +311,26 @@ export type Database = {
         Args: {
           p_user_id: string;
           p_guest_token_hash: string;
+        };
+        Returns: Json;
+      };
+      create_manual_order_atomic: {
+        Args: {
+          p_customer_name: string;
+          p_customer_phone: string;
+          p_customer_email: string | null;
+          p_shipping_address: string;
+          p_city: string | null;
+          p_notes: string | null;
+          p_payment_method: PaymentMethodDb;
+          p_items: Json;
+        };
+        Returns: Json;
+      };
+      transition_order_status_atomic: {
+        Args: {
+          p_order_id: string;
+          p_new_status: OrderStatusDb;
         };
         Returns: Json;
       };

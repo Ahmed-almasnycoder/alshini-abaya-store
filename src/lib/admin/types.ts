@@ -1,4 +1,10 @@
-import type { ProductBadgeDb } from "@/types/database";
+import type {
+  OrderSourceDb,
+  OrderStatusDb,
+  PaymentMethodDb,
+  PaymentStatusDb,
+  ProductBadgeDb,
+} from "@/types/database";
 
 /**
  * أنواع مشتركة بين صفحات الإدارة وخدماتها ومكوّنات العميل.
@@ -221,3 +227,123 @@ export type NormalizedProductInput = {
   readonly isPublished: boolean;
   readonly variants: readonly NormalizedProductVariant[];
 };
+
+export type AdminOrderFilters = {
+  readonly query: string;
+  readonly status: "all" | OrderStatusDb;
+  readonly orderSource: "all" | OrderSourceDb;
+};
+
+export type AdminOrderListItem = {
+  readonly id: string;
+  readonly orderNumber: string;
+  readonly customerName: string;
+  readonly customerPhone: string;
+  readonly status: OrderStatusDb;
+  readonly paymentStatus: PaymentStatusDb;
+  readonly paymentMethod: PaymentMethodDb;
+  readonly orderSource: OrderSourceDb;
+  readonly stockDeducted: boolean;
+  readonly stockRestoredAt: string | null;
+  readonly subtotal: number;
+  readonly shippingFee: number;
+  readonly discountTotal: number;
+  readonly total: number;
+  readonly currency: string;
+  readonly itemsCount: number;
+  readonly placedAt: string;
+  readonly createdAt: string;
+};
+
+export type AdminOrderItem = {
+  readonly id: string;
+  readonly productId: string | null;
+  readonly variantId: string | null;
+  readonly productName: string;
+  readonly productSlug: string | null;
+  readonly variantLabel: string | null;
+  readonly imageUrl: string | null;
+  readonly unitPrice: number;
+  readonly quantity: number;
+  readonly lineTotal: number;
+};
+
+export type AdminOrderHistoryEntry = {
+  readonly id: string;
+  readonly status: OrderStatusDb;
+  readonly paymentStatus: PaymentStatusDb | null;
+  readonly note: string | null;
+  readonly changedBy: string | null;
+  readonly createdAt: string;
+};
+
+export type AdminOrderDetail = AdminOrderListItem & {
+  readonly userId: string | null;
+  readonly customerEmail: string | null;
+  readonly shippingAddress: string;
+  readonly city: string | null;
+  readonly notes: string | null;
+  readonly updatedAt: string;
+  readonly items: readonly AdminOrderItem[];
+  readonly history: readonly AdminOrderHistoryEntry[];
+};
+
+export type AdminManualOrderVariantOption = {
+  readonly id: string;
+  readonly label: string;
+  readonly priceDelta: number;
+  readonly stockQuantity: number;
+};
+
+export type AdminManualOrderProductOption = {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly price: number;
+  readonly stockQuantity: number;
+  readonly imageUrl: string | null;
+  readonly variants: readonly AdminManualOrderVariantOption[];
+};
+
+export type ManualOrderItemInput = {
+  readonly productId?: string;
+  readonly variantId?: string | null;
+  readonly quantity?: string | number;
+};
+
+export type ManualOrderInput = {
+  readonly customerName?: string;
+  readonly customerPhone?: string;
+  readonly customerEmail?: string | null;
+  readonly shippingAddress?: string;
+  readonly city?: string | null;
+  readonly notes?: string | null;
+  readonly paymentMethod?: string | null;
+  readonly items?: readonly ManualOrderItemInput[];
+};
+
+export type NormalizedManualOrderItem = {
+  readonly productId: string;
+  readonly variantId: string | null;
+  readonly quantity: number;
+};
+
+export type NormalizedManualOrderInput = {
+  readonly customerName: string;
+  readonly customerPhone: string;
+  readonly customerEmail: string | null;
+  readonly shippingAddress: string;
+  readonly city: string | null;
+  readonly notes: string | null;
+  readonly paymentMethod: PaymentMethodDb;
+  readonly items: readonly NormalizedManualOrderItem[];
+};
+
+export type ManualOrderCreateResult =
+  | {
+      readonly ok: true;
+      readonly orderId: string;
+      readonly orderNumber: string;
+      readonly message: string;
+    }
+  | AdminActionResultFailure;
