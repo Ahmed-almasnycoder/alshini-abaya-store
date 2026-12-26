@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCart } from "@/components/cart/cart-provider";
+import { openWhatsAppOrder } from "@/lib/cart/whatsapp";
+import { STORE } from "@/lib/constants";
 import { ProductImage } from "@/components/product/product-image";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -15,6 +17,17 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn, formatItemCount, formatNumber, formatPrice } from "@/lib/utils";
+
+function openInNewTab(url: string) {
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
 
 export function CartSheet() {
   const {
@@ -51,6 +64,23 @@ export function CartSheet() {
     if (!result.ok) {
       toast.error(result.error);
     }
+  }
+
+  function handleCheckout() {
+    const result = openWhatsAppOrder(lines, {
+      whatsappUrl: STORE.whatsappUrl,
+      openUrl: openInNewTab,
+    });
+
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+
+    toast.info("راجعي رسالة الطلب وأرسليها بنفسك عبر واتساب", {
+      description:
+        "فتح واتساب لا يُرسل الطلب ولا يؤكده. أرسلي الرسالة بنفسك واتفقي مع التاجر على الدفع والتوصيل.",
+    });
   }
 
   return (
@@ -235,20 +265,18 @@ export function CartSheet() {
                 </span>
               </div>
               <p className="text-2xs leading-5 text-ink-400">
-                سلتك محفوظة تلقائياً؛ إتمام الطلب والدفع قيد التفعيل.
+                راجعي طلبك؛ سيُفتح واتساب برسالة جاهزة ترسلينها بنفسك لتأكيد الطلب والاتفاق على
+                الدفع والتوصيل.
               </p>
               <Button
                 type="button"
                 variant="burgundy"
                 className="w-full"
-                disabled={hasUnavailable}
-                onClick={() =>
-                  toast.info("إتمام الطلب قيد التفعيل", {
-                    description: "سيُتاح إتمام الطلب في المرحلة التالية.",
-                  })
-                }
+                disabled={hasUnavailable || isPending}
+                onClick={handleCheckout}
               >
-                إتمام الطلب
+                <MessageCircle className="size-4" aria-hidden="true" />
+                متابعة الطلب عبر واتساب
               </Button>
             </div>
           </>
