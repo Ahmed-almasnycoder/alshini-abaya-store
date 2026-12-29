@@ -19,14 +19,11 @@ export default function SearchPage({
 }) {
   return (
     <>
-      <section className="border-b border-ink-900/8 bg-ivory-100/40">
-        <div className="container-page py-10 sm:py-12">
-          <p className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.28em] text-burgundy-700">
-            <span className="h-px w-6 bg-burgundy-600/50" aria-hidden="true" />
-            بحث
-          </p>
-          <h1 className="mt-4 flex items-center gap-3 font-display text-3xl font-bold text-ink-950 sm:text-4xl">
-            <Search className="size-7 text-burgundy-700" aria-hidden="true" />
+      <section className="border-b border-ink-100 bg-ink-50/70">
+        <div className="container-page py-8 sm:py-10">
+          <p className="text-2xs font-medium tracking-[0.14em] text-ink-500">بحث</p>
+          <h1 className="mt-2 flex items-center gap-3 font-display text-3xl font-bold text-ink-950 sm:text-4xl">
+            <Search className="size-7 text-ink-950" aria-hidden="true" />
             البحث في المتجر
           </h1>
           <p className="mt-3 max-w-lg text-sm leading-7 text-ink-500">

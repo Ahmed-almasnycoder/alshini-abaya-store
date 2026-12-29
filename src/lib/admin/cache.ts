@@ -26,3 +26,12 @@ export function revalidateCatalogCache(slugs: readonly (string | null | undefine
   revalidatePath("/admin/categories");
   revalidatePath("/admin");
 }
+
+/**
+ * إبطال كاش إعدادات المتجر (العنوان، روابط التواصل، خريطة المحل) بعد التحديث من لوحة التحكم.
+ */
+export function revalidateStoreSettingsCache(): void {
+  revalidateTag("store-settings", "max");
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/settings");
+}

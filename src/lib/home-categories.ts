@@ -28,6 +28,7 @@ const CATEGORY_TONES: Readonly<Record<string, ProductTone>> = {
   "black-abayas": "ink",
   "colored-abayas": "rose",
   "girls-abayas": "sage",
+  "wide-abayas": "sand",
   khimars: "ink",
   niqabs: "ink",
 };

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowUpDown,
   Check,
   ChevronDown,
   RotateCcw,
@@ -24,13 +23,14 @@ type CatalogFiltersProps = {
   values: ParsedCatalogParams;
   categories?: readonly CatalogCategory[];
   showSearch?: boolean;
+  hideCategoryChip?: boolean;
   resultCount: number;
 };
 
 const SORT_OPTIONS = Object.keys(CATALOG_SORT_LABELS) as CatalogSort[];
 
 const toolbarButtonClass =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-ink-900/12 bg-white/70 px-4 text-xs font-semibold text-ink-800 transition-colors hover:border-burgundy-500/40 hover:text-burgundy-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy-500/30";
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-ink-200/90 bg-white px-3.5 text-xs font-medium text-ink-800 whitespace-nowrap shadow-[0_1px_4px_-2px_rgb(0_0_0/0.06)] transition-colors hover:border-ink-900 hover:text-ink-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy-500/30";
 
 const fieldClass =
   "h-11 w-full rounded-2xl border border-ink-900/12 bg-white/80 px-3.5 text-sm text-ink-900 outline-none transition-colors placeholder:text-ink-400 focus:border-burgundy-500 focus:ring-2 focus:ring-burgundy-500/15";
@@ -67,6 +67,7 @@ export function CatalogFilters({
   values,
   categories = [],
   showSearch = false,
+  hideCategoryChip = false,
   resultCount,
 }: CatalogFiltersProps) {
   const router = useRouter();
@@ -104,7 +105,7 @@ export function CatalogFilters({
     });
   }
 
-  if (values.categorySlug) {
+  if (!hideCategoryChip && values.categorySlug) {
     const name =
       categories.find((category) => category.slug === values.categorySlug)?.name ??
       values.categorySlug;
@@ -140,6 +141,14 @@ export function CatalogFilters({
   }
 
   const activeCount = activeFilters.length;
+  const resetHref = hideCategoryChip
+    ? buildHref(basePath, values, {
+        search: undefined,
+        minPrice: undefined,
+        maxPrice: undefined,
+        inStockOnly: false,
+      })
+    : basePath;
 
   const submitFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -196,82 +205,94 @@ export function CatalogFilters({
         </form>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-medium text-ink-500" aria-live="polite">
-          {formatResultCount(resultCount)}
-        </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          aria-haspopup="dialog"
+          className={cn(
+            toolbarButtonClass,
+            activeCount > 0 && "border-ink-900 font-semibold text-ink-950",
+          )}
+        >
+          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+          التصفية
+          {activeCount > 0 ? (
+            <span className="grid size-5 place-items-center rounded-full bg-ink-950 text-[10px] font-bold text-ivory-50">
+              {activeCount}
+            </span>
+          ) : null}
+        </button>
 
-        <div className="flex items-center gap-2">
+        <div className="relative" ref={sortRef}>
           <button
             type="button"
-            onClick={() => setFiltersOpen(true)}
-            aria-haspopup="dialog"
-            className={cn(
-              toolbarButtonClass,
-              activeCount > 0 && "border-burgundy-600/50 text-burgundy-700",
-            )}
+            aria-haspopup="menu"
+            aria-expanded={sortOpen}
+            onClick={() => setSortOpen((previous) => !previous)}
+            className={toolbarButtonClass}
           >
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
-            التصفية
-            {activeCount > 0 ? (
-              <span className="grid size-5 place-items-center rounded-full bg-burgundy-700 text-[10px] font-bold text-ivory-50">
-                {activeCount}
-              </span>
-            ) : null}
+            <span className="text-ink-500">الترتيب:</span>
+            <span className="font-semibold text-ink-950">{CATALOG_SORT_LABELS[values.sort]}</span>
+            <ChevronDown
+              className={cn(
+                "size-3.5 text-ink-400 transition-transform",
+                sortOpen && "rotate-180",
+              )}
+              aria-hidden="true"
+            />
           </button>
 
-          <div className="relative" ref={sortRef}>
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={sortOpen}
-              onClick={() => setSortOpen((previous) => !previous)}
-              className={toolbarButtonClass}
+          {sortOpen ? (
+            <div
+              role="menu"
+              aria-label="ترتيب المنتجات"
+              className="absolute start-0 z-30 mt-2 w-48 rounded-2xl border border-ink-900/10 bg-white p-1.5 shadow-lift"
             >
-              <ArrowUpDown className="size-4" aria-hidden="true" />
-              <span>{CATALOG_SORT_LABELS[values.sort]}</span>
-              <ChevronDown
-                className={cn(
-                  "size-3.5 text-ink-400 transition-transform",
-                  sortOpen && "rotate-180",
-                )}
-                aria-hidden="true"
-              />
-            </button>
+              {SORT_OPTIONS.map((sort) => {
+                const active = values.sort === sort;
 
-            {sortOpen ? (
-              <div
-                role="menu"
-                aria-label="ترتيب المنتجات"
-                className="absolute end-0 z-30 mt-2 w-48 rounded-2xl border border-ink-900/10 bg-ivory-50 p-1.5 shadow-[0_14px_40px_-20px_rgba(18,14,10,0.3)]"
-              >
-                {SORT_OPTIONS.map((sort) => {
-                  const active = values.sort === sort;
-
-                  return (
-                    <Link
-                      key={sort}
-                      href={buildHref(basePath, values, { sort })}
-                      role="menuitem"
-                      onClick={() => setSortOpen(false)}
-                      className={cn(
-                        "flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors",
-                        active
-                          ? "bg-ivory-200/70 font-semibold text-ink-950"
-                          : "text-ink-600 hover:bg-ivory-100 hover:text-ink-950",
-                      )}
-                    >
-                      {CATALOG_SORT_LABELS[sort]}
-                      {active ? (
-                        <Check className="size-3.5 text-burgundy-700" aria-hidden="true" />
-                      ) : null}
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
+                return (
+                  <Link
+                    key={sort}
+                    href={buildHref(basePath, values, { sort })}
+                    role="menuitem"
+                    onClick={() => setSortOpen(false)}
+                    className={cn(
+                      "flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors",
+                      active
+                        ? "bg-ivory-100 font-semibold text-ink-950"
+                        : "text-ink-600 hover:bg-ivory-50 hover:text-ink-950",
+                    )}
+                  >
+                    {CATALOG_SORT_LABELS[sort]}
+                    {active ? (
+                      <Check className="size-3.5 text-ink-950" aria-hidden="true" />
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
+
+        <Link
+          href={buildHref(basePath, values, { inStockOnly: !values.inStockOnly })}
+          aria-pressed={values.inStockOnly}
+          className={cn(
+            toolbarButtonClass,
+            values.inStockOnly && "border-ink-950 bg-ink-950 text-ivory-50 hover:text-ivory-50",
+          )}
+        >
+          المتوفر فقط
+        </Link>
+
+        <p
+          className="ms-auto hidden text-xs font-medium text-ink-500 tabular-nums sm:block"
+          aria-live="polite"
+        >
+          {formatResultCount(resultCount)}
+        </p>
       </div>
 
       {activeCount > 0 ? (
@@ -288,7 +309,7 @@ export function CatalogFilters({
             </Link>
           ))}
           <Link
-            href={basePath}
+            href={resetHref}
             className="inline-flex h-8 items-center gap-1.5 px-2 text-[11px] text-ink-500 transition-colors hover:text-burgundy-700"
           >
             <RotateCcw className="size-3" aria-hidden="true" />
@@ -386,7 +407,7 @@ export function CatalogFilters({
 
               <div className="flex items-center gap-2 border-t border-ink-900/8 bg-ivory-50 px-5 py-4">
                 <Link
-                  href={basePath}
+                  href={resetHref}
                   onClick={() => setFiltersOpen(false)}
                   className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-ink-900/15 px-4 text-xs font-semibold text-ink-700 transition-colors hover:border-burgundy-500 hover:text-burgundy-700"
                 >

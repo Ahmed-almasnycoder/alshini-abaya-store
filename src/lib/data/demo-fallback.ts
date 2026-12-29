@@ -120,6 +120,7 @@ const DEMO_SUBCATEGORIES: readonly CatalogCategory[] = [
   { id: "demo-black-abayas", slug: "black-abayas", name: "عبايات سوداء", department: "abayas" },
   { id: "demo-colored-abayas", slug: "colored-abayas", name: "عبايات ملونة", department: "abayas" },
   { id: "demo-girls-abayas", slug: "girls-abayas", name: "عبايات بناتي", department: "abayas" },
+  { id: "demo-wide-abayas", slug: "wide-abayas", name: "عبايات واسعة", department: "abayas" },
   { id: "demo-khimars", slug: "khimars", name: "خمارات", department: "abayas" },
   { id: "demo-niqabs", slug: "niqabs", name: "براقع", department: "abayas" },
 ];

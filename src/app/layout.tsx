@@ -6,8 +6,9 @@ import { Toaster } from "sonner";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { AdminHeaderLink, AdminMobileMenuItem } from "@/components/layout/admin-nav";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { FloatingWhatsApp } from "@/components/layout/floating-whatsapp";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
-import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteFooter, SiteFooterView } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { STORE } from "@/lib/constants";
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
   },
   description: STORE.description,
   applicationName: STORE.fullName,
-  keywords: ["عبايات", "عباية", "بشوت خليجية", "اليمن", "صنعاء", "الصيني للعبايات"],
+  keywords: ["عبايات", "عباية", "بشوت خليجية", "اليمن", "تعز", "التربة", "الصيني للعبايات"],
   authors: [{ name: STORE.name }],
   creator: STORE.name,
   openGraph: {
@@ -60,9 +61,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fdfbf7",
-  colorScheme: "light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0d0f" },
+  ],
+  colorScheme: "light dark",
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("alsini-theme");var d=s==="dark"||(s===null&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -73,6 +79,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col bg-ivory-50 font-sans text-ink-900 antialiased">
         <a
           href="#main"
@@ -99,7 +108,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main id="main" className="flex-1">
               {children}
             </main>
-            <SiteFooter />
+            <Suspense fallback={<SiteFooterView />}>
+              <SiteFooter />
+            </Suspense>
+            <FloatingWhatsApp />
             <MobileBottomNav />
           </WishlistProvider>
         </CartProvider>

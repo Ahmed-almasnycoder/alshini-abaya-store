@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { HOME_STORY_IMAGE } from "@/lib/home-content";
 
 const PILLARS = [
-  "انتقاء شخصي لكل قطعة قبل عرضها",
-  "تغليف أنيق يليق بالهدية",
-  "متابعة الطلب خطوة بخطوة حتى بابك",
+  "أقمشة ناعمة ومريحة",
+  "قصّات راقية ومحتشمة",
+  "تجهيز أنيق حتى بابك",
 ];
 
 export function BrandStory() {
@@ -41,13 +41,12 @@ export function BrandStory() {
           </p>
 
           <h2 className="mt-4 font-display text-3xl leading-[1.3] font-bold text-ink-950 sm:text-4xl">
-            من صنعاء،
-            <br />
-            <span className="text-burgundy-700">بعناية بالتفاصيل</span>
+            تفاصيل تليق بكِ
           </h2>
 
-          <p className="mt-5 max-w-xl text-sm leading-8 text-ink-600">
-            متجر يمني مختص بالعبايات والخمارات والبراقع، نختار كل قطعة بعناية ونوصلها إلى بابك.
+          <p className="mt-4 max-w-md text-sm leading-7 text-ink-600">
+            في الصيني للعبايات نختار كل قطعة بعناية — قماش مريح، خياطة دقيقة، وتصميم هادئ يناسب
+            يومكِ ومناسباتك.
           </p>
 
           <ul className="mt-7 space-y-3">

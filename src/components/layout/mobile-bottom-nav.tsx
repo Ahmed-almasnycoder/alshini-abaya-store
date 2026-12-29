@@ -9,7 +9,7 @@ import { useWishlist } from "@/components/wishlist/wishlist-provider";
 import { cn, formatItemCount } from "@/lib/utils";
 
 const ITEM_CLASS =
-  "flex flex-col items-center gap-1 py-2.5 text-2xs font-medium transition-colors";
+  "relative flex flex-col items-center gap-1 py-2.5 text-2xs font-medium transition-colors";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
@@ -21,7 +21,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-900/10 bg-ivory-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-900/10 bg-ivory-50/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-20px_rgb(0_0_0/0.18)] backdrop-blur-xl lg:hidden"
       aria-label="تنقل سريع"
     >
       <div className="grid grid-cols-4">
@@ -29,7 +29,9 @@ export function MobileBottomNav() {
           href="/"
           className={cn(
             ITEM_CLASS,
-            isHome ? "text-burgundy-700" : "text-ink-500 hover:text-burgundy-700",
+            isHome
+              ? "font-bold text-burgundy-700 before:absolute before:top-0 before:h-[2px] before:w-10 before:rounded-full before:bg-burgundy-700"
+              : "text-ink-500 hover:text-burgundy-700",
           )}
           aria-current={isHome ? "page" : undefined}
         >
@@ -41,7 +43,9 @@ export function MobileBottomNav() {
           href="/abayas"
           className={cn(
             ITEM_CLASS,
-            isAbayas ? "text-burgundy-700" : "text-ink-500 hover:text-burgundy-700",
+            isAbayas
+              ? "font-bold text-burgundy-700 before:absolute before:top-0 before:h-[2px] before:w-10 before:rounded-full before:bg-burgundy-700"
+              : "text-ink-500 hover:text-burgundy-700",
           )}
           aria-current={isAbayas ? "page" : undefined}
         >

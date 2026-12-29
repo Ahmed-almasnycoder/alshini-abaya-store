@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
 import {
   Accordion,
@@ -6,82 +6,82 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { STORE } from "@/lib/constants";
 
-const FAQ_ITEMS = [
+type FaqEntry = {
+  readonly value: string;
+  readonly question: string;
+  readonly answer: string;
+  readonly videoUrl?: string;
+};
+
+const FAQ_ITEMS: readonly FaqEntry[] = [
   {
     value: "shipping",
     question: "كيف يتم التوصيل ومتى يصل طلبي؟",
     answer:
-      "تُتفق تفاصيل التوصيل والمدة والرسوم معك عبر واتساب قبل تأكيد الطلب، بحسب المدينة والطلب.",
+      "نوصّل طلبكِ بسرعة وأمان بعد تأكيد المنطقة والعنوان، ونوضح لكِ المدة المتوقعة ورسوم التوصيل بكل وضوح عبر واتساب قبل تأكيد الطلب.",
   },
   {
     value: "payment",
-    question: "كيف يتم تأكيد الطلب والدفع؟",
+    question: "كيف أُتمّ طلبي وأدفع؟",
     answer:
-      "لا يتوفر دفع إلكتروني على الموقع حالياً. أرسلي طلبك عبر واتساب، ثم نتفق معك على طريقة الدفع والتوصيل قبل تأكيد الطلب.",
-  },
-  {
-    value: "exchange",
-    question: "هل يمكنني استبدال أو إرجاع منتج؟",
-    answer:
-      "لأي طلب استبدال أو إرجاع، تواصلي معنا عبر واتساب لمراجعة الحالة والاتفاق على الإجراء المناسب.",
+      "أضيفي القطع التي تعجبكِ للسلة، ثم أرسلي طلبك عبر واتساب بخطوة واحدة — نتفق معك على طريقة الدفع والتوصيل الأنسب لكِ ثم نبدأ التجهيز فوراً.",
   },
   {
     value: "sizing",
-    question: "كيف أختار مقاس العباية المناسب؟",
+    question: "محتارة في المقاس — كيف أختار المقاس المناسب؟",
     answer:
-      "راسلينا على واتساب لمساعدتك في اختيار المقاس المناسب، وسنوضح لك المقاسات المتوفرة قبل تأكيد الطلب.",
+      "أرسلي لنا طولكِ أو المقاس الذي ترتاحين له على واتساب، وسنساعدكِ في اختيار المقاس والقصّة الأنسب قبل تجهيز الطلب.",
+  },
+  {
+    value: "how-to-measure",
+    question: "كيف آخذ القياس الصحيح؟",
+    answer:
+      "شاهدِي فيديو شرح أخذ القياس خطوة بخطوة على يوتيوب لاختيار المقاس الأنسب لكِ بدقة.",
+    videoUrl: STORE.sizingVideoUrl,
+  },
+  {
+    value: "exchange",
+    question: "هل يتوفر استبدال أو إرجاع عند الحاجة؟",
+    answer:
+      "راحتكِ ورضاكِ أولوية لدينا؛ تواصلي معنا عبر واتساب لأي استفسار عن الاستبدال أو الإرجاع وسنخدمكِ بكل رحابة صدر.",
   },
   {
     value: "product-match",
-    question: "ماذا أفعل إذا لم يطابق المنتج الوصف؟",
+    question: "هل العبايات مطابقة للصور؟",
     answer:
-      "تواصلي معنا عبر واتساب مع تفاصيل الطلب، وسنراجع الحالة معك ونوضح الخيارات المتاحة.",
+      "نحرص على تصوير وعرض القطع بوضوح ودقة، وإذا كان لديكِ أي سؤال عن القماش أو اللون أو التفاصيل قبل الطلب، تواصلي معنا على واتساب وسنزوّدكِ بكل المعلومات.",
   },
 ];
 
 export function Faq() {
   return (
-    <section id="faq" className="scroll-mt-24 pb-16 sm:pb-20 lg:pb-24">
-      <div className="container-page grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <div>
-          <SectionHeading
-            eyebrow="الأسئلة الشائعة"
-            title={
-              <>
-                أسئلة تتكرر، <span className="text-burgundy-700">إجابات واضحة</span>
-              </>
-            }
-            description="كل ما تحتاجين معرفته قبل الطلب وبعده — وإن لم تجدي إجابتك، نحن على بعد رسالة."
-          />
-
-          <div className="mt-8 rounded-2xl border border-ink-900/8 bg-card p-6">
-            <p className="font-display text-sm font-bold text-ink-900">تحتاجين مساعدة شخصية؟</p>
-            <p className="mt-2 text-xs leading-6 text-ink-500">
-              فريق الصيني للعبايات يساعدك في اختيار المقاس واللون والمنتج المناسب.
-            </p>
-            <a
-              href={STORE.whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-burgundy-700 transition-colors hover:text-burgundy-800"
-            >
-              <MessageCircle className="size-4" aria-hidden="true" />
-              راسلينا على واتساب
-            </a>
-          </div>
+    <section id="faq" className="scroll-mt-24 py-7 sm:py-9">
+      <div className="container-page max-w-3xl">
+        <div className="rounded-2xl border border-ink-100 bg-white px-5 py-2 shadow-soft sm:px-8">
+          <Accordion type="single" collapsible className="w-full">
+            {FAQ_ITEMS.map((item) => (
+              <AccordionItem key={item.value} value={item.value}>
+                <AccordionTrigger>{item.question}</AccordionTrigger>
+                <AccordionContent>
+                  <p>{item.answer}</p>
+                  {item.videoUrl ? (
+                    <a
+                      href={item.videoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full border border-ink-900 bg-white px-4 py-2 text-xs font-semibold text-ink-950 transition-colors hover:bg-ink-950 hover:text-ivory-50"
+                    >
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                      مشاهدة فيديو الشرح على يوتيوب
+                    </a>
+                  ) : null}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </div>
-
-        <Accordion type="single" collapsible defaultValue="shipping" className="lg:pt-2">
-          {FAQ_ITEMS.map((item) => (
-            <AccordionItem key={item.value} value={item.value}>
-              <AccordionTrigger>{item.question}</AccordionTrigger>
-              <AccordionContent>{item.answer}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
       </div>
     </section>
   );

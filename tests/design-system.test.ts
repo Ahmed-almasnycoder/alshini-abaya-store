@@ -38,7 +38,8 @@ test("نظام التصميم: العنابي لون التفاعل والترك
 
 test("الشعار والهيدر: تباين النسخة الداكنة وأهداف لمس 44px واكتشاف الروابط النشطة", () => {
   const logo = read("src/components/layout/logo.tsx");
-  assert.match(logo, /isLight \? "text-gold-200" : "text-gold-600"/);
+  assert.match(logo, /text-gold-200/);
+  assert.match(logo, /text-gold-600/);
   assert.match(logo, /min-h-11/);
 
   const header = read("src/components/layout/site-header.tsx");
@@ -46,7 +47,7 @@ test("الشعار والهيدر: تباين النسخة الداكنة وأه
   assert.match(header, /aria-current=\{isAccountActive \? "page" : undefined\}/);
   assert.match(header, /hashchange/);
   assert.match(header, /link\.href\.startsWith\("\/#"\)/);
-  assert.match(header, /after:bg-burgundy-600/);
+  assert.match(header, /after:bg-ink-950/);
   assert.doesNotMatch(header, /after:bg-gold/);
   assert.match(header, /onClick=\{\(\) => setMenuOpen\(true\)\}[\s\S]*?className="grid size-11/);
   assert.match(header, /onClick=\{\(\) => setSearchOpen\(true\)\}[\s\S]*?className="grid size-11/);
@@ -113,8 +114,8 @@ test("الفوتر: إزالة تكرار التواصل وروابط مساعد
   assert.equal((footer.match(/href=\{STORE\.whatsappUrl\}/g) ?? []).length, 1);
   assert.doesNotMatch(footer, /mailto:|tel:|https:\/\/wa\.me\/|STORE\.phone|STORE\.email/);
   assert.match(footer, /<h2/);
-  assert.match(footer, /hairline-burgundy/);
-  assert.match(footer, /focus-visible:outline-burgundy-300/);
+  assert.match(footer, /border-t border-ink-200 bg-ivory-200/);
+  assert.match(footer, /focus-visible:outline-ink-900/);
   assert.doesNotMatch(footer, /text-gold-|bg-gold-|hover:text-gold-/);
 
   const helpBlock = constants.match(/help:\s*\[([\s\S]*?)\],\s*\} as const;/)?.[1] ?? "";

@@ -451,6 +451,7 @@ test("تحقق القسم: يقبل بيانات صالحة ويطبّع الح�
     name: "عبايات سوداء",
     slug: "black-abayas",
     description: "وصف",
+    linkUrl: null,
     sortOrder: 10,
     isActive: true,
   });

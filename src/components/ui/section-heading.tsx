@@ -17,41 +17,43 @@ export function SectionHeading({
   title,
   description,
   action,
-  align = "start",
+  align = "center",
   className,
 }: SectionHeadingProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between",
-        align === "center" && "sm:flex-col sm:items-center sm:text-center",
+        "flex flex-col gap-3",
+        align === "center"
+          ? "items-center text-center"
+          : "sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
-      <div className={cn("max-w-2xl", align === "center" && "items-center text-center")}>
-        <div
+      <div className={cn("max-w-2xl", align === "center" && "flex flex-col items-center text-center")}>
+        {eyebrow ? (
+          <p className="text-2xs font-medium tracking-[0.12em] text-ink-500">{eyebrow}</p>
+        ) : null}
+        <h2
           className={cn(
-            "flex items-center gap-3 text-2xs font-semibold text-burgundy-700",
-            align === "center" && "justify-center",
+            "mt-1 text-xl leading-[1.3] font-bold text-ink-950 sm:text-2xl lg:text-[1.7rem]",
+            align === "center" &&
+              "after:mx-auto after:mt-2 after:block after:h-[2.5px] after:w-10 after:rounded-full after:bg-ink-950",
           )}
         >
-          <span className="h-px w-6 bg-burgundy-600/50" aria-hidden="true" />
-          <span>{eyebrow}</span>
-        </div>
-        <h2 className="mt-4 text-[1.8rem] leading-[1.25] font-bold text-ink-950 sm:text-4xl">
           {title}
         </h2>
         {description ? (
-          <p className="mt-3 max-w-lg text-sm leading-7 text-ink-500 md:text-[15px]">
+          <p className="mt-2 max-w-lg text-sm leading-7 text-ink-500">
             {description}
           </p>
         ) : null}
       </div>
 
-      {action ? (
+      {action && align !== "center" ? (
         <Link
           href={action.href}
-          className="group inline-flex shrink-0 items-center gap-2 self-start rounded-sm border-b border-ink-900/20 pb-1.5 text-xs font-semibold text-ink-800 transition-colors hover:border-burgundy-600 hover:text-burgundy-700 focus-visible:ring-2 focus-visible:ring-burgundy-500 focus-visible:ring-offset-4 focus-visible:ring-offset-ivory-50 focus-visible:outline-none"
+          className="group inline-flex shrink-0 items-center gap-2 self-start rounded-sm border-b border-ink-900/20 pb-1.5 text-xs font-semibold text-ink-900 transition-colors hover:border-ink-950 hover:text-ink-950 focus-visible:ring-2 focus-visible:ring-ink-900 focus-visible:ring-offset-4 focus-visible:ring-offset-white focus-visible:outline-none"
         >
           {action.label}
           <ArrowLeft className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1" />

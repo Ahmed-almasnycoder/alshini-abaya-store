@@ -270,8 +270,8 @@ export function CartSheet() {
               </p>
               <Button
                 type="button"
-                variant="burgundy"
-                className="w-full"
+                variant="primary"
+                className="w-full rounded-sm bg-[#25D366] text-white hover:bg-[#1fb85a]"
                 disabled={hasUnavailable || isPending}
                 onClick={handleCheckout}
               >

@@ -46,7 +46,7 @@ export async function CatalogResults({
   )?.name;
 
   return (
-    <section className="py-7 sm:py-9">
+    <section className="pt-1 pb-12 sm:pt-2 sm:pb-16">
       <div className="container-page">
         {fixedCategory ? (
           <CategoryNav
@@ -61,11 +61,12 @@ export async function CatalogResults({
           values={values}
           categories={categories}
           showSearch={showSearch}
+          hideCategoryChip={Boolean(fixedCategory)}
           resultCount={products.length}
         />
 
         {products.length > 0 ? (
-          <ProductGrid products={products} className="mt-8" />
+          <ProductGrid products={products} className="mt-4 sm:mt-5" />
         ) : (
           <CatalogEmpty
             basePath={basePath}

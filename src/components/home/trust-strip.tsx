@@ -3,23 +3,23 @@ import { BadgeCheck, Banknote, MessageCircle, Truck } from "lucide-react";
 const ITEMS = [
   {
     icon: MessageCircle,
-    title: "الطلب عبر واتساب",
-    description: "أرسلي طلبك وأكّديه معنا",
-  },
-  {
-    icon: Banknote,
-    title: "الدفع والتوصيل",
-    description: "تُتفق تفاصيلهما عبر واتساب",
+    title: "طلب سريع عبر واتساب",
+    description: "بخطوة واحدة",
   },
   {
     icon: BadgeCheck,
-    title: "اختيار بعناية",
-    description: "تشكيلة مختارة من العبايات",
+    title: "خامات مختارة",
+    description: "جودة وراحة",
   },
   {
     icon: Truck,
-    title: "متابعة الطلب",
-    description: "للاستفسار عن حالة طلبك",
+    title: "توصيل مرن",
+    description: "حسب مدينتك",
+  },
+  {
+    icon: Banknote,
+    title: "اختيار المقاس",
+    description: "نساعدكِ فوراً",
   },
 ];
 

@@ -38,6 +38,10 @@ const CATEGORY_COVERS: Record<(typeof ABAYAS_SUBCATEGORIES)[number]["slug"], Cat
     art: "abaya",
     tone: "sage",
   },
+  "wide-abayas": {
+    art: "dress",
+    tone: "sand",
+  },
   khimars: {
     imageUrl: "/images/abayas/category-khimars.jpg",
     imageAlt: "خمار أسود واسع بطبقات أنيقة",

@@ -198,6 +198,9 @@ export type StoreSettingsRow = {
   contact_phone: string | null;
   contact_email: string | null;
   contact_address: string | null;
+  whatsapp_channel_url: string | null;
+  instagram_url: string | null;
+  google_maps_url: string | null;
   updated_at: string;
 };
 

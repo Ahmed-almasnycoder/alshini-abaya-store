@@ -18,6 +18,8 @@ import {
   setPrimaryAdminProductImage,
   uploadAdminCategoryImage,
 } from "./service";
+import { saveAdminStoreSettings } from "./store-settings";
+import type { StoreSettingsWriteInput } from "@/lib/store-links";
 import type {
   AdminActionResult,
   CategorySaveResult,
@@ -167,5 +169,16 @@ export async function transitionOrderStatusAction(
     return await transitionAdminOrderStatus(orderId, newStatus);
   } catch (error) {
     return toFailure(error);
+  }
+}
+
+export async function saveStoreSettingsAction(
+  input: StoreSettingsWriteInput,
+): Promise<AdminActionResult> {
+  try {
+    return await saveAdminStoreSettings(input);
+  } catch (error) {
+    logServerError("admin:action-save-store-settings", error);
+    return { ok: false, code: "unavailable", message: UNEXPECTED_ERROR_MESSAGE };
   }
 }

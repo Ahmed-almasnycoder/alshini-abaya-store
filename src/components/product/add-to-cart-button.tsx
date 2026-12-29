@@ -11,6 +11,7 @@ import type { ProductCardData } from "@/types/domain";
 type AddToCartButtonProps = {
   product: ProductCardData;
   variant?: CartVariant;
+  quantity?: number;
   className?: string;
   buttonVariant?: "gold" | "primary" | "burgundy" | "outline" | "light";
   size?: "sm" | "md" | "lg";
@@ -21,6 +22,7 @@ type AddToCartButtonProps = {
 export function AddToCartButton({
   product,
   variant: cartVariant,
+  quantity = 1,
   className,
   buttonVariant = "gold",
   size = "sm",
@@ -39,7 +41,7 @@ export function AddToCartButton({
     setIsSubmitting(true);
 
     try {
-      const result = await addItem(product, 1, cartVariant);
+      const result = await addItem(product, quantity, cartVariant);
 
       if (!result.ok) {
         toast.error(result.error);

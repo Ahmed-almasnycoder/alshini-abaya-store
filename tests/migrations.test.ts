@@ -19,6 +19,9 @@ const MIGRATION_FILES = [
   "20261220120000_admin_product_sort_order.sql",
   "20261222100000_catalog_redesign_phase1.sql",
   "20261226120000_admin_orders.sql",
+  "20261226210000_category_link_url.sql",
+  "20261228210000_add_wide_abayas_category.sql",
+  "20261229170000_store_settings_links.sql",
 ];
 
 function readMigration(file: string): string {
@@ -372,7 +375,7 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
         (select count(*)::int from public.categories) as categories,
         (select count(*)::int from public.store_settings) as settings
     `);
-    assert.deepEqual(seeds.rows[0], { categories: 8, settings: 1 });
+    assert.deepEqual(seeds.rows[0], { categories: 9, settings: 1 });
   } finally {
     await db.close();
   }
@@ -1527,7 +1530,7 @@ test("المرحلة الأولى من إعادة التصميم: حقول ال�
       await db.exec(`begin;\n${readMigration(file)}\ncommit;`);
     }
 
-    // 1. الأقسام الخمسة المعتمدة موجودة ونشطة تحت abayas، والتصنيف الجذري لم يُحذف
+    // 1. الأقسام الستة المعتمدة موجودة ونشطة تحت abayas، والتصنيف الجذري لم يُحذف
     const cats = await db.query<{ slug: string; name: string; is_active: boolean }>(`
       select slug, name, is_active
       from public.categories
@@ -1541,6 +1544,7 @@ test("المرحلة الأولى من إعادة التصميم: حقول ال�
         ["black-abayas", "عبايات سوداء", true],
         ["colored-abayas", "عبايات ملونة", true],
         ["girls-abayas", "عبايات بناتي", true],
+        ["wide-abayas", "عبايات واسعة", true],
         ["khimars", "خمارات", true],
         ["niqabs", "براقع", true],
       ],

@@ -18,54 +18,48 @@ export async function Departments() {
   });
 
   return (
-    <section id="departments" className="scroll-mt-24 py-14 sm:py-20 lg:py-24">
+    <section id="departments" className="scroll-mt-24 bg-white py-7 sm:py-9 lg:py-11">
       <div className="container-page">
-        <SectionHeading
-          eyebrow="تسوّقي"
-          title="الأقسام"
-          action={{ label: "كل العبايات", href: "/abayas" }}
-        />
+        <SectionHeading eyebrow="تسوّقي حسب القسم" title="الأقسام" />
 
         {categories.length > 0 ? (
-          <div className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0">
+          <div className="no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
             {categories.map((category) => (
               <Link
                 key={category.slug}
                 href={category.href}
-                className="group block w-[64%] shrink-0 snap-start rounded-[1.35rem] focus-visible:ring-2 focus-visible:ring-burgundy-500 focus-visible:ring-offset-4 focus-visible:ring-offset-ivory-50 focus-visible:outline-none sm:w-[38%] lg:w-auto"
+                className="group block w-[62%] shrink-0 snap-start rounded-xl focus-visible:ring-2 focus-visible:ring-ink-900 focus-visible:ring-offset-4 focus-visible:ring-offset-ivory-50 focus-visible:outline-none sm:w-[36%] lg:w-auto"
               >
-                <div className="relative aspect-[2/3] media-frame overflow-hidden rounded-[1.35rem] border border-ink-900/8 transition-colors duration-300 group-hover:border-burgundy-400">
+                <div className="relative aspect-[2/3] media-frame overflow-hidden rounded-xl border border-ink-100 bg-media shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-ink-300 group-hover:shadow-soft">
                   {category.imageUrl ? (
                     <Image
                       src={category.imageUrl}
                       alt={category.imageAlt ?? category.name}
                       fill
-                      sizes="(min-width: 1024px) 20vw, (min-width: 640px) 38vw, 64vw"
-                      className="object-contain"
+                      sizes="(min-width: 1024px) 18vw, (min-width: 640px) 36vw, 62vw"
+                      className="object-contain transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                     />
                   ) : (
                     <ProductArt art={category.art} tone={category.tone} />
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-3 px-1 pt-3.5">
-                  <h3 className="font-display text-base font-bold text-ink-950 transition-colors group-hover:text-burgundy-700 sm:text-lg">
+                <div className="flex items-center justify-center gap-1.5 px-1 pt-3.5 text-center">
+                  <h3 className="font-display text-sm font-bold text-ink-950 transition-colors group-hover:text-ink-700 sm:text-[15px]">
                     {category.name}
                   </h3>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-ink-900/10 text-ink-500 transition-colors group-hover:border-burgundy-600 group-hover:bg-burgundy-700 group-hover:text-ivory-50">
-                    <ArrowLeft className="size-3.5" aria-hidden="true" />
-                  </span>
+                  <ArrowLeft className="size-3.5 text-ink-400 transition-transform duration-300 group-hover:-translate-x-1 group-hover:text-ink-950" aria-hidden="true" />
                 </div>
               </Link>
             ))}
           </div>
         ) : (
-          <div className="mt-8 rounded-3xl border border-dashed border-ink-900/15 bg-white/50 px-6 py-12 text-center">
+          <div className="mt-5 rounded-xl border border-dashed border-ink-200 bg-ink-50 px-6 py-10 text-center">
             <p className="font-display text-base font-bold text-ink-900">
               لا توجد أقسام معروضة حالياً
             </p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-ink-500">
-              ستظهر الأقسام المنشورة هنا تلقائياً فور إضافتها أو تفعيلها من لوحة الإدارة.
+              ستظهر الأقسام المنشورة هنا تلقائياً فور إضافتها أو تفعيلها.
             </p>
           </div>
         )}

@@ -1,97 +1,108 @@
-import Link from "next/link";
-import { Banknote, Clock, MapPin, MessageCircle } from "lucide-react";
+import { MapPin, MessageCircle, Phone, Radio } from "lucide-react";
 
-import { Logo } from "@/components/layout/logo";
-import { FOOTER_LINKS, STORE } from "@/lib/constants";
+import { STORE } from "@/lib/constants";
+import {
+  DEFAULT_PUBLIC_STORE_SETTINGS,
+  getPublicStoreSettings,
+  type PublicStoreSettings,
+} from "@/lib/data/store-settings";
 
-const columnHeading = "font-display text-sm font-bold text-burgundy-200";
-const linkClass =
-  "text-ivory-200/65 transition-colors hover:text-burgundy-200 focus-visible:text-burgundy-200 focus-visible:outline-burgundy-300";
-const contactIcon = "size-4 shrink-0 text-burgundy-300/80";
-
-export function SiteFooter() {
+function InstagramIcon({ className }: { className?: string }) {
   return (
-    <footer className="relative overflow-hidden bg-ink-950 pt-14 pb-28 text-ivory-200 lg:pb-12">
-      <div className="absolute inset-0 pattern-arabesque-light opacity-30" aria-hidden="true" />
-      <div className="absolute inset-x-0 top-0 hairline-burgundy" aria-hidden="true" />
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
 
-      <div className="relative container-page">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
-          <div className="space-y-5 sm:col-span-2 lg:col-span-4">
-            <Logo variant="light" />
-            <p className="max-w-sm text-[13px] leading-7 text-ivory-200/65">{STORE.description}</p>
+export function SiteFooterView({
+  settings = DEFAULT_PUBLIC_STORE_SETTINGS,
+}: {
+  settings?: PublicStoreSettings;
+}) {
+  return (
+    <footer className="relative overflow-hidden rounded-t-[2rem] border-t border-ink-200 bg-ivory-200 pt-10 pb-20 text-ink-700 sm:rounded-t-[2.5rem] lg:pb-0">
+      <div className="container-page">
+        <h2 className="sr-only">التواصل الرسمي مع {STORE.name}</h2>
 
-            <div className="flex flex-wrap gap-2 pt-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ivory-100/12 px-3 py-1.5 text-2xs text-ivory-200/65">
-                <MessageCircle className="size-3.5 text-burgundy-300/80" aria-hidden="true" />
-                تأكيد الطلب عبر واتساب
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-ivory-100/12 px-3 py-1.5 text-2xs text-ivory-200/65">
-                <Banknote className="size-3.5 text-burgundy-300/80" aria-hidden="true" />
-                الدفع والتوصيل بالاتفاق عبر واتساب
-              </span>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pb-10">
+          <a
+            href={settings.whatsappChannelUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink-200 bg-white px-5 py-2.5 text-xs font-semibold text-ink-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#25D366] hover:text-[#1fb85a] focus-visible:outline-ink-900"
+          >
+            <Radio className="size-4 shrink-0 text-[#25D366]" aria-hidden="true" />
+            قناتنا على واتساب
+          </a>
 
-          <nav className="lg:col-span-2" aria-label="روابط التسوق">
-            <h2 className={columnHeading}>تسوّقي</h2>
-            <ul className="mt-5 space-y-3 text-[13px]">
-              {FOOTER_LINKS.shop.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className={linkClass}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <a
+            href={settings.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink-200 bg-white px-5 py-2.5 text-xs font-semibold text-ink-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-ink-900 hover:text-ink-950 focus-visible:outline-ink-900"
+          >
+            <InstagramIcon className="size-4 shrink-0 text-ink-800" />
+            إنستجرام
+          </a>
 
-          <nav className="lg:col-span-2" aria-label="روابط المساعدة">
-            <h2 className={columnHeading}>المساعدة</h2>
-            <ul className="mt-5 space-y-3 text-[13px]">
-              {FOOTER_LINKS.help.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className={linkClass}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <section className="sm:col-span-2 lg:col-span-4" aria-labelledby="footer-contact-title">
-            <h2 id="footer-contact-title" className={columnHeading}>
-              تواصلي معنا
-            </h2>
-            <ul className="mt-5 space-y-3 text-[13px] leading-6 text-ivory-200/65">
-              <li>
-                <a
-                  href={STORE.whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-h-11 items-center gap-3 transition-colors hover:text-burgundy-200 focus-visible:outline-burgundy-300"
-                >
-                  <MessageCircle className={contactIcon} aria-hidden="true" />
-                  واتساب المتجر
-                </a>
-              </li>
-              <li className="flex items-start gap-3">
-                <MapPin className={contactIcon} aria-hidden="true" />
-                <span>{STORE.address}</span>
-              </li>
-              <li className="flex items-start gap-3 text-ivory-200/50">
-                <Clock className={contactIcon} aria-hidden="true" />
-                <span>{STORE.hours}</span>
-              </li>
-            </ul>
-          </section>
+          <a
+            href={STORE.whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1fb85a] focus-visible:outline-ink-900"
+          >
+            <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+            <span>رقم الإدارة:</span>
+            <Phone className="size-3.5 shrink-0" aria-hidden="true" />
+            <span dir="ltr">{STORE.adminPhoneDisplay}</span>
+          </a>
         </div>
+      </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-ivory-100/10 pt-6 text-2xs text-ivory-200/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {STORE.fullName}. جميع الحقوق محفوظة.</p>
-          <p>صُنع بعناية في اليمن — العملة: الريال اليمني (YER)</p>
-        </div>
+      <div className="border-t border-ink-200 bg-ink-50 px-5 py-4 text-center text-2xs text-ink-500">
+        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          <span>© {STORE.fullName}. جميع الحقوق محفوظة.</span>
+          <span aria-hidden="true" className="text-ink-300">
+            ·
+          </span>
+          <span className="inline-flex items-center gap-1 text-ink-600">
+            <MapPin className="size-3 shrink-0" aria-hidden="true" />
+            {settings.contactAddress}
+          </span>
+          {settings.googleMapsUrl ? (
+            <>
+              <span aria-hidden="true" className="text-ink-300">
+                ·
+              </span>
+              <a
+                href={settings.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ink-700 underline decoration-ink-300 underline-offset-4 transition-colors hover:text-ink-950 hover:decoration-ink-950 focus-visible:outline-ink-900"
+              >
+                الموقع على الخريطة
+              </a>
+            </>
+          ) : null}
+        </p>
       </div>
     </footer>
   );
+}
+
+export async function SiteFooter() {
+  const settings = await getPublicStoreSettings();
+  return <SiteFooterView settings={settings} />;
 }

@@ -360,8 +360,11 @@ test("خدمة الطلبات والواجهات: server-only وصلاحيات �
   assert.match(detailPage, /OrderStatusActions/);
 
   const layout = read("src/app/admin/layout.tsx");
-  assert.match(layout, /href="\/admin\/orders"/);
-  assert.match(layout, /الطلبات/);
+  assert.match(layout, /<AdminNavLinks \/>/);
+
+  const navLinks = read("src/components/admin/admin-nav-links.tsx");
+  assert.match(navLinks, /href:\s*"\/admin\/orders"/);
+  assert.match(navLinks, /الطلبات/);
 });
 
 test("migration الطلبات: خصائص غير مدمرة، إجراءات ذرية محمية، وحارس كتابة", () => {

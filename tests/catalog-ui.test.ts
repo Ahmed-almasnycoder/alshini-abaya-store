@@ -73,7 +73,7 @@ test("بطاقات المنتجات: نسبة 4:5 وخلفية عاجية وcont
   assert.doesNotMatch(card, /Rating/);
   assert.doesNotMatch(card, /product\.rating|product\.reviews/);
   assert.match(card, /product\.badge !== "الأكثر مبيعاً"/);
-  assert.match(card, /hover:text-burgundy-700/);
+  assert.match(card, /hover:text-ink-950/);
 
   const image = read("src/components/product/product-image.tsx");
   assert.match(image, /media-frame/);
@@ -82,12 +82,12 @@ test("بطاقات المنتجات: نسبة 4:5 وخلفية عاجية وcont
 
   const css = read("src/app/globals.css");
   assert.match(css, /@utility media-frame[\s\S]*?object-fit: contain;/);
-  assert.match(css, /--color-media: #f4efe6;/);
+  assert.match(css, /--color-media: #f7f5f2;/);
 
   const panel = read("src/components/product/product-purchase-panel.tsx");
   assert.doesNotMatch(panel, /Rating|product\.rating|product\.reviews/);
   assert.match(panel, /product\.badge !== "الأكثر مبيعاً"/);
-  assert.match(panel, /buttonVariant="burgundy"/);
+  assert.match(panel, /buttonVariant="primary"/);
   assert.doesNotMatch(panel, /text-gold-|border-gold-/);
 
   const page = read("src/app/page.tsx");

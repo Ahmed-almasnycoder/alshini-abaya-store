@@ -6,37 +6,37 @@ import { STORE } from "@/lib/constants";
 
 export function ContactCta() {
   return (
-    <section className="pb-16 sm:pb-20 lg:pb-24">
+    <section className="pb-10 sm:pb-12 lg:pb-14">
       <div className="container-page">
-        <div className="relative overflow-hidden rounded-[1.5rem] border border-burgundy-700/15 bg-burgundy-50 px-6 py-10 sm:px-10 lg:px-14 lg:py-12">
-          <div
-            className="absolute -end-10 -top-10 size-48 rounded-full border border-burgundy-700/10"
-            aria-hidden="true"
-          />
-
-          <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="relative overflow-hidden rounded-2xl border border-champagne bg-champagne-light px-6 py-7 shadow-soft sm:px-10 lg:px-14 lg:py-9">
+          <div className="relative grid items-center gap-5 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
-              <p className="flex items-center gap-3 text-2xs font-semibold text-burgundy-700">
-                <span className="h-px w-6 bg-burgundy-600/50" aria-hidden="true" />
-                تواصلي معنا
-              </p>
-              <h2 className="mt-4 font-display text-2xl leading-[1.35] font-bold text-ink-950 sm:text-3xl">
-                نساعدك في الاختيار
+              <h2 className="font-display text-2xl font-bold text-ink-950 sm:text-3xl">
+                محتارة في المقاس؟
               </h2>
-              <p className="mt-3 max-w-lg text-sm leading-7 text-ink-600">
-                للاستفسار عن المقاس أو التوفر أو تفاصيل الطلب، راسلينا على واتساب أو تصفّحي
-                التشكيلة.
+              <p className="mt-2 max-w-md text-sm text-ink-700">
+                راسلينا على واتساب وسنرشّح لكِ الأنسب فوراً.
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row lg:justify-end">
-              <Button asChild size="lg" variant="burgundy">
+            <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
+              <Button
+                asChild
+                size="lg"
+                variant="primary"
+                className="rounded-full bg-[#25D366] text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#1fb85a]"
+              >
                 <a href={STORE.whatsappUrl} target="_blank" rel="noreferrer">
                   <MessageCircle className="size-4" aria-hidden="true" />
                   راسلينا على واتساب
                 </a>
               </Button>
-              <Button asChild size="lg" variant="outline">
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="rounded-full border-ink-900 bg-white text-ink-950 hover:-translate-y-0.5 hover:bg-ink-950 hover:text-ivory-50"
+              >
                 <Link href="/abayas">
                   تصفّحي العبايات
                   <ArrowLeft className="size-4" aria-hidden="true" />

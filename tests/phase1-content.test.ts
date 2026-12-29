@@ -43,7 +43,6 @@ test("واتساب: الرقم المعتمد مركزياً وكل الرواب
   for (const file of [
     "src/components/layout/site-footer.tsx",
     "src/components/layout/mobile-menu.tsx",
-    "src/components/home/faq.tsx",
     "src/components/home/contact-cta.tsx",
   ]) {
     const content = read(file);
@@ -91,8 +90,9 @@ test("النصوص: إزالة وعود الدفع والإيصال والاست
   }
 
   const footer = read("src/components/layout/site-footer.tsx");
-  assert.match(footer, /تأكيد الطلب عبر واتساب/);
-  assert.match(footer, /الدفع والتوصيل بالاتفاق عبر واتساب/);
+  assert.match(footer, /قناتنا على واتساب/);
+  assert.match(footer, /إنستجرام/);
+  assert.match(footer, /رقم الإدارة/);
 
   const faq = read("src/components/home/faq.tsx");
   assert.match(faq, /أرسلي طلبك عبر واتساب/);

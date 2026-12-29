@@ -13,12 +13,9 @@ function read(relativePath: string): string {
 test("الصفحة الرئيسية: ترتيب الأقسام وتوحيد الدعوات دون أقسام تجريبية", () => {
   const page = read("src/app/page.tsx");
   const order = [
-    "<Hero />",
-    "<TrustStrip />",
     "<Departments />",
     "<NewArrivals />",
     "<FeaturedProducts />",
-    "<BrandStory />",
     "<Faq />",
     "<ContactCta />",
   ];

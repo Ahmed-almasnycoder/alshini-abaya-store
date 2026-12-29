@@ -10,14 +10,14 @@ type CategoryNavProps = {
 };
 
 const itemClass =
-  "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-medium transition-colors";
+  "relative inline-flex h-11 shrink-0 items-center px-1 text-sm whitespace-nowrap transition-colors";
 
-const inactiveClass =
-  "border-ink-900/10 bg-white/55 text-ink-600 hover:border-burgundy-500/40 hover:text-burgundy-700";
+const inactiveClass = "font-medium text-ink-500 hover:text-ink-950";
 
-const activeClass = "border-burgundy-700 bg-burgundy-700 text-ivory-50";
+const activeClass =
+  "font-bold text-ink-950 after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-ink-950";
 
-/** روابط الأقسام الفرعية النشطة داخل صفحة القسم دون التصنيف الجذري. */
+/** تبويبات الأقسام الفرعية النشطة بخط سفلي أنيق دون التصنيف الجذري. */
 export function CategoryNav({ basePath, categories, activeSlug }: CategoryNavProps) {
   if (categories.length === 0) {
     return null;
@@ -26,7 +26,7 @@ export function CategoryNav({ basePath, categories, activeSlug }: CategoryNavPro
   return (
     <nav
       aria-label="أقسام العبايات"
-      className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1"
+      className="no-scrollbar mb-3.5 flex items-center gap-5 overflow-x-auto border-b border-ink-200/80"
     >
       <Link
         href={basePath}
@@ -46,15 +46,6 @@ export function CategoryNav({ basePath, categories, activeSlug }: CategoryNavPro
             aria-current={active ? "page" : undefined}
             className={cn(itemClass, active ? activeClass : inactiveClass)}
           >
-            {category.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={category.imageUrl}
-                alt=""
-                loading="lazy"
-                className="size-6 shrink-0 rounded-full bg-ivory-100 object-contain"
-              />
-            ) : null}
             {category.name}
           </Link>
         );
