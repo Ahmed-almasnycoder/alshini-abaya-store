@@ -32,13 +32,6 @@ export async function ProductDetailView({ params }: ProductDetailViewProps) {
     sort: "newest",
   });
   const related = categoryProducts.filter((item) => item.id !== product.id).slice(0, 4);
-  const specRows = [
-    { label: "رقم الموديل", value: product.specs.modelNumber },
-    { label: "القماش", value: product.specs.fabric },
-    { label: "القصّة", value: product.specs.cut },
-    { label: "الكم", value: product.specs.sleeve },
-    { label: "الطرحة", value: product.specs.tarha },
-  ].filter((row): row is { label: string; value: string } => Boolean(row.value));
 
   return (
     <div className="bg-white pb-16 sm:pb-20 lg:pb-24">
@@ -74,40 +67,13 @@ export async function ProductDetailView({ params }: ProductDetailViewProps) {
 
           <ProductPurchasePanel product={product} />
         </div>
-
-        {specRows.length > 0 || product.description ? (
-          <div className="mt-12 grid gap-6 lg:grid-cols-2">
-            {product.description ? (
-              <section className="rounded-2xl border border-ink-100 bg-ink-50 p-6 shadow-sm sm:p-8">
-                <h2 className="font-display text-lg font-bold text-ink-950">الوصف</h2>
-                <p className="mt-3 text-sm leading-8 whitespace-pre-line text-ink-600">
-                  {product.description}
-                </p>
-              </section>
-            ) : null}
-
-            {specRows.length > 0 ? (
-              <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-sm sm:p-8">
-                <h2 className="font-display text-lg font-bold text-ink-950">مواصفات القطعة</h2>
-                <dl className="mt-4 divide-y divide-ink-100 text-sm">
-                  {specRows.map((row) => (
-                    <div key={row.label} className="flex items-center justify-between gap-4 py-3">
-                      <dt className="text-ink-500">{row.label}</dt>
-                      <dd className="font-medium text-ink-950">{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            ) : null}
-          </div>
-        ) : null}
       </div>
 
       {related.length > 0 ? (
-        <section className="mt-16 border-t border-ink-100 pt-14 sm:mt-20">
+        <section className="mt-12 border-t border-ink-100 pt-10 sm:mt-14">
           <div className="container-page">
             <SectionHeading eyebrow="من نفس القسم" title="قد يعجبكِ أيضاً" />
-            <ProductGrid products={related} mediaAspect="2/3" className="mt-10" />
+            <ProductGrid products={related} mediaAspect="2/3" className="mt-6" />
           </div>
         </section>
       ) : null}

@@ -75,6 +75,13 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
     : undefined;
   const badge =
     product.badge && product.badge !== "الأكثر مبيعاً" ? product.badge : null;
+  const specRows = [
+    { label: "رقم الموديل", value: product.specs.modelNumber },
+    { label: "القماش", value: product.specs.fabric },
+    { label: "القصّة", value: product.specs.cut },
+    { label: "الكم", value: product.specs.sleeve },
+    { label: "الطرحة", value: product.specs.tarha },
+  ].filter((row): row is { label: string; value: string } => Boolean(row.value));
 
   function handleDirectWhatsApp() {
     if (!available) {
@@ -153,8 +160,35 @@ export function ProductPurchasePanel({ product }: { product: ProductDetail }) {
         )}
       </p>
 
+      {product.description || specRows.length > 0 ? (
+        <div className="mt-5 space-y-3.5 border-y border-ink-100 py-4">
+          {product.description ? (
+            <div>
+              <h2 className="font-display text-xs font-bold text-ink-950">الوصف</h2>
+              <p className="mt-1.5 text-sm leading-7 whitespace-pre-line text-ink-600">
+                {product.description}
+              </p>
+            </div>
+          ) : null}
+
+          {specRows.length > 0 ? (
+            <div className="rounded-xl border border-ink-100 bg-ink-50/70 px-4 py-3">
+              <h2 className="font-display text-xs font-bold text-ink-950">مواصفات القطعة</h2>
+              <dl className="mt-2 divide-y divide-ink-100 text-xs">
+                {specRows.map((row) => (
+                  <div key={row.label} className="flex items-center justify-between gap-4 py-2">
+                    <dt className="text-ink-500">{row.label}</dt>
+                    <dd className="font-semibold text-ink-950">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {sizes.length > 0 ? (
-        <fieldset className="mt-7">
+        <fieldset className="mt-6">
           <div className="flex items-center justify-between gap-3">
             <legend className="text-[11px] font-semibold text-ink-700">المقاس</legend>
             <SizeGuideDialog />
