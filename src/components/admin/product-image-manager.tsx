@@ -5,11 +5,13 @@
 import { useRef, useState } from "react";
 import {
   AlertCircle,
+  Check,
   ChevronDown,
   ChevronUp,
   ImageOff,
   ImagePlus,
   LoaderCircle,
+  Palette,
   RefreshCw,
   Star,
   Trash2,
@@ -39,6 +41,13 @@ export type PendingProductImage = {
   readonly status: "ready" | "uploading" | "failed";
   readonly error: string | null;
   readonly isPrimary: boolean;
+  readonly colorName?: string | null;
+  readonly colorHex?: string | null;
+};
+
+export type ImageColorOption = {
+  readonly name: string;
+  readonly hex: string | null;
 };
 
 export type ReplacingImageState = {
@@ -50,6 +59,7 @@ type ProductImageManagerProps = {
   readonly productName: string;
   readonly existingImages: readonly AdminProductImage[];
   readonly pendingImages: readonly PendingProductImage[];
+  readonly availableColors?: readonly ImageColorOption[];
   readonly disabled: boolean;
   readonly busy: boolean;
   readonly replacing: ReplacingImageState | null;
@@ -61,6 +71,16 @@ type ProductImageManagerProps = {
   readonly onSetExistingPrimary: (imageId: string) => Promise<void> | void;
   readonly onMoveExisting: (imageId: string, direction: -1 | 1) => Promise<void> | void;
   readonly onReplaceExisting: (imageId: string, file: File) => Promise<void> | void;
+  readonly onUpdateExistingColor?: (
+    imageId: string,
+    colorName: string | null,
+    colorHex: string | null,
+  ) => Promise<void> | void;
+  readonly onUpdatePendingColor?: (
+    key: string,
+    colorName: string | null,
+    colorHex: string | null,
+  ) => void;
 };
 
 const maxMegabytes = Math.round(PRODUCT_IMAGE_MAX_BYTES / (1024 * 1024));
@@ -79,10 +99,125 @@ function PrimaryBadge({ label, tone = "gold" }: { label: string; tone?: "gold" |
   );
 }
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function ImageColorControl({
+  colorName,
+  colorHex,
+  availableColors,
+  disabled,
+  onSave,
+}: {
+  readonly colorName: string | null;
+  readonly colorHex: string | null;
+  readonly availableColors: readonly ImageColorOption[];
+  readonly disabled: boolean;
+  readonly onSave: (colorName: string | null, colorHex: string | null) => Promise<void> | void;
+}) {
+  const [customOpen, setCustomOpen] = useState(false);
+  const [draftName, setDraftName] = useState(colorName ?? "");
+  const [draftHex, setDraftHex] = useState(colorHex ?? "#5b1f2c");
+
+  const mergedOptions = [...availableColors];
+  if (colorName && !mergedOptions.some((c) => c.name === colorName)) {
+    mergedOptions.push({ name: colorName, hex: colorHex });
+  }
+
+  return (
+    <div className="space-y-1.5 rounded-xl border border-ink-900/8 bg-ivory-50/70 p-2">
+      <div className="flex items-center justify-between gap-1.5">
+        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-ink-600">
+          <Palette className="size-3 text-gold-700" aria-hidden="true" />
+          لون الصورة
+        </span>
+        {colorName ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-800 shadow-xs">
+            <span
+              className="size-2.5 rounded-full border border-black/15"
+              style={{ backgroundColor: colorHex ?? "#d8c8b8" }}
+            />
+            {colorName}
+          </span>
+        ) : null}
+      </div>
+
+      <select
+        aria-label="ربط الصورة بلون"
+        value={customOpen ? "__custom__" : (colorName ?? "")}
+        disabled={disabled}
+        onChange={(event) => {
+          const val = event.target.value;
+          if (val === "__custom__") {
+            setDraftName(colorName ?? "");
+            setDraftHex(colorHex && HEX_COLOR_RE.test(colorHex) ? colorHex : "#5b1f2c");
+            setCustomOpen(true);
+            return;
+          }
+          setCustomOpen(false);
+          if (!val) {
+            void onSave(null, null);
+            return;
+          }
+          const matched = mergedOptions.find((item) => item.name === val);
+          void onSave(val, matched?.hex ?? null);
+        }}
+        className="h-8 w-full rounded-lg border border-ink-900/12 bg-white px-2 text-[11px] font-medium text-ink-800 outline-none focus:border-gold-600 disabled:opacity-60"
+      >
+        <option value="">بدون ربط بلون</option>
+        {mergedOptions.map((option) => (
+          <option key={option.name} value={option.name}>
+            {option.name}
+          </option>
+        ))}
+        <option value="__custom__">+ لون مخصص...</option>
+      </select>
+
+      {customOpen ? (
+        <div className="flex items-center gap-1 pt-0.5">
+          <input
+            type="color"
+            aria-label="اختيار درجة اللون"
+            value={HEX_COLOR_RE.test(draftHex) ? draftHex : "#5b1f2c"}
+            disabled={disabled}
+            onChange={(event) => setDraftHex(event.target.value)}
+            className="size-8 shrink-0 cursor-pointer rounded-lg border border-ink-900/12 bg-white p-0.5"
+          />
+          <input
+            type="text"
+            value={draftName}
+            maxLength={40}
+            disabled={disabled}
+            placeholder="اسم اللون"
+            onChange={(event) => setDraftName(event.target.value)}
+            className="h-8 min-w-0 flex-1 rounded-lg border border-ink-900/12 bg-white px-2 text-[11px] outline-none focus:border-gold-600"
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="gold"
+            className="size-8 shrink-0"
+            disabled={disabled || !draftName.trim()}
+            aria-label="حفظ لون الصورة"
+            onClick={() => {
+              const trimmed = draftName.trim();
+              if (!trimmed) return;
+              setCustomOpen(false);
+              void onSave(trimmed, HEX_COLOR_RE.test(draftHex) ? draftHex : null);
+            }}
+          >
+            <Check className="size-3.5" aria-hidden="true" />
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function ProductImageManager({
   productName,
   existingImages,
   pendingImages,
+  availableColors = [],
   disabled,
   busy,
   replacing,
@@ -94,6 +229,8 @@ export function ProductImageManager({
   onSetExistingPrimary,
   onMoveExisting,
   onReplaceExisting,
+  onUpdateExistingColor,
+  onUpdatePendingColor,
 }: ProductImageManagerProps) {
   const addInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
@@ -271,6 +408,18 @@ export function ProductImageManager({
                 </div>
 
                 <div className="space-y-2 p-2.5">
+                  {onUpdateExistingColor ? (
+                    <ImageColorControl
+                      colorName={image.colorName}
+                      colorHex={image.colorHex}
+                      availableColors={availableColors}
+                      disabled={controlsDisabled || isReplacing}
+                      onSave={(nextName, nextHex) =>
+                        onUpdateExistingColor(image.id, nextName, nextHex)
+                      }
+                    />
+                  ) : null}
+
                   <div className="flex items-center gap-1">
                     <Button
                       type="button"
@@ -402,6 +551,18 @@ export function ProductImageManager({
                       <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                       <span>{pending.error}</span>
                     </p>
+                  ) : null}
+
+                  {onUpdatePendingColor ? (
+                    <ImageColorControl
+                      colorName={pending.colorName ?? null}
+                      colorHex={pending.colorHex ?? null}
+                      availableColors={availableColors}
+                      disabled={controlsDisabled || isUploading}
+                      onSave={(nextName, nextHex) =>
+                        onUpdatePendingColor(pending.key, nextName, nextHex)
+                      }
+                    />
                   ) : null}
 
                   <div className="flex items-center gap-1">

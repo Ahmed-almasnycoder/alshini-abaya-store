@@ -8,13 +8,10 @@ import { ArrowLeft, MessageCircle } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { ABAYAS_SUBCATEGORIES, NAV_LINKS, STORE } from "@/lib/constants";
+import { ABAYAS_SUBCATEGORIES, DARAA_SUBCATEGORIES, NAV_LINKS, STORE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-const SECONDARY_LINKS = [
-  { label: "حسابي", href: "/account" },
-  { label: "الأسئلة الشائعة", href: "/#faq" },
-] as const;
+const SECONDARY_LINKS = [{ label: "حسابي", href: "/account" }] as const;
 
 type MobileMenuProps = {
   open: boolean;
@@ -36,6 +33,10 @@ function isMenuLinkActive(
     return pathname === "/abayas" && !activeCategory;
   }
 
+  if (href === "/daraa") {
+    return pathname === "/daraa" && !activeCategory;
+  }
+
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -47,7 +48,7 @@ export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
   const syncLocation = React.useCallback(() => {
     setHash(window.location.hash);
     setActiveCategory(
-      pathname === "/abayas"
+      pathname === "/abayas" || pathname === "/daraa"
         ? new URLSearchParams(window.location.search).get("category")
         : null,
     );
@@ -143,7 +144,7 @@ export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
           </ul>
 
           <div className="mt-4 border-t border-ink-900/10 pt-4">
-            <p className="px-4 text-2xs font-semibold text-burgundy-700">الأقسام</p>
+            <p className="px-4 text-2xs font-semibold text-burgundy-700">أقسام العبايات</p>
             <ul className="mt-2 grid grid-cols-2 gap-1.5" aria-label="أقسام العبايات">
               {ABAYAS_SUBCATEGORIES.map((category) => {
                 const active = pathname === "/abayas" && activeCategory === category.slug;
@@ -169,6 +170,43 @@ export function MobileMenu({ open, onOpenChange, adminItem }: MobileMenuProps) {
                         className={cn(
                           "size-1.5 shrink-0 rounded-full",
                           active ? "bg-ivory-50" : "bg-burgundy-300",
+                        )}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="mt-4 border-t border-ink-900/10 pt-4">
+            <p className="px-4 text-2xs font-semibold text-champagne-dark">أقسام الدروع</p>
+            <ul className="mt-2 grid grid-cols-2 gap-1.5" aria-label="أقسام الدروع">
+              {DARAA_SUBCATEGORIES.map((category) => {
+                const active = pathname === "/daraa" && activeCategory === category.slug;
+
+                return (
+                  <li key={category.slug}>
+                    <Link
+                      href={category.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        setActiveCategory(category.slug);
+                        onOpenChange(false);
+                      }}
+                      className={cn(
+                        "flex min-h-11 items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-xs font-medium transition-colors",
+                        active
+                          ? "border-burgundy-700 bg-burgundy-700 text-ivory-50"
+                          : "border-champagne/80 bg-champagne-light/50 text-ink-800 hover:border-ink-900/40 hover:text-ink-950",
+                      )}
+                    >
+                      <span>{category.name}</span>
+                      <span
+                        className={cn(
+                          "size-1.5 shrink-0 rounded-full",
+                          active ? "bg-ivory-50" : "bg-gold-500",
                         )}
                         aria-hidden="true"
                       />

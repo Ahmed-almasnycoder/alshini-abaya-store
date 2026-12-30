@@ -34,6 +34,9 @@ export default function ProductError({
         <Button asChild variant="outline">
           <Link href="/abayas">تصفّحي العبايات</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href="/daraa">تصفّحي الدروع</Link>
+        </Button>
       </div>
     </section>
   );

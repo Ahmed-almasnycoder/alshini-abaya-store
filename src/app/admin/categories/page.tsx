@@ -10,13 +10,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { guardAdminPage } from "@/lib/admin/page-guard";
 import { listAdminCategories } from "@/lib/admin/service";
+import { defaultCategoryHref } from "@/lib/catalog/category-link";
 import { cn, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "إدارة الأقسام",
-  description: "إدارة أقسام الصيني للعبايات وربطها بالكتالوج.",
+  description: "إدارة أقسام الصيني للعبايات والدروع وربطها بالكتالوج.",
   robots: { index: false, follow: false },
 };
+
+const ROOT_SLUGS = new Set(["abayas", "daraa"]);
+
+function departmentLabel(department: string): string {
+  return department === "daraa" ? "الدروع" : "العبايات";
+}
 
 async function CategoriesContent() {
   const guard = await guardAdminPage("/admin/categories");
@@ -25,7 +32,7 @@ async function CategoriesContent() {
   const categories = await listAdminCategories();
   if (!categories.ok) return <FormAlert tone="error">{categories.message}</FormAlert>;
 
-  const items = categories.items.filter((c) => c.slug !== "abayas");
+  const items = categories.items.filter((c) => !ROOT_SLUGS.has(c.slug));
 
   return (
     <div className="space-y-5">
@@ -34,7 +41,7 @@ async function CategoriesContent() {
           <p className="text-[10px] font-semibold tracking-[0.26em] text-gold-700">الأقسام</p>
           <h1 className="mt-2 font-display text-2xl font-bold text-ink-950 sm:text-3xl">إدارة الأقسام</h1>
           <p className="mt-2 max-w-2xl text-xs leading-6 text-ink-500">
-            الأقسام الفرعية المعتمدة للعبايات. يمكنك تعديل الاسم والوصف والترتيب والصورة وإظهار القسم أو إخفائه دون حذف المنتجات.
+            الأقسام الفرعية المعتمدة للعبايات والدروع. يمكنك تعديل الاسم والوصف والترتيب والصورة وإظهار القسم أو إخفائه دون حذف المنتجات.
           </p>
         </div>
         <Button asChild variant="primary" size="sm" className="gap-2">
@@ -45,9 +52,23 @@ async function CategoriesContent() {
         </Button>
       </div>
 
-      <div className="rounded-2xl border border-ink-900/10 bg-white/75 p-4 shadow-soft sm:p-5">
-        <p className="text-[10px] tracking-[0.2em] text-ink-400">الأقسام الفرعية</p>
-        <p className="mt-1 font-display text-2xl font-bold text-ink-950">{formatNumber(items.length)}</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-ink-900/10 bg-white/75 p-4 shadow-soft sm:p-5">
+          <p className="text-[10px] tracking-[0.2em] text-ink-400">إجمالي الأقسام الفرعية</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink-950">{formatNumber(items.length)}</p>
+        </div>
+        <div className="rounded-2xl border border-ink-900/10 bg-white/75 p-4 shadow-soft sm:p-5">
+          <p className="text-[10px] tracking-[0.2em] text-ink-400">أقسام العبايات</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink-950">
+            {formatNumber(items.filter((c) => c.department === "abayas").length)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-ink-900/10 bg-white/75 p-4 shadow-soft sm:p-5">
+          <p className="text-[10px] tracking-[0.2em] text-ink-400">أقسام الدروع</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink-950">
+            {formatNumber(items.filter((c) => c.department === "daraa").length)}
+          </p>
+        </div>
       </div>
 
       {items.length === 0 ? (
@@ -60,10 +81,11 @@ async function CategoriesContent() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-[1.5rem] border border-ink-900/10 bg-white/80 shadow-soft">
-          <table className="min-w-[860px] w-full text-right text-xs">
+          <table className="min-w-[920px] w-full text-right text-xs">
             <thead className="bg-ivory-100/80 text-[10px] tracking-[0.14em] text-ink-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">القسم</th>
+                <th className="px-4 py-3 font-semibold">القسم الرئيسي</th>
                 <th className="px-4 py-3 font-semibold">الرابط</th>
                 <th className="px-4 py-3 font-semibold">الترتيب</th>
                 <th className="px-4 py-3 font-semibold">الحالة</th>
@@ -89,7 +111,14 @@ async function CategoriesContent() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 font-mono text-[10px] text-ink-500">/abayas?category={category.slug}</td>
+                  <td className="px-4 py-3">
+                    <Badge variant="outline" className="text-[10px]">
+                      {departmentLabel(category.department)}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[10px] text-ink-500" dir="ltr">
+                    {defaultCategoryHref(category.slug, category.department)}
+                  </td>
                   <td className="px-4 py-3 tabular-nums text-ink-700">{formatNumber(category.sortOrder)}</td>
                   <td className="px-4 py-3">
                     <Badge

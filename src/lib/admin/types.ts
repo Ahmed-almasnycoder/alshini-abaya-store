@@ -26,6 +26,7 @@ export type AdminCategory = {
 
 export type AdminCategoryWriteInput = {
   readonly id?: string;
+  readonly department?: "abayas" | "daraa";
   readonly name: string;
   readonly slug: string;
   readonly description?: string | null;
@@ -35,6 +36,7 @@ export type AdminCategoryWriteInput = {
 };
 
 export type NormalizedCategoryInput = {
+  readonly department: "abayas" | "daraa";
   readonly name: string;
   readonly slug: string;
   readonly description: string | null;
@@ -67,6 +69,8 @@ export type AdminProductImage = {
   readonly storagePath: string;
   readonly url: string | null;
   readonly altText: string;
+  readonly colorName: string | null;
+  readonly colorHex: string | null;
   readonly sortOrder: number;
   readonly isPrimary: boolean;
 };
@@ -111,10 +115,24 @@ export type AdminProductDetail = {
 
 export type AdminProductStatusFilter = "all" | "published" | "draft";
 
+export type AdminProductDepartmentFilter = "all" | "abayas" | "daraa";
+
 export type AdminProductFilters = {
   readonly query: string;
   readonly categoryId: string;
   readonly status: AdminProductStatusFilter;
+  readonly department?: AdminProductDepartmentFilter;
+};
+
+export type AdminQuickProductUpdateInput = {
+  readonly id: string;
+  readonly name: string;
+  readonly categoryId: string;
+  readonly price: string | number;
+  readonly compareAtPrice?: string | number | null;
+  readonly stockQuantity: string | number;
+  readonly sortOrder?: string | number;
+  readonly isPublished: boolean;
 };
 
 export type AdminActionResultSuccess = {

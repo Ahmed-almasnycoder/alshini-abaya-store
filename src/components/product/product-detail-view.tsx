@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Home } from "lucide-react";
 
-import { ProductGallery } from "@/components/product/product-gallery";
+import { ProductDetailShowcase } from "@/components/product/product-detail-showcase";
 import { ProductGrid } from "@/components/product/product-grid";
-import { ProductPurchasePanel } from "@/components/product/product-purchase-panel";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { DEPARTMENTS } from "@/lib/constants";
 import { getCatalogProducts, getProductDetailBySlug } from "@/lib/data/catalog";
+import { cn } from "@/lib/utils";
 
 type ProductDetailViewProps = {
   params: Promise<{ slug: string }>;
@@ -26,16 +26,36 @@ export async function ProductDetailView({ params }: ProductDetailViewProps) {
   }
 
   const department = DEPARTMENTS.find((item) => item.slug === product.category);
-  const categoryProducts = await getCatalogProducts({
-    category: product.category,
-    limit: 5,
-    sort: "newest",
-  });
-  const related = categoryProducts.filter((item) => item.id !== product.id).slice(0, 4);
+  const [sameSubcategoryProducts, departmentProducts] = await Promise.all([
+    product.categorySlug
+      ? getCatalogProducts({
+          category: product.category,
+          categorySlug: product.categorySlug,
+          limit: 5,
+          sort: "newest",
+        })
+      : Promise.resolve([]),
+    getCatalogProducts({
+      category: product.category,
+      limit: 8,
+      sort: "newest",
+    }),
+  ]);
+
+  const seenRelatedIds = new Set<string>([product.id]);
+  const related = [...sameSubcategoryProducts, ...departmentProducts]
+    .filter((item) => {
+      if (seenRelatedIds.has(item.id)) return false;
+      seenRelatedIds.add(item.id);
+      return true;
+    })
+    .slice(0, 4);
+
+  const isDaraa = product.category === "daraa";
 
   return (
-    <div className="bg-white pb-16 sm:pb-20 lg:pb-24">
-      <div className="container-page pt-8 sm:pt-10">
+    <div className={cn("pb-16 sm:pb-20 lg:pb-24", isDaraa ? "bg-ivory-50" : "bg-white")}>
+      <div className="container-page pt-6 sm:pt-10">
         <nav
           aria-label="مسار التنقل"
           className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-500"
@@ -57,16 +77,7 @@ export async function ProductDetailView({ params }: ProductDetailViewProps) {
           </span>
         </nav>
 
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14">
-          <ProductGallery
-            images={product.images}
-            art={product.art}
-            tone={product.tone}
-            name={product.name}
-          />
-
-          <ProductPurchasePanel product={product} />
-        </div>
+        <ProductDetailShowcase product={product} />
       </div>
 
       {related.length > 0 ? (

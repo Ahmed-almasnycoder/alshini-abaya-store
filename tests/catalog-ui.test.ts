@@ -77,8 +77,8 @@ test("بطاقات المنتجات: نسبة 4:5 وخلفية عاجية وcont
 
   const image = read("src/components/product/product-image.tsx");
   assert.match(image, /media-frame/);
-  assert.match(image, /className="object-contain"/);
-  assert.doesNotMatch(image, /data-fit="cover"/);
+  assert.match(image, /fit = "contain"/);
+  assert.match(image, /"object-contain"/);
 
   const css = read("src/app/globals.css");
   assert.match(css, /@utility media-frame[\s\S]*?object-fit: contain;/);
@@ -96,7 +96,10 @@ test("بطاقات المنتجات: نسبة 4:5 وخلفية عاجية وcont
 
 test("الأقسام في الواجهة: روابط /abayas?category=<slug> للأقسام النشطة فقط دون الجذر", () => {
   const nav = read("src/components/catalog/category-nav.tsx");
-  assert.match(nav, /href=\{`\$\{basePath\}\?category=\$\{encodeURIComponent\(category\.slug\)\}`\}/);
+  assert.match(
+    nav,
+    /href=\{`\$\{basePath\}\?category=\$\{encodeURIComponent\(category\.slug\)\}\$\{anchor\}`\}/,
+  );
 
   const page = read("src/components/catalog/category-page.tsx");
   assert.match(page, /basePath=\{`\/\$\{category\}`\}/);
@@ -112,13 +115,13 @@ test("الأقسام في الواجهة: روابط /abayas?category=<slug> ل�
     catalog.indexOf("async function fetchProductDetailRow"),
   );
   assert.match(categoriesFn, /\.eq\("is_active", true\)/);
-  assert.match(categoriesFn, /\.neq\("slug", departmentSlug\)/);
+  assert.match(categoriesFn, /\.neq\("slug", department\)/);
 
   const filters = catalog.slice(
     catalog.indexOf("function buildCatalogQuery"),
     catalog.indexOf("async function queryCatalog"),
   );
-  assert.match(filters, /filters\.categorySlug && filters\.categorySlug !== "abayas"/);
+  assert.match(filters, /filters\.categorySlug &&\s*\n?\s*filters\.categorySlug !== "abayas"/);
   assert.match(filters, /\.eq\("categories\.is_active", true\)/);
 
   const demo = read("src/lib/data/demo-fallback.ts");
@@ -127,8 +130,7 @@ test("الأقسام في الواجهة: روابط /abayas?category=<slug> ل�
 
 test("إدارة الأقسام: حماية الجذر تشمل النموذج والإجراءات ولا يوجد حذف للتصنيفات", () => {
   const form = read("src/components/admin/category-form.tsx");
-  assert.match(form, /const isRoot = category\?\.slug === "abayas"/);
-  assert.match(form, /disabled=\{busy \|\| isRoot\}/);
+  assert.match(form, /const isRoot = category \? ROOT_CATEGORY_SLUGS\.has\(category\.slug\) : false/);
   assert.match(form, /disabled=\{busy \|\| isRoot\}/);
 
   const actions = read("src/lib/admin/actions.ts");
@@ -138,6 +140,6 @@ test("إدارة الأقسام: حماية الجذر تشمل النموذج �
   assert.doesNotMatch(service, /export async function deleteAdminCategory\s*\(/);
 
   const page = read("src/app/admin/categories/page.tsx");
-  assert.match(page, /c\.slug !== "abayas"/);
+  assert.match(page, /!ROOT_SLUGS\.has\(c\.slug\)/);
   assert.doesNotMatch(page, /حذف القسم/);
 });

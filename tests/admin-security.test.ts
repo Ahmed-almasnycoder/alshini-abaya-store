@@ -143,6 +143,7 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     "getAdminCategory",
     "listAdminCategories",
     "listAdminProducts",
+    "quickUpdateAdminProduct",
     "saveAdminCategory",
     "saveAdminProduct",
     "setAdminCategoryActive",
@@ -152,6 +153,7 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     "deleteAdminProductImage",
     "setPrimaryAdminProductImage",
     "reorderAdminProductImages",
+    "updateAdminProductImageColor",
     "uploadAdminCategoryImage",
     "uploadProductImageForAdmin",
   ]) {
@@ -161,7 +163,7 @@ test("لوحة الإدارة: كل عملية خادمية تتحقق من دو
     assert.match(entry.block, /if \(!auth\.ok\)/, `${name} لا تتعامل مع فشل الصلاحية`);
   }
 
-  assert.equal(blocks.length, 15, "يجب فحص جميع الدوال الخادمية المصدّرة");
+  assert.equal(blocks.length, 17, "يجب فحص جميع الدوال الخادمية المصدّرة");
   assert.doesNotMatch(service, /SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|service_role/);
   assert.doesNotMatch(service, /getSupabaseAdminClient|getSupabaseBrowserClient|console\./);
 
@@ -337,13 +339,13 @@ test("إدارة الأقسام: حماية المسار الجذري ورفع �
   assert.ok(saveCategory);
   assert.match(saveCategory.block, /parseCategoryWriteInput\(rawInput\)/);
   assert.match(saveCategory.block, /التصنيف الجذري/);
-  assert.match(saveCategory.block, /department:\s*"abayas"/);
+  assert.match(saveCategory.block, /department:\s*targetDepartment/);
 
   const setActive = exportedFunctionBlocks(service).find(
     (block) => block.name === "setAdminCategoryActive",
   );
   assert.ok(setActive);
-  assert.match(setActive.block, /لا يمكن إخفاء التصنيف الجذري للعبايات/);
+  assert.match(setActive.block, /لا يمكن إخفاء التصنيف الجذري/);
 
   const upload = exportedFunctionBlocks(service).find(
     (block) => block.name === "uploadAdminCategoryImage",

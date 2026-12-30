@@ -94,13 +94,13 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
               : "border-ink-200/70 bg-white/90 shadow-[0_6px_22px_-16px_rgb(0_0_0/0.12)] dark:border-white/10 dark:bg-[#151518]/85",
           )}
         >
-          <div className="ps-3 pe-1.5 sm:px-5">
+          <div className="ps-4 pe-2 sm:px-5">
             <div className="flex h-14 items-center justify-between gap-2 sm:h-16 lg:gap-6">
               <div className="flex min-w-0 items-center">
                 <Logo withTagline={false} />
               </div>
 
-              <nav className="hidden items-center gap-5 lg:flex" aria-label="التنقل الرئيسي">
+              <nav className="hidden items-center gap-7 lg:flex" aria-label="التنقل الرئيسي">
                 {NAV_LINKS.map((link) => {
                   const isActive = isNavLinkActive(link.href, pathname, hash);
 
@@ -115,9 +115,9 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
                         }
                       }}
                       className={cn(
-                        "relative whitespace-nowrap py-2 text-[12.5px] text-ink-700 transition-colors hover:text-ink-950",
+                        "relative whitespace-nowrap py-2 text-[13px] font-medium text-ink-700 transition-colors hover:text-ink-950",
                         "after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-center after:scale-x-0 after:bg-ink-950 after:transition-transform after:duration-300 hover:after:scale-x-100",
-                        isActive && "font-semibold text-ink-950 after:scale-x-100",
+                        isActive && "font-bold text-ink-950 after:scale-x-100",
                       )}
                     >
                       {link.label}
@@ -126,7 +126,7 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
                 })}
               </nav>
 
-              <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
                 <WishlistHeaderButton className="size-11" />
 
                 <CartButton className="size-11" />
@@ -137,8 +137,8 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
                   href="/account"
                   aria-current={isAccountActive ? "page" : undefined}
                   className={cn(
-                    "hidden size-11 place-items-center rounded-full border border-ink-200/80 bg-white text-ink-800 transition-colors hover:border-ink-400 hover:bg-ivory-100 sm:grid dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10",
-                    isAccountActive && "border-ink-900 bg-ink-100 text-ink-950",
+                    "hidden size-11 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 sm:grid dark:text-ink-100 dark:hover:bg-white/10",
+                    isAccountActive && "bg-ink-100 text-ink-950 dark:bg-white/10",
                   )}
                   aria-label="حسابي"
                 >
@@ -150,7 +150,7 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
                 <button
                   type="button"
                   onClick={() => setMenuOpen(true)}
-                  className="grid size-11 shrink-0 place-items-center rounded-full border border-ink-200/80 bg-white text-ink-800 transition-colors hover:border-ink-400 hover:bg-ivory-100 lg:hidden dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10"
+                  className="grid size-11 shrink-0 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 lg:hidden dark:text-ink-100 dark:hover:bg-white/10"
                   aria-label="فتح القائمة"
                   aria-haspopup="dialog"
                   aria-expanded={menuOpen}
@@ -163,30 +163,30 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
         </header>
       </div>
 
-      {/* حقل البحث البسيط أسفل الهيدر */}
-      <div className="mx-auto max-w-[80rem] px-2.5 pt-2.5 pb-1 sm:px-5">
-        <form action="/search" method="get" className="mx-auto max-w-2xl">
+      {/* حقل البحث الكامل أسفل الهيدر */}
+      <div className="mx-auto w-full max-w-[80rem] px-3 pt-2.5 pb-1 sm:px-5">
+        <form action="/search" method="get" className="mx-auto w-full max-w-2xl">
           <label htmlFor="header-search-input" className="sr-only">
-            ابحثي باسم العباية أو نوعها أو قماشها
+            ابحثي باسم العباية أو الدرع أو القماش
           </label>
-          <div className="relative flex items-center">
+          <div className="relative flex w-full items-center">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="grid size-11 shrink-0 place-items-center rounded-full text-ink-400 transition-colors hover:text-ink-950 absolute start-1 z-10"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-ink-400 transition-colors hover:text-ink-950 absolute start-0.5 z-10"
               aria-label="البحث المتقدم في المتجر"
               title="بحث سريع"
               aria-haspopup="dialog"
               aria-expanded={searchOpen}
             >
-              <Search className="size-[1.1rem]" aria-hidden="true" />
+              <Search className="size-[1.05rem]" aria-hidden="true" />
             </button>
             <input
               id="header-search-input"
               name="q"
               type="search"
-              placeholder="ابحثي باسم العباية أو نوعها أو قماشها..."
-              className="h-12 w-full rounded-full border border-ink-200/80 bg-white ps-12 pe-5 text-sm text-ink-900 shadow-[0_2px_12px_-8px_rgb(0_0_0/0.08)] placeholder:text-ink-400 transition-all focus:border-ink-900 focus:shadow-soft focus:outline-none dark:border-white/15 dark:bg-[#151518]"
+              placeholder="ابحثي باسم العباية أو الدرع أو القماش..."
+              className="h-11 w-full rounded-full border border-ink-200/80 bg-white ps-11 pe-4 text-xs text-ink-900 shadow-[0_2px_10px_-8px_rgb(0_0_0/0.08)] placeholder:text-ink-400 transition-all focus:border-ink-900 focus:shadow-soft focus:outline-none sm:h-12 sm:ps-12 sm:pe-5 sm:text-sm dark:border-white/15 dark:bg-[#151518]"
             />
           </div>
         </form>

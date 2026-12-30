@@ -148,7 +148,7 @@ test("نموذج القسم والخدمة وmigration: معاينة فورية 
   assert.match(form, /previewHref/);
   assert.match(form, /previewName/);
   assert.match(form, /previewDescription/);
-  assert.match(form, /<ProductArt art="abaya" tone="ink" \/>/);
+  assert.match(form, /<ProductArt art=\{state\.department === "daraa" \? "daraa" : "abaya"\} tone="ink" \/>/);
 
   const service = read("src/lib/admin/service.ts");
   assert.match(service, /link_url: data\.linkUrl/);

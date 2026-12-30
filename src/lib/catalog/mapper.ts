@@ -18,10 +18,11 @@ import type {
   ProductVariant,
 } from "@/types/domain";
 
-const DEPARTMENTS: readonly DepartmentSlug[] = ["abayas"];
+const DEPARTMENTS: readonly DepartmentSlug[] = ["abayas", "daraa"];
 
 const DEPARTMENT_MEDIA: Record<DepartmentSlug, ProductMedia> = {
   abayas: { art: "abaya", tone: "sand" },
+  daraa: { art: "daraa", tone: "rose" },
 };
 
 const BADGE_LABELS: Record<ProductBadgeDb, ProductBadge> = {
@@ -32,6 +33,7 @@ const BADGE_LABELS: Record<ProductBadgeDb, ProductBadge> = {
 };
 
 const CATEGORY_ART_HINTS: readonly { match: RegExp; media: ProductMedia }[] = [
+  { match: /daraa|درع|دروع|شال/, media: { art: "daraa", tone: "rose" } },
   { match: /bisht|بشت|dress|فستان/, media: { art: "dress", tone: "sand" } },
 ];
 
@@ -66,7 +68,10 @@ export type CatalogRowMedia = {
   variants: readonly ProductVariantRow[];
 };
 
-function uniqueColors(variants: readonly ProductVariantRow[]) {
+function uniqueColors(
+  variants: readonly ProductVariantRow[],
+  images: readonly ProductImageRow[],
+) {
   const seen = new Set<string>();
   const colors: { name: string; hex: string }[] = [];
 
@@ -77,6 +82,15 @@ function uniqueColors(variants: readonly ProductVariantRow[]) {
 
     seen.add(variant.color_name);
     colors.push({ name: variant.color_name, hex: variant.color_hex });
+  }
+
+  for (const image of images) {
+    if (!image.color_name || !image.color_hex || seen.has(image.color_name)) {
+      continue;
+    }
+
+    seen.add(image.color_name);
+    colors.push({ name: image.color_name, hex: image.color_hex });
   }
 
   return colors;
@@ -123,7 +137,7 @@ export function mapProductRow(
     rating: Number(row.rating),
     reviews: row.reviews_count,
     badge: mapProductBadge(row.badge),
-    colors: uniqueColors(variants),
+    colors: uniqueColors(variants, media.images),
     inStock: hasStock(row, variants),
     ...mediaForCategory(department, row.categories?.slug, row.categories?.name),
     imageUrl: imageUrl ?? undefined,
@@ -136,6 +150,8 @@ function galleryImages(images: readonly ProductImageRow[]): ProductGalleryImage[
     .map((image) => ({
       url: getPublicStorageUrl("product-images", image.storage_path) ?? "",
       alt: image.alt_text ?? "",
+      colorName: image.color_name ?? null,
+      colorHex: image.color_hex ?? null,
     }))
     .filter((image) => image.url.length > 0);
 }
@@ -163,6 +179,7 @@ export function mapProductDetail(
     ...card,
     description: row.description ?? "",
     categoryName: row.categories?.name ?? card.subtitle,
+    categorySlug: row.categories?.slug ?? undefined,
     images: galleryImages(media.images),
     variants: mapVariants(media.variants),
     stockQuantity: row.stock_quantity,

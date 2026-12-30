@@ -115,11 +115,11 @@ test("Demo fallback: مسموح في التطوير والاختبار وممن�
     /isDemoFallbackAllowed\(\) \? getDemoCatalogCategories\(department\) : \[\]/,
   );
   assert.match(catalog, /isDemoFallbackAllowed\(\) \? getDemoProductDetail\(slug\) : null/);
-  assert.match(catalog, /isDemoFallbackAllowed\(\) \? getDemoFeatured\(limit\) : \[\]/);
-  assert.match(catalog, /isDemoFallbackAllowed\(\) \? getDemoNewArrivals\(limit\) : \[\]/);
+  assert.match(catalog, /isDemoFallbackAllowed\(\) \? getDemoFeatured\(limit, department\) : \[\]/);
+  assert.match(catalog, /isDemoFallbackAllowed\(\) \? getDemoNewArrivals\(limit, department\) : \[\]/);
   assert.match(
     catalog,
-    /isDemoFallbackAllowed\(\) \? getDemoDepartmentCounts\(\) : \{ abayas: 0 \}/,
+    /isDemoFallbackAllowed\(\) \? getDemoDepartmentCounts\(\) : \{ abayas: 0, daraa: 0 \}/,
   );
   assert.match(catalog, /isDemoFallbackAllowed\(\) \? getDemoProductSlugs\(\) : \[\]/);
   assert.doesNotMatch(catalog, /return\s+getDemo\w+\(/);

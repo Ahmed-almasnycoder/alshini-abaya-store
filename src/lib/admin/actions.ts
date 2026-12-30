@@ -10,18 +10,21 @@ import {
   deleteAdminCategoryImage,
   deleteAdminProduct,
   deleteAdminProductImage,
+  quickUpdateAdminProduct,
   reorderAdminProductImages,
   saveAdminCategory,
   saveAdminProduct,
   setAdminCategoryActive,
   setAdminProductPublished,
   setPrimaryAdminProductImage,
+  updateAdminProductImageColor,
   uploadAdminCategoryImage,
 } from "./service";
 import { saveAdminStoreSettings } from "./store-settings";
 import type { StoreSettingsWriteInput } from "@/lib/store-links";
 import type {
   AdminActionResult,
+  AdminQuickProductUpdateInput,
   CategorySaveResult,
   ManualOrderCreateResult,
   ManualOrderInput,
@@ -55,6 +58,16 @@ export async function setProductPublishedAction(
 ): Promise<AdminActionResult> {
   try {
     return await setAdminProductPublished(productId, isPublished === true);
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+export async function quickUpdateProductAction(
+  input: AdminQuickProductUpdateInput,
+): Promise<AdminActionResult> {
+  try {
+    return await quickUpdateAdminProduct(input);
   } catch (error) {
     return toFailure(error);
   }
@@ -96,6 +109,18 @@ export async function reorderProductImagesAction(
 ): Promise<AdminActionResult> {
   try {
     return await reorderAdminProductImages(productId, orderedImageIds);
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+export async function updateProductImageColorAction(
+  productId: string,
+  imageId: string,
+  colorInput: { colorName?: string | null; colorHex?: string | null },
+): Promise<AdminActionResult & { colorName?: string | null; colorHex?: string | null }> {
+  try {
+    return await updateAdminProductImageColor(productId, imageId, colorInput);
   } catch (error) {
     return toFailure(error);
   }

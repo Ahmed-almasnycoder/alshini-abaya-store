@@ -155,7 +155,7 @@ async function AccountContent() {
               <Link href="/">متابعة التسوّق</Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/abayas">تصفّحي العبايات</Link>
+              <Link href="/abayas">تصفّحي العبايات والدروع</Link>
             </Button>
           </div>
         </div>

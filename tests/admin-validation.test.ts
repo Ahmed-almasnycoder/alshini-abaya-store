@@ -448,6 +448,7 @@ test("تحقق القسم: يقبل بيانات صالحة ويطبّع الح�
   assert.equal(result.ok, true);
   if (!result.ok) return;
   assert.deepEqual(result.data, {
+    department: "abayas",
     name: "عبايات سوداء",
     slug: "black-abayas",
     description: "وصف",

@@ -1,8 +1,8 @@
 /** أنواع مجال المتجر — مشتركة بين الواجهة والبيانات. */
 
-export type DepartmentSlug = "abayas";
+export type DepartmentSlug = "abayas" | "daraa";
 
-export type ProductArtKey = "abaya" | "dress";
+export type ProductArtKey = "abaya" | "dress" | "daraa";
 
 export type ProductTone = "sand" | "rose" | "ink" | "sage";
 
@@ -63,6 +63,8 @@ export type ProductCardData = Product & ProductMedia;
 export type ProductGalleryImage = {
   readonly url: string;
   readonly alt: string;
+  readonly colorName?: string | null;
+  readonly colorHex?: string | null;
 };
 
 export type ProductVariant = {
@@ -87,6 +89,7 @@ export type ProductSpecs = {
 export type ProductDetail = ProductCardData & {
   readonly description: string;
   readonly categoryName: string;
+  readonly categorySlug?: string;
   readonly images: readonly ProductGalleryImage[];
   readonly variants: readonly ProductVariant[];
   readonly stockQuantity: number;

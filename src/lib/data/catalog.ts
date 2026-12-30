@@ -32,7 +32,7 @@ import type {
 } from "@/types/database";
 import type { DepartmentSlug, ProductDetail } from "@/types/domain";
 
-const MAX_LIMIT = 60;
+const MAX_LIMIT = 200;
 const DEFAULT_LIMIT = 24;
 
 const PRODUCT_SELECT =
@@ -46,6 +46,8 @@ const BASE_SEARCH_COLUMNS = ["name", "subtitle", "description"] as const;
 type ProductRowWithCategory = ProductRow & {
   categories: Pick<CategoryRow, "department" | "name" | "slug"> | null;
 };
+
+const ACTIVE_DEPARTMENTS: readonly DepartmentSlug[] = ["abayas", "daraa"];
 
 function clampLimit(limit: number | undefined) {
   if (!limit || limit <= 0) {
@@ -101,12 +103,15 @@ async function fetchMedia(
     return media;
   }
 
-  const [imagesResult, variantsResult] = await Promise.all([
+  const fetchImages = (columns: string) =>
     client
       .from("product_images")
-      .select("id, product_id, storage_path, alt_text, sort_order, is_primary, created_at")
+      .select(columns)
       .in("product_id", productIds)
-      .order("sort_order", { ascending: true }),
+      .order("sort_order", { ascending: true });
+
+  const [imagesPrimaryResult, variantsResult] = await Promise.all([
+    fetchImages("id, product_id, storage_path, alt_text, color_name, color_hex, sort_order, is_primary, created_at"),
     client
       .from("product_variants")
       .select(
@@ -116,6 +121,14 @@ async function fetchMedia(
       .eq("is_active", true),
   ]);
 
+  let imagesResult = imagesPrimaryResult;
+
+  if (imagesResult.error && isMissingColumnError(imagesResult.error, ["color_name", "color_hex"])) {
+    imagesResult = (await fetchImages(
+      "id, product_id, storage_path, alt_text, sort_order, is_primary, created_at",
+    )) as typeof imagesResult;
+  }
+
   assertNoError(imagesResult.error, "images");
   assertNoError(variantsResult.error, "variants");
 
@@ -123,7 +136,7 @@ async function fetchMedia(
     media.set(id, { images: [], variants: [] });
   }
 
-  for (const image of (imagesResult.data ?? []) as ProductImageRow[]) {
+  for (const image of (imagesResult.data ?? []) as unknown as ProductImageRow[]) {
     media.get(image.product_id)?.images.push(image);
   }
 
@@ -148,10 +161,17 @@ function buildCatalogQuery(
     .select(PRODUCT_SELECT)
     .eq("is_published", true)
     .eq("is_active", true)
-    .eq("categories.department", filters.category ?? "abayas")
     .limit(fetchLimit);
 
-  if (filters.categorySlug && filters.categorySlug !== "abayas") {
+  query = filters.category
+    ? query.eq("categories.department", filters.category)
+    : query.in("categories.department", [...ACTIVE_DEPARTMENTS]);
+
+  if (
+    filters.categorySlug &&
+    filters.categorySlug !== "abayas" &&
+    filters.categorySlug !== "daraa"
+  ) {
     query = query
       .eq("categories.slug", filters.categorySlug)
       .eq("categories.is_active", true);
@@ -234,16 +254,21 @@ export async function getCatalogCategories(
     return isDemoFallbackAllowed() ? getDemoCatalogCategories(department) : [];
   }
 
-  const departmentSlug = department ?? "abayas";
-  const selectCategories = (columns: string) =>
-    client
+  const selectCategories = (columns: string) => {
+    let query = client
       .from("categories")
       .select(columns)
       .eq("is_active", true)
-      .eq("department", departmentSlug)
-      // التصنيف الجذري (slug = abayas) ليس قسماً فرعياً؛ نعرض الأقسام الفرعية النشطة فقط.
-      .neq("slug", departmentSlug)
       .order("sort_order", { ascending: true });
+
+    if (department) {
+      query = query.eq("department", department).neq("slug", department);
+    } else {
+      query = query.in("department", [...ACTIVE_DEPARTMENTS]);
+    }
+
+    return query;
+  };
 
   let result = await selectCategories("id, department, slug, name, description, image_path, link_url");
 
@@ -271,7 +296,10 @@ export async function getCatalogCategories(
   >;
 
   return rows
-    .filter((category) => isDepartmentSlug(category.department))
+    .filter(
+      (category) =>
+        isDepartmentSlug(category.department) && category.slug !== category.department,
+    )
     .map((category) => ({
       id: category.id,
       slug: category.slug,
@@ -293,7 +321,7 @@ async function fetchProductDetailRow(client: SupabaseClient<Database>, slug: str
       .eq("slug", slug)
       .eq("is_published", true)
       .eq("is_active", true)
-      .eq("categories.department", "abayas")
+      .in("categories.department", [...ACTIVE_DEPARTMENTS])
       .maybeSingle();
 
   const full = await buildQuery(PRODUCT_DETAIL_SELECT);
@@ -332,7 +360,10 @@ export async function getProductDetailBySlug(slug: string): Promise<ProductDetai
   return mapProductDetail(row, media.get(row.id) ?? { images: [], variants: [] });
 }
 
-export async function getFeaturedProducts(limit = 8): Promise<CatalogProduct[]> {
+export async function getFeaturedProducts(
+  limit = 8,
+  department?: DepartmentSlug,
+): Promise<CatalogProduct[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("catalog", "products", "featured");
@@ -340,18 +371,23 @@ export async function getFeaturedProducts(limit = 8): Promise<CatalogProduct[]> 
   const client = getCatalogClient();
 
   if (!client) {
-    return isDemoFallbackAllowed() ? getDemoFeatured(limit) : [];
+    return isDemoFallbackAllowed() ? getDemoFeatured(limit, department) : [];
   }
 
-  const { data, error } = await client
+  let query = client
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("is_published", true)
     .eq("is_active", true)
     .eq("is_featured", true)
-    .eq("categories.department", "abayas")
     .order("created_at", { ascending: false })
     .limit(clampLimit(limit));
+
+  query = department
+    ? query.eq("categories.department", department)
+    : query.in("categories.department", [...ACTIVE_DEPARTMENTS]);
+
+  const { data, error } = await query;
 
   assertNoError(error, "featured");
 
@@ -364,7 +400,10 @@ export async function getFeaturedProducts(limit = 8): Promise<CatalogProduct[]> 
   return rows.map((row) => mapProductRow(row, media.get(row.id) ?? { images: [], variants: [] }));
 }
 
-export async function getNewArrivals(limit = 4): Promise<CatalogProduct[]> {
+export async function getNewArrivals(
+  limit = 4,
+  department?: DepartmentSlug,
+): Promise<CatalogProduct[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("catalog", "products", "new-arrivals");
@@ -372,17 +411,22 @@ export async function getNewArrivals(limit = 4): Promise<CatalogProduct[]> {
   const client = getCatalogClient();
 
   if (!client) {
-    return isDemoFallbackAllowed() ? getDemoNewArrivals(limit) : [];
+    return isDemoFallbackAllowed() ? getDemoNewArrivals(limit, department) : [];
   }
 
-  const { data, error } = await client
+  let query = client
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("is_published", true)
     .eq("is_active", true)
-    .eq("categories.department", "abayas")
     .order("created_at", { ascending: false })
     .limit(clampLimit(limit));
+
+  query = department
+    ? query.eq("categories.department", department)
+    : query.in("categories.department", [...ACTIVE_DEPARTMENTS]);
+
+  const { data, error } = await query;
 
   assertNoError(error, "new-arrivals");
 
@@ -403,7 +447,7 @@ export async function getDepartmentCounts(): Promise<Record<DepartmentSlug, numb
   const client = getCatalogClient();
 
   if (!client) {
-    return isDemoFallbackAllowed() ? getDemoDepartmentCounts() : { abayas: 0 };
+    return isDemoFallbackAllowed() ? getDemoDepartmentCounts() : { abayas: 0, daraa: 0 };
   }
 
   const { data, error } = await client
@@ -414,7 +458,7 @@ export async function getDepartmentCounts(): Promise<Record<DepartmentSlug, numb
 
   assertNoError(error, "department-counts");
 
-  const counts: Record<DepartmentSlug, number> = { abayas: 0 };
+  const counts: Record<DepartmentSlug, number> = { abayas: 0, daraa: 0 };
 
   for (const row of (data ?? []) as unknown as {
     id: string;
@@ -446,7 +490,7 @@ export async function getProductSlugs(): Promise<string[]> {
     .select("slug, categories!inner(department)")
     .eq("is_published", true)
     .eq("is_active", true)
-    .eq("categories.department", "abayas")
+    .in("categories.department", [...ACTIVE_DEPARTMENTS])
     .order("created_at", { ascending: false })
     .limit(500);
 

@@ -27,20 +27,21 @@ function walk(dir: string, accept: (filePath: string) => boolean): string[] {
   return files;
 }
 
-test("هوية المتجر: الاسم «الصيني للعبايات» والأقسام مقصورة على العبايات", () => {
+test("هوية المتجر: الاسم «الصيني للعبايات والدروع» والأقسام مقصورة على العبايات والدروع", () => {
   const constants = read("src/lib/constants.ts");
 
-  assert.match(constants, /name:\s*"الصيني للعبايات"/);
-  assert.match(constants, /fullName:\s*"الصيني للعبايات"/);
+  assert.match(constants, /name:\s*"الصيني للعبايات والدروع"/);
+  assert.match(constants, /fullName:\s*"الصيني للعبايات والدروع"/);
   assert.match(constants, /export const DEPARTMENTS[\s\S]*?slug:\s*"abayas"/);
+  assert.match(constants, /export const DEPARTMENTS[\s\S]*?slug:\s*"daraa"/);
   assert.doesNotMatch(constants, /slug:\s*"cosmetics"/);
   assert.doesNotMatch(constants, /slug:\s*"accessories"/);
   assert.doesNotMatch(constants, /href:\s*"\/cosmetics"/);
   assert.doesNotMatch(constants, /href:\s*"\/accessories"/);
 
   const domain = read("src/types/domain.ts");
-  assert.match(domain, /export type DepartmentSlug\s*=\s*"abayas";/);
-  assert.match(domain, /export type ProductArtKey\s*=\s*"abaya"\s*\|\s*"dress";/);
+  assert.match(domain, /export type DepartmentSlug\s*=\s*"abayas"\s*\|\s*"daraa";/);
+  assert.match(domain, /export type ProductArtKey\s*=\s*"abaya"\s*\|\s*"dress"\s*\|\s*"daraa";/);
 });
 
 test("المسارات المحذوفة: لا وجود لصفحتي التجميل والإكسسوارات ولا روابط لهما", () => {
@@ -66,21 +67,23 @@ test("المسارات المحذوفة: لا وجود لصفحتي التجمي
   assert.match(sitemap, /\/abayas/);
 });
 
-test("الكتالوج والإدارة: استعلامات العبايات فقط والبيانات التجريبية بلا أقسام قديمة", () => {
+test("الكتالوج والإدارة: استعلامات العبايات والدروع والبيانات التجريبية بلا أقسام قديمة", () => {
   const catalog = read("src/lib/data/catalog.ts");
-  assert.match(catalog, /\.eq\("categories\.department", "abayas"\)/);
-  assert.match(catalog, /\.eq\("categories\.department", filters\.category \?\? "abayas"\)/);
+  assert.match(catalog, /const ACTIVE_DEPARTMENTS: readonly DepartmentSlug\[\] = \["abayas", "daraa"\]/);
+  assert.match(catalog, /\.in\("categories\.department", \[\.\.\.ACTIVE_DEPARTMENTS\]\)/);
   assert.doesNotMatch(catalog, /cosmetics|accessories/);
 
   const adminService = read("src/lib/admin/service.ts");
-  assert.match(adminService, /\.eq\("department", "abayas"\)/);
+  assert.match(adminService, /const ACTIVE_DEPARTMENTS = \["abayas", "daraa"\] as const/);
+  assert.match(adminService, /\.in\("department", \[\.\.\.ACTIVE_DEPARTMENTS\]\)/);
 
   const demo = read("src/data/demo/products.ts");
   const demoCount = [...demo.matchAll(/id:\s*"demo-\d+"/g)].length;
   assert.ok(demoCount >= 4);
-  assert.equal([...demo.matchAll(/category:\s*"abayas"/g)].length, demoCount);
+  const activeCategoryMatches = [...demo.matchAll(/category:\s*"(?:abayas|daraa)"/g)].length;
+  assert.equal(activeCategoryMatches, demoCount);
   assert.doesNotMatch(demo, /cosmetics|accessories/);
 
   assert.equal(existsSync(join(ROOT, "src/data/demo/products.ts")), true);
-  assert.match(read("src/app/admin/products/page.tsx"), /صفحات العبايات/);
+  assert.match(read("src/app/admin/products/page.tsx"), /صفحات العبايات والدروع/);
 });

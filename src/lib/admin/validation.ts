@@ -650,7 +650,19 @@ const productBaseSchema = z
     }
   });
 
+const CATEGORY_DEPARTMENT_VALUES = ["abayas", "daraa"] as const;
+
+const categoryDepartmentField = z
+  .unknown()
+  .optional()
+  .transform((value) => {
+    const normalized = trimmedString(value).toLowerCase();
+    return normalized === "daraa" ? "daraa" : "abayas";
+  })
+  .pipe(z.enum(CATEGORY_DEPARTMENT_VALUES));
+
 const categoryWriteSchema = z.object({
+  department: categoryDepartmentField,
   name: categoryNameField,
   slug: categorySlugField,
   description: categoryDescriptionField,

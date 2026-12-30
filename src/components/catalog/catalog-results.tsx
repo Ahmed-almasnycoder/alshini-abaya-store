@@ -1,7 +1,7 @@
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import { CatalogFilters } from "@/components/catalog/catalog-filters";
 import { CategoryNav } from "@/components/catalog/category-nav";
-import { ProductGrid } from "@/components/product/product-grid";
+import { CatalogProductGrid } from "@/components/product/catalog-product-grid";
 import { parseCatalogParams, type CatalogSearchParams } from "@/lib/catalog/filters";
 import { getCatalogCategories, getCatalogProducts } from "@/lib/data/catalog";
 import type { DepartmentSlug } from "@/types/domain";
@@ -36,7 +36,7 @@ export async function CatalogResults({
       maxPrice: values.maxPrice,
       inStockOnly: values.inStockOnly,
       sort: values.sort,
-      limit: 60,
+      limit: 200,
     }),
     getCatalogCategories(fixedCategory),
   ]);
@@ -53,6 +53,7 @@ export async function CatalogResults({
             basePath={basePath}
             categories={categories}
             activeSlug={values.categorySlug}
+            department={fixedCategory}
           />
         ) : null}
 
@@ -66,7 +67,12 @@ export async function CatalogResults({
         />
 
         {products.length > 0 ? (
-          <ProductGrid products={products} className="mt-4 sm:mt-5" />
+          <CatalogProductGrid
+            key={`${basePath}-${values.categorySlug ?? ""}-${values.sort ?? ""}-${values.search ?? ""}-${values.minPrice ?? ""}-${values.maxPrice ?? ""}-${values.inStockOnly ? "1" : "0"}`}
+            products={products}
+            department={fixedCategory}
+            className="mt-4 sm:mt-5"
+          />
         ) : (
           <CatalogEmpty
             basePath={basePath}

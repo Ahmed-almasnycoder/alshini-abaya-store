@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, LoaderCircle, Save } from "lucide-react";
+import { ArrowUpRight, ImagePlus, LoaderCircle, Palette, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { DeleteProductButton } from "@/components/admin/delete-product-button";
@@ -16,6 +16,7 @@ import {
 } from "@/components/admin/form-field";
 import {
   ProductImageManager,
+  type ImageColorOption,
   type PendingProductImage,
   type ReplacingImageState,
 } from "@/components/admin/product-image-manager";
@@ -28,13 +29,14 @@ import {
   reorderProductImagesAction,
   saveProductAction,
   setPrimaryProductImageAction,
+  updateProductImageColorAction,
 } from "@/lib/admin/actions";
 import {
   optimizeImageForUpload,
   uploadProductImageWithProgress,
   validateSelectedImageFile,
 } from "@/lib/admin/client-upload";
-import { MAX_PRODUCT_IMAGES } from "@/lib/admin/image-validation";
+import { MAX_PRODUCT_IMAGES, PRODUCT_IMAGE_ACCEPT } from "@/lib/admin/image-validation";
 import type {
   AdminCategory,
   AdminProductDetail,
@@ -63,6 +65,7 @@ type ProductFormProps =
 
 const DEPARTMENT_LABELS: Record<string, string> = {
   abayas: "العبايات",
+  daraa: "الدروع",
 };
 
 function makeKey(prefix: string): string {
@@ -132,8 +135,39 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [replacing, setReplacing] = useState<ReplacingImageState | null>(null);
+  const [quickColorName, setQuickColorName] = useState("");
+  const [quickColorHex, setQuickColorHex] = useState("#5b1f2c");
+  const [autoCreateColorVariants, setAutoCreateColorVariants] = useState(true);
+  const colorUploadInputRef = useRef<HTMLInputElement>(null);
+  const colorUploadTargetRef = useRef<{ name: string; hex: string | null } | null>(null);
 
   const pendingImagesRef = useRef<PendingProductImage[]>([]);
+
+  const selectedCategory = categories.find((item) => item.id === categoryId);
+  const isDaraaProduct = selectedCategory?.department === "daraa";
+
+  const availableColors = useMemo<ImageColorOption[]>(() => {
+    const map = new Map<string, string | null>();
+    for (const variant of variants) {
+      const cName = variant.colorName.trim();
+      if (cName && !map.has(cName)) {
+        map.set(cName, variant.colorHex.trim() || null);
+      }
+    }
+    for (const img of existingImages) {
+      const cName = img.colorName?.trim();
+      if (cName && !map.has(cName)) {
+        map.set(cName, img.colorHex ?? null);
+      }
+    }
+    for (const img of pendingImages) {
+      const cName = img.colorName?.trim();
+      if (cName && !map.has(cName)) {
+        map.set(cName, img.colorHex ?? null);
+      }
+    }
+    return Array.from(map.entries()).map(([colorLabel, hex]) => ({ name: colorLabel, hex }));
+  }, [variants, existingImages, pendingImages]);
 
   useEffect(() => {
     pendingImagesRef.current = pendingImages;
@@ -441,6 +475,8 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
         productId,
         file: optimized,
         isPrimary: target.isPrimary,
+        colorName: target.colorName,
+        colorHex: target.colorHex,
         onProgress: (percent) => setReplacing({ imageId, percent }),
       });
 
@@ -499,6 +535,152 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
       setReplacing(null);
       setImageBusy(false);
     }
+  };
+
+  const handleUpdateExistingColor = async (
+    imageId: string,
+    colorName: string | null,
+    colorHex: string | null,
+  ) => {
+    const productId = savedProductId;
+    if (!productId || controlsBusy) {
+      return;
+    }
+
+    setImageBusy(true);
+    try {
+      const result = await updateProductImageColorAction(productId, imageId, {
+        colorName,
+        colorHex,
+      });
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      setExistingImages((prev) =>
+        prev.map((image) =>
+          image.id === imageId
+            ? { ...image, colorName: result.colorName ?? null, colorHex: result.colorHex ?? null }
+            : image,
+        ),
+      );
+      toast.success(result.message);
+    } catch {
+      toast.error("تعذّر تحديث لون الصورة.");
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
+  const handleUpdatePendingColor = (
+    key: string,
+    colorName: string | null,
+    colorHex: string | null,
+  ) => {
+    if (controlsBusy) {
+      return;
+    }
+    updatePending(key, { colorName, colorHex });
+  };
+
+  const handleUploadColorPhoto = async (
+    targetColor: { name: string; hex: string | null },
+    file: File,
+  ) => {
+    if (controlsBusy) {
+      return;
+    }
+
+    const totalImages = existingImages.length + pendingImages.length;
+    if (totalImages >= MAX_PRODUCT_IMAGES) {
+      toast.error(`الحد الأقصى ${MAX_PRODUCT_IMAGES} صورة للمنتج الواحد.`);
+      return;
+    }
+
+    const validationError = validateSelectedImageFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+
+    const maybeCreateVariantsForColor = () => {
+      if (!autoCreateColorVariants) return;
+      const normalizedTarget = targetColor.name.trim().toLowerCase();
+      const alreadyHasColor = variants.some(
+        (v) => v.colorName.trim().toLowerCase() === normalizedTarget,
+      );
+      if (alreadyHasColor) return;
+
+      const defaultSizes = isDaraaProduct ? ["S", "M", "L", "XL"] : ["52", "54", "56", "58"];
+      const remainingSlots = Math.max(0, PRODUCT_LIMITS.variantsMax - variants.length);
+      const sizesToAdd = defaultSizes.slice(0, remainingSlots);
+      if (sizesToAdd.length === 0) return;
+
+      setVariants((prev) => [
+        ...prev,
+        ...sizesToAdd.map((size) => ({
+          key: makeKey(`variant-${size}`),
+          size,
+          colorName: targetColor.name.trim(),
+          colorHex: targetColor.hex ?? "",
+          sku: "",
+          priceDelta: "0",
+          stockQuantity: "5",
+          isActive: true,
+        })),
+      ]);
+      toast.info(
+        `أُضيفت مقاسات (${sizesToAdd.join("، ")}) للون «${targetColor.name}» تلقائياً — اضغطي «حفظ المنتج» لتثبيتها.`,
+      );
+    };
+
+    if (savedProductId) {
+      setImageBusy(true);
+      try {
+        const optimized = await optimizeImageForUpload(file);
+        const makePrimary = existingImages.length === 0 && pendingImages.length === 0;
+        const result = await uploadProductImageWithProgress({
+          productId: savedProductId,
+          file: optimized,
+          isPrimary: makePrimary,
+          colorName: targetColor.name,
+          colorHex: targetColor.hex,
+        });
+        if (!result.ok) {
+          toast.error(result.message);
+          return;
+        }
+        setExistingImages((prev) => [...prev, result.image]);
+        maybeCreateVariantsForColor();
+        toast.success(`تم رفع صورة للون «${targetColor.name}».`);
+      } catch {
+        toast.error("تعذّر رفع صورة اللون. حاولي مجدداً.");
+      } finally {
+        setImageBusy(false);
+      }
+      return;
+    }
+
+    const hasPrimary =
+      existingImages.some((image) => image.isPrimary) ||
+      pendingImages.some((image) => image.isPrimary);
+
+    setPendingImages((prev) => [
+      ...prev,
+      {
+        key: makeKey("pending-color-image"),
+        file,
+        previewUrl: URL.createObjectURL(file),
+        progress: 0,
+        status: "ready",
+        error: null,
+        isPrimary: !hasPrimary,
+        colorName: targetColor.name,
+        colorHex: targetColor.hex,
+      },
+    ]);
+    maybeCreateVariantsForColor();
+    toast.success(`أُضيفت صورة اللون «${targetColor.name}» وستُرفع عند حفظ المنتج.`);
   };
 
   const handleAddVariant = () => {
@@ -670,6 +852,8 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
             productId,
             file: optimized,
             isPrimary: pending.isPrimary,
+            colorName: pending.colorName,
+            colorHex: pending.colorHex,
             onProgress: (percent) => updatePending(pending.key, { progress: percent }),
           });
         } catch {
@@ -1079,11 +1263,11 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
             className="rounded-[1.6rem] border border-ink-900/10 bg-white/85 p-5 shadow-soft sm:p-6"
           >
             <h2 id="product-specs-heading" className="font-display text-lg font-bold text-ink-950">
-              المواصفات
+              {isDaraaProduct ? "مواصفات الدرع" : "المواصفات"}
             </h2>
             <p className="mt-1 text-[11px] leading-6 text-ink-500">
               حقول اختيارية تظهر في صفحة المنتج وتساعد في البحث، ولا تؤثر على المنتجات الحالية.
-              اللون والمقاسات تُدار من قسم المتغيرات أدناه.
+              ويمكنكِ ربط صور بألوان {isDaraaProduct ? "الدرع" : "القطعة"} مباشرةً أدناه أو من قسم الصور.
             </p>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -1140,10 +1324,14 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
 
               <AdminField
                 id="product-cut"
-                label="القصة"
+                label={isDaraaProduct ? "الطراز / التفصيل" : "القصة"}
                 optional
                 error={fieldErrors.cut}
-                hint="مثال: مستقيمة، كلوش، واسعة، بشت."
+                hint={
+                  isDaraaProduct
+                    ? "مثال: درع عدني منسدل، قصّة صنعانية، قصّة ملكية."
+                    : "مثال: مستقيمة، كلوش، واسعة، بشت."
+                }
               >
                 <input
                   id="product-cut"
@@ -1151,7 +1339,7 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
                   value={cut}
                   maxLength={PRODUCT_LIMITS.cut}
                   disabled={controlsBusy}
-                  placeholder="كلوش"
+                  placeholder={isDaraaProduct ? "درع عدني منسدل" : "كلوش"}
                   aria-invalid={fieldErrors.cut ? true : undefined}
                   aria-describedby={fieldErrors.cut ? "product-cut-error" : undefined}
                   onChange={(event) => {
@@ -1164,7 +1352,7 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
 
               <AdminField
                 id="product-sleeve"
-                label="الكم"
+                label={isDaraaProduct ? "الكم / التطريز" : "الكم"}
                 optional
                 error={fieldErrors.sleeve}
                 hint="مثال: واسع، ضيق، فراشة، مطرز."
@@ -1189,10 +1377,14 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
               <div className="sm:col-span-2">
                 <AdminField
                   id="product-tarha"
-                  label="الطرحة"
+                  label={isDaraaProduct ? "الشال / المرفقات" : "الطرحة"}
                   optional
                   error={fieldErrors.tarha}
-                  hint="مثال: طرحة شيفون سوداء مرفقة بنفس التطريز، أو بدون طرحة."
+                  hint={
+                    isDaraaProduct
+                      ? "مثال: يشمل شالاً حريرياً متناسقاً، أو مبطن بالكامل."
+                      : "مثال: طرحة شيفون سوداء مرفقة بنفس التطريز، أو بدون طرحة."
+                  }
                 >
                   <input
                     id="product-tarha"
@@ -1200,7 +1392,7 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
                     value={tarha}
                     maxLength={PRODUCT_LIMITS.tarha}
                     disabled={controlsBusy}
-                    placeholder="طرحة مرفقة"
+                    placeholder={isDaraaProduct ? "مبطن بالكامل / شال متناسق" : "طرحة مرفقة"}
                     aria-invalid={fieldErrors.tarha ? true : undefined}
                     aria-describedby={fieldErrors.tarha ? "product-tarha-error" : undefined}
                     onChange={(event) => {
@@ -1211,6 +1403,162 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
                   />
                 </AdminField>
               </div>
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-ink-900/10 bg-ivory-50/80 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Palette className="size-4 text-gold-700" aria-hidden="true" />
+                  <h3 className="font-display text-sm font-bold text-ink-950">
+                    {isDaraaProduct ? "صور ألوان الدرع" : "صور ألوان القطعة"}
+                  </h3>
+                </div>
+                <span className="text-[10px] font-medium text-ink-500">
+                  تظهر في مواصفات {isDaraaProduct ? "الدرع" : "القطعة"} وتبدّل الصورة عند اختيار اللون
+                </span>
+              </div>
+
+              {availableColors.length > 0 ? (
+                <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                  {availableColors.map((color) => {
+                    const matchedExisting = existingImages.find(
+                      (img) => img.colorName === color.name,
+                    );
+                    const matchedPending = pendingImages.find(
+                      (img) => img.colorName === color.name,
+                    );
+                    const thumbUrl = matchedExisting?.url ?? matchedPending?.previewUrl ?? null;
+
+                    return (
+                      <li
+                        key={color.name}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-ink-900/10 bg-white p-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-ink-900/10 bg-ivory-100">
+                            {thumbUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={thumbUrl}
+                                alt={color.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span
+                                className="block h-full w-full"
+                                style={{ backgroundColor: color.hex ?? "#e8dfd3" }}
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-1.5 truncate text-xs font-bold text-ink-900">
+                              <span
+                                className="size-2.5 shrink-0 rounded-full border border-black/15"
+                                style={{ backgroundColor: color.hex ?? "#d8c8b8" }}
+                              />
+                              {color.name}
+                            </p>
+                            <p className="text-[10px] text-ink-500">
+                              {thumbUrl ? "مرتبط بصورة" : "لا توجد صورة لهذا اللون"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 shrink-0 px-2.5 text-[11px]"
+                          disabled={
+                            controlsBusy ||
+                            existingImages.length + pendingImages.length >= MAX_PRODUCT_IMAGES
+                          }
+                          onClick={() => {
+                            colorUploadTargetRef.current = color;
+                            colorUploadInputRef.current?.click();
+                          }}
+                        >
+                          <ImagePlus className="size-3.5" aria-hidden="true" />
+                          {thumbUrl ? "صورة إضافية" : "إضافة صورة"}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+
+              <div className="mt-3 space-y-2.5 border-t border-ink-900/8 pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label="اختيار درجة اللون الجديد"
+                    value={quickColorHex}
+                    disabled={controlsBusy}
+                    onChange={(event) => setQuickColorHex(event.target.value)}
+                    className="size-9 shrink-0 cursor-pointer rounded-xl border border-ink-900/15 bg-white p-1"
+                  />
+                  <input
+                    type="text"
+                    value={quickColorName}
+                    maxLength={PRODUCT_LIMITS.variantAttribute}
+                    disabled={controlsBusy}
+                    placeholder="أضيفي لوناً جديداً للدرع (مثال: زمردي)..."
+                    onChange={(event) => setQuickColorName(event.target.value)}
+                    className={cn(adminInputClass, "h-9 min-w-[180px] flex-1 text-xs")}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="gold"
+                    className="h-9 shrink-0 gap-1.5 text-xs"
+                    disabled={
+                      controlsBusy ||
+                      !quickColorName.trim() ||
+                      existingImages.length + pendingImages.length >= MAX_PRODUCT_IMAGES
+                    }
+                    onClick={() => {
+                      const trimmed = quickColorName.trim();
+                      if (!trimmed) return;
+                      colorUploadTargetRef.current = { name: trimmed, hex: quickColorHex };
+                      colorUploadInputRef.current?.click();
+                    }}
+                  >
+                    <ImagePlus className="size-3.5" aria-hidden="true" />
+                    اختيار صورة للون
+                  </Button>
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-ink-600">
+                  <input
+                    type="checkbox"
+                    checked={autoCreateColorVariants}
+                    disabled={controlsBusy}
+                    onChange={(event) => setAutoCreateColorVariants(event.target.checked)}
+                    className="size-3.5 accent-gold-600"
+                  />
+                  إضافة مقاسات هذا اللون تلقائياً ({isDaraaProduct ? "S، M، L، XL" : "52، 54، 56، 58"}) في قسم المتغيرات عند رفع الصورة
+                </label>
+              </div>
+
+              <input
+                ref={colorUploadInputRef}
+                type="file"
+                accept={PRODUCT_IMAGE_ACCEPT}
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  const target = colorUploadTargetRef.current;
+                  event.target.value = "";
+                  colorUploadTargetRef.current = null;
+                  if (file && target) {
+                    if (quickColorName.trim() === target.name) {
+                      setQuickColorName("");
+                    }
+                    void handleUploadColorPhoto(target, file);
+                  }
+                }}
+              />
             </div>
           </section>
 
@@ -1374,6 +1722,7 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
         productName={name.trim() || "المنتج"}
         existingImages={existingImages}
         pendingImages={pendingImages}
+        availableColors={availableColors}
         disabled={isSaving}
         busy={imageBusy}
         replacing={replacing}
@@ -1385,6 +1734,8 @@ export function ProductForm({ mode, categories, product }: ProductFormProps) {
         onSetExistingPrimary={handleSetExistingPrimary}
         onMoveExisting={handleMoveExisting}
         onReplaceExisting={handleReplaceExisting}
+        onUpdateExistingColor={handleUpdateExistingColor}
+        onUpdatePendingColor={handleUpdatePendingColor}
       />
 
       <div className="flex flex-col gap-3 rounded-[1.6rem] border border-ink-900/10 bg-white/85 p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between sm:px-6">

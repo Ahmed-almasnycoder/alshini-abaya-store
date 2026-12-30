@@ -23,7 +23,7 @@ import type { DepartmentSlug, ProductDetail } from "@/types/domain";
  * كل عنصر يبقى تجريبياً ومعلَّماً في مصدره (`src/data/demo`).
  */
 
-const MAX_LIMIT = 60;
+const MAX_LIMIT = 200;
 
 /** مخزون معاينة محلي فقط؛ يبقى منطق التوفر مشتقاً منه مثل بيانات الإنتاج. */
 const DEMO_STOCK_QUANTITY = 5;
@@ -53,6 +53,16 @@ const DEMO_PRODUCT_SUBCATEGORY: Record<string, string> = {
   "demo-011": "black-abayas",
   "demo-012": "khimars",
   "demo-013": "niqabs",
+  "demo-101": "embroidered-daraa",
+  "demo-102": "adani-daraa",
+  "demo-103": "sanaani-daraa",
+  "demo-104": "occasion-daraa",
+  "demo-105": "daily-daraa",
+  "demo-106": "embroidered-daraa",
+  "demo-107": "shawl-sets",
+  "demo-108": "embroidered-daraa",
+  "demo-109": "adani-daraa",
+  "demo-110": "occasion-daraa",
 };
 
 function clampLimit(limit: number | undefined) {
@@ -89,6 +99,7 @@ export function getDemoCatalog(filters: CatalogFilters = {}): CatalogProduct[] {
     if (
       filters.categorySlug &&
       filters.categorySlug !== "abayas" &&
+      filters.categorySlug !== "daraa" &&
       DEMO_PRODUCT_SUBCATEGORY[product.id] !== filters.categorySlug
     ) {
       return false;
@@ -123,7 +134,74 @@ const DEMO_SUBCATEGORIES: readonly CatalogCategory[] = [
   { id: "demo-wide-abayas", slug: "wide-abayas", name: "عبايات واسعة", department: "abayas" },
   { id: "demo-khimars", slug: "khimars", name: "خمارات", department: "abayas" },
   { id: "demo-niqabs", slug: "niqabs", name: "براقع", department: "abayas" },
+  { id: "demo-adani-daraa", slug: "adani-daraa", name: "دروع عدنية", department: "daraa" },
+  { id: "demo-sanaani-daraa", slug: "sanaani-daraa", name: "دروع صنعانية", department: "daraa" },
+  { id: "demo-occasion-daraa", slug: "occasion-daraa", name: "دروع مناسبات", department: "daraa" },
+  { id: "demo-daily-daraa", slug: "daily-daraa", name: "دروع يومية", department: "daraa" },
+  {
+    id: "demo-embroidered-daraa",
+    slug: "embroidered-daraa",
+    name: "دروع مطرّزة",
+    department: "daraa",
+  },
+  { id: "demo-shawl-sets", slug: "shawl-sets", name: "أطقم شال", department: "daraa" },
 ];
+
+const DEMO_SPECS_BY_PRODUCT: Readonly<
+  Record<
+    string,
+    {
+      modelNumber: string | null;
+      fabric: string | null;
+      cut: string | null;
+      sleeve: string | null;
+      tarha: string | null;
+    }
+  >
+> = {
+  "demo-101": {
+    modelNumber: "DR-101",
+    fabric: "كريب حرير ناعم",
+    cut: "انسيابي ملكي",
+    sleeve: "أكمام واسعة بتطريز شامبين",
+    tarha: "درع قطعة واحدة (يمكن تنسيق شال متوافق)",
+  },
+  "demo-102": {
+    modelNumber: "DR-102",
+    fabric: "شيفون حرير مبطن بالساتان",
+    cut: "درع عدني منسدل",
+    sleeve: "كم فراشة بتطريز ذهبي",
+    tarha: "مبطن بالكامل",
+  },
+  "demo-107": {
+    modelNumber: "DR-107",
+    fabric: "كريب حرير مع شال دانتيل",
+    cut: "قصّة واسعة أنيقة",
+    sleeve: "كم مستقيم مطرّز الأطراف",
+    tarha: "يشمل شال حريري متناسق",
+  },
+  "demo-108": {
+    modelNumber: "DR-108",
+    fabric: "شيفون ناعم مبطن",
+    cut: "درع منسدل بقصّة أنيقة",
+    sleeve: "كتف منسدل مع تطريز أغصان",
+    tarha: "مطرّز بالخيوط والخرز الفضي",
+  },
+  "demo-109": {
+    modelNumber: "DR-109",
+    fabric: "شيفون حريري خفيف",
+    cut: "درع عدني منسدل",
+    sleeve: "أكمام فضفاضة مطرّزة",
+    tarha: "تطريز ذهبي متموج بطول الدرع",
+  },
+  "demo-110": {
+    modelNumber: "DR-110",
+    fabric: "شيفون سهرة فاخر مبطن",
+    cut: "درع مناسبات واسع",
+    sleeve: "قصّة منسدلة ناعمة",
+    tarha: "تطريز فضي مرصّع باللؤلؤ",
+  },
+};
 
 export function getDemoProductDetail(slug: string): ProductDetail | null {
   const product = DEMO_PRODUCTS.find((item) => item.slug === slug);
@@ -134,16 +212,19 @@ export function getDemoProductDetail(slug: string): ProductDetail | null {
 
   const card = toDemoCard(product);
   const department = DEPARTMENTS.find((item) => item.slug === product.category);
+  const description =
+    product.category === "daraa"
+      ? "درع يمني مختار بعناية من تشكيلة الصيني للعبايات والدروع — هذه بيانات معاينة محلية تُستبدل ببيانات المنتج الحقيقية عند ربط قاعدة البيانات."
+      : "قطعة مختارة من تشكيلة الصيني للعبايات والدروع — هذه بيانات معاينة محلية تُستبدل ببيانات المنتج الحقيقية عند ربط قاعدة البيانات.";
 
   return {
     ...card,
-    description:
-      "قطعة مختارة من تشكيلة الصيني للعبايات. هذه بيانات معاينة محلية تُستبدل ببيانات المنتج الحقيقية عند ربط قاعدة البيانات.",
+    description,
     categoryName: department?.name ?? product.subtitle,
     images: card.imageUrl ? [{ url: card.imageUrl, alt: product.name }] : [],
     variants: [],
     stockQuantity: DEMO_STOCK_QUANTITY,
-    specs: EMPTY_PRODUCT_SPECS,
+    specs: DEMO_SPECS_BY_PRODUCT[product.id] ?? EMPTY_PRODUCT_SPECS,
   };
 }
 
@@ -151,17 +232,18 @@ export function getDemoCatalogCategories(department?: DepartmentSlug): CatalogCa
   return DEMO_SUBCATEGORIES.filter((item) => !department || item.department === department);
 }
 
-export function getDemoFeatured(limit = 8): CatalogProduct[] {
-  return getDemoFeaturedProducts(limit).map(toDemoCard);
+export function getDemoFeatured(limit = 8, department?: DepartmentSlug): CatalogProduct[] {
+  return getDemoFeaturedProducts(limit, department).map(toDemoCard);
 }
 
-export function getDemoNewArrivals(limit = 4): CatalogProduct[] {
-  return getDemoNewArrivalProducts(limit).map(toDemoCard);
+export function getDemoNewArrivals(limit = 4, department?: DepartmentSlug): CatalogProduct[] {
+  return getDemoNewArrivalProducts(limit, department).map(toDemoCard);
 }
 
 export function getDemoDepartmentCounts(): Record<DepartmentSlug, number> {
   return {
     abayas: DEMO_PRODUCTS.filter((product) => product.category === "abayas").length,
+    daraa: DEMO_PRODUCTS.filter((product) => product.category === "daraa").length,
   };
 }
 

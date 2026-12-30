@@ -104,11 +104,16 @@ export async function POST(
     return errorResponse("invalid_file", "تعذّر قراءة ملف الصورة.", 400);
   }
 
+  const colorNameRaw = formData.get("colorName");
+  const colorHexRaw = formData.get("colorHex");
+
   const result = await uploadProductImageForAdmin(id, {
     bytes,
     fileName: file.name,
     declaredMimeType: file.type || undefined,
     isPrimary: formData.get("isPrimary") === "true",
+    colorName: typeof colorNameRaw === "string" ? colorNameRaw : null,
+    colorHex: typeof colorHexRaw === "string" ? colorHexRaw : null,
   });
 
   if (!result.ok) {

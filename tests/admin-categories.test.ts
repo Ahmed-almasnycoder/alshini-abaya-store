@@ -27,14 +27,14 @@ function exportedFunctionBlocks(source: string): Array<{ name: string; block: st
   });
 }
 
-test("إدارة الأقسام: CRUD خادمي محمي يربط القسم بعبابيات ويبطل الكاش", () => {
+test("إدارة الأقسام: CRUD خادمي محمي يربط القسم بالعبايات أو الدروع ويبطل الكاش", () => {
   const service = read("src/lib/admin/service.ts");
   const blocks = exportedFunctionBlocks(service);
 
   const list = blocks.find((block) => block.name === "listAdminCategories");
   assert.ok(list);
   assert.match(list.block, /getAdminContext\(\)/);
-  assert.match(list.block, /\.eq\("department", "abayas"\)/);
+  assert.match(list.block, /\.in\("department", \[\.\.\.ACTIVE_DEPARTMENTS\]\)/);
   assert.match(list.block, /image_path/);
   assert.match(list.block, /order\("sort_order"/);
 
@@ -42,14 +42,14 @@ test("إدارة الأقسام: CRUD خادمي محمي يربط القسم ب
   assert.ok(getOne);
   assert.match(getOne.block, /getAdminContext\(\)/);
   assert.match(getOne.block, /isDatabaseUuid\(/);
-  assert.match(getOne.block, /\.eq\("department", "abayas"\)/);
+  assert.match(getOne.block, /\.in\("department", \[\.\.\.ACTIVE_DEPARTMENTS\]\)/);
   assert.match(getOne.block, /CATEGORY_IMAGE_BUCKET/);
 
   const save = blocks.find((block) => block.name === "saveAdminCategory");
   assert.ok(save);
   assert.match(save.block, /getAdminContext\(\)/);
   assert.match(save.block, /parseCategoryWriteInput\(rawInput\)/);
-  assert.match(save.block, /department:\s*"abayas"/);
+  assert.match(save.block, /department:\s*targetDepartment/);
   for (const field of ["slug: data.slug", "name: data.name", "sort_order: data.sortOrder", "is_active: data.isActive"]) {
     assert.ok(save.block.includes(field), `حفظ القسم يجب أن يكتب ${field}`);
   }
@@ -69,7 +69,7 @@ test("إدارة الأقسام: CRUD خادمي محمي يربط القسم ب
   }
 });
 
-test("إدارة الأقسام: الإخفاء والإظهار لا يحذف المنتجات ويحمي تصنيف abayas الجذري", () => {
+test("إدارة الأقسام: الإخفاء والإظهار لا يحذف المنتجات ويحمي التصنيفات الجذرية", () => {
   const service = read("src/lib/admin/service.ts");
   const blocks = exportedFunctionBlocks(service);
 
@@ -77,19 +77,19 @@ test("إدارة الأقسام: الإخفاء والإظهار لا يحذف �
   assert.ok(setActive);
   assert.match(setActive.block, /getAdminContext\(\)/);
   assert.match(setActive.block, /\.update\(\{ is_active: isActive \}\)/);
-  assert.match(setActive.block, /if \(row\.slug === "abayas" && !isActive\)/);
-  assert.match(setActive.block, /لا يمكن إخفاء التصنيف الجذري للعبايات/);
+  assert.match(setActive.block, /if \(isRootCategorySlug\(row\.slug\) && !isActive\)/);
+  assert.match(setActive.block, /لا يمكن إخفاء التصنيف الجذري/);
   assert.match(setActive.block, /revalidateCatalogCache\(\)/);
   assert.doesNotMatch(setActive.block, /\.delete\(/);
 
   const save = blocks.find((block) => block.name === "saveAdminCategory");
   assert.ok(save);
-  assert.match(save.block, /row\.slug === "abayas"/);
+  assert.match(save.block, /isRootCategorySlug\(row\.slug\)/);
 
   for (const name of ["uploadAdminCategoryImage", "deleteAdminCategoryImage"]) {
     const block = blocks.find((entry) => entry.name === name);
     assert.ok(block, `الدالة ${name} مفقودة`);
-    assert.match(block.block, /row\.slug === "abayas"|\(existing as unknown as CategoryRow\)\.slug === "abayas"/);
+    assert.match(block.block, /isRootCategorySlug\(/);
     assert.match(block.block, /التصنيف الجذري/);
   }
 
@@ -99,7 +99,7 @@ test("إدارة الأقسام: الإخفاء والإظهار لا يحذف �
   assert.match(rowActions, /إخفاء/);
 
   const page = read("src/app/admin/categories/page.tsx");
-  assert.match(page, /c\.slug !== "abayas"/);
+  assert.match(page, /!ROOT_SLUGS\.has\(c\.slug\)/);
   assert.match(page, /CategoryRowActions/);
   assert.match(page, /guardAdminPage\("\/admin\/categories"\)/);
 });
@@ -112,17 +112,17 @@ test("الكتالوج: الأقسام المخفية تُستبعد من الم
     catalog.indexOf("async function fetchProductDetailRow"),
   );
   assert.match(categoriesFn, /\.eq\("is_active", true\)/);
-  assert.match(categoriesFn, /\.eq\("department", departmentSlug\)/);
-  assert.match(categoriesFn, /\.neq\("slug", departmentSlug\)/);
+  assert.match(categoriesFn, /\.eq\("department", department\)\.neq\("slug", department\)/);
+  assert.match(categoriesFn, /category\.slug !== category\.department/);
 
   const queryFn = catalog.slice(
     catalog.indexOf("function buildCatalogQuery"),
     catalog.indexOf("async function queryCatalog"),
   );
-  assert.match(queryFn, /filters\.categorySlug && filters\.categorySlug !== "abayas"/);
+  assert.match(queryFn, /filters\.categorySlug &&\s*\n?\s*filters\.categorySlug !== "abayas"/);
   assert.match(queryFn, /\.eq\("categories\.slug", filters\.categorySlug\)/);
   assert.match(queryFn, /\.eq\("categories\.is_active", true\)/);
-  assert.match(queryFn, /\.eq\("categories\.department", filters\.category \?\? "abayas"\)/);
+  assert.match(queryFn, /query\.eq\("categories\.department", filters\.category\)/);
 
   const demoFallback = read("src/lib/data/demo-fallback.ts");
   const demoCategories = demoFallback.slice(

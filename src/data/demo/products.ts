@@ -7,7 +7,7 @@
  *   المصنع `demoProduct` حتى لا يختلط بمنتجات حقيقية.
  * - قاعدة ESLint تمنع استيراد هذه البيانات خارج واجهات المعاينة.
  * - تُحذف هذه الوحدة بالكامل عند ربط المنتجات الحقيقية بقاعدة البيانات.
- * - الصور المحلية في `public/images/abayas/` مرتبطة بهذه البيانات التجريبية.
+ * - الصور المحلية في `public/images/abayas/` و`public/images/daraa/` مرتبطة بهذه البيانات.
  */
 
 import type { DepartmentSlug, Product, ProductMedia } from "@/types/domain";
@@ -213,19 +213,182 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     tone: "ink",
     imageUrl: "/images/abayas/category-niqabs.jpg",
   }),
+  // --- منتجات معاينة محلية لقسم الدروع ---
+  demoProduct({
+    id: "demo-101",
+    slug: "daraa-emerald-champagne",
+    name: "درع زمردي بتطريز شامبين فاخر",
+    subtitle: "دروع مطرّزة",
+    category: "daraa",
+    price: 36_000,
+    compareAtPrice: 41_000,
+    rating: 0,
+    reviews: 0,
+    badge: "جديد",
+    colors: [{ name: "زمردي", hex: "#1b4d3e" }],
+    art: "daraa",
+    tone: "sage",
+    imageUrl: "/images/daraa/hero-daraa.jpg",
+  }),
+  demoProduct({
+    id: "demo-102",
+    slug: "daraa-adani-burgundy",
+    name: "درع عدني عنابي بأكمام شيفون",
+    subtitle: "دروع عدنية",
+    category: "daraa",
+    price: 31_500,
+    rating: 0,
+    reviews: 0,
+    badge: "جديد",
+    colors: [{ name: "عنابي", hex: "#5b1f2c" }],
+    art: "daraa",
+    tone: "rose",
+    imageUrl: "/images/daraa/adani-daraa.jpg",
+  }),
+  demoProduct({
+    id: "demo-103",
+    slug: "daraa-sanaani-navy",
+    name: "درع صنعاني كحلي بصدرية مطرّزة",
+    subtitle: "دروع صنعانية",
+    category: "daraa",
+    price: 34_000,
+    rating: 0,
+    reviews: 0,
+    badge: "جديد",
+    colors: [{ name: "كحلي", hex: "#1c2b4a" }],
+    art: "daraa",
+    tone: "ink",
+    imageUrl: "/images/daraa/sanaani-daraa.jpg",
+  }),
+  demoProduct({
+    id: "demo-104",
+    slug: "daraa-occasion-champagne",
+    name: "درع مناسبات شامبين مرصّع باللؤلؤ",
+    subtitle: "دروع مناسبات",
+    category: "daraa",
+    price: 38_500,
+    rating: 0,
+    reviews: 0,
+    badge: "جديد",
+    colors: [{ name: "شامبين وردي", hex: "#d6b7ad" }],
+    art: "daraa",
+    tone: "sand",
+    imageUrl: "/images/daraa/occasion-daraa.jpg",
+  }),
+  demoProduct({
+    id: "demo-105",
+    slug: "daraa-daily-sage",
+    name: "درع يومي أخضر زيتوني هادئ",
+    subtitle: "دروع يومية",
+    category: "daraa",
+    price: 22_500,
+    rating: 0,
+    reviews: 0,
+    colors: [{ name: "زيتوني فاتح", hex: "#8a9a80" }],
+    art: "daraa",
+    tone: "sage",
+    imageUrl: "/images/daraa/daily-daraa.jpg",
+  }),
+  demoProduct({
+    id: "demo-106",
+    slug: "daraa-black-gold-embroidered",
+    name: "درع أسود مطرّز بالذهبي المعتّق",
+    subtitle: "دروع مطرّزة",
+    category: "daraa",
+    price: 37_000,
+    rating: 0,
+    reviews: 0,
+    badge: "حصري",
+    colors: [{ name: "أسود وذهبي", hex: "#1a1917" }],
+    art: "daraa",
+    tone: "ink",
+    imageUrl: "/images/daraa/embroidered-daraa.jpg",
+  }),
+  demoProduct({
+    id: "demo-107",
+    slug: "daraa-sand-shawl-set",
+    name: "طقم درع رملي مع شال حريري",
+    subtitle: "أطقم شال",
+    category: "daraa",
+    price: 39_500,
+    rating: 0,
+    reviews: 0,
+    badge: "حصري",
+    colors: [{ name: "رملي", hex: "#d8cbb8" }],
+    art: "daraa",
+    tone: "sand",
+    imageUrl: "/images/daraa/shawl-set-daraa.jpg",
+  }),
+  demoProduct({
+    id: "demo-108",
+    slug: "daraa-sky-embroidered-mannequin",
+    name: "درع شيفون سماوي بتطريز أغصان فضي",
+    subtitle: "دروع مطرّزة",
+    category: "daraa",
+    price: 35_000,
+    compareAtPrice: 40_000,
+    rating: 0,
+    reviews: 0,
+    badge: "جديد",
+    colors: [{ name: "سماوي هادئ", hex: "#9cb8c9" }],
+    art: "daraa",
+    tone: "sand",
+    imageUrl: "/images/daraa/mannequin-sky-embroidered.jpg",
+  }),
+  demoProduct({
+    id: "demo-109",
+    slug: "daraa-emerald-gold-mannequin",
+    name: "درع عدني زمردي بتطريز ذهبي متموج",
+    subtitle: "دروع عدنية",
+    category: "daraa",
+    price: 36_500,
+    rating: 0,
+    reviews: 0,
+    badge: "جديد",
+    colors: [{ name: "زمردي عميق", hex: "#12342b" }],
+    art: "daraa",
+    tone: "sage",
+    imageUrl: "/images/daraa/mannequin-emerald-gold.jpg",
+  }),
+  demoProduct({
+    id: "demo-110",
+    slug: "daraa-burgundy-pearl-mannequin",
+    name: "درع مناسبات عنابي مرصّع بالفضي واللؤلؤ",
+    subtitle: "دروع مناسبات",
+    category: "daraa",
+    price: 38_000,
+    rating: 0,
+    reviews: 0,
+    badge: "حصري",
+    colors: [{ name: "عنابي فاخر", hex: "#6a2130" }],
+    art: "daraa",
+    tone: "rose",
+    imageUrl: "/images/daraa/mannequin-burgundy-pearl.jpg",
+  }),
 ];
 
 export function getDemoProductsByCategory(category: DepartmentSlug): readonly DemoProduct[] {
   return DEMO_PRODUCTS.filter((product) => product.category === category);
 }
 
-/** مختارات «الصيني للعبايات» من بيانات المعاينة. */
-export function getDemoFeaturedProducts(limit = 8): readonly DemoProduct[] {
-  return DEMO_PRODUCTS.slice(0, Math.max(0, limit));
+/** مختارات «الصيني للعبايات والدروع» من بيانات المعاينة. */
+export function getDemoFeaturedProducts(
+  limit = 8,
+  category?: DepartmentSlug,
+): readonly DemoProduct[] {
+  const pool = category
+    ? DEMO_PRODUCTS.filter((product) => product.category === category)
+    : DEMO_PRODUCTS;
+
+  return pool.slice(0, Math.max(0, limit));
 }
 
-export function getDemoNewArrivals(limit = 4): readonly DemoProduct[] {
-  return DEMO_PRODUCTS.filter((product) => product.badge === "جديد").slice(0, limit);
+export function getDemoNewArrivals(limit = 4, category?: DepartmentSlug): readonly DemoProduct[] {
+  const pool = category
+    ? DEMO_PRODUCTS.filter((product) => product.category === category)
+    : DEMO_PRODUCTS;
+
+  return pool.filter((product) => product.badge === "جديد").slice(0, Math.max(0, limit));
 }
 
 export function getDemoCategoryCount(category: DepartmentSlug): number {

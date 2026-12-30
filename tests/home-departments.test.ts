@@ -82,8 +82,9 @@ test("أقسام الرئيسية: تعيد HOME_CATEGORIES فقط عند تفع
 test("مكوّن Departments: يقرأ getCatalogCategories مع حماية Demo ويعرض ProductArt عند غياب الصورة", () => {
   const departments = read("src/components/home/departments.tsx");
   assert.match(departments, /export async function Departments\(/);
-  assert.match(departments, /await getCatalogCategories\("abayas"\)/);
-  assert.match(departments, /useDemoFallback:\s*!publicEnv\.supabase && isDemoFallbackAllowed\(\)/);
+  assert.match(departments, /getCatalogCategories\("abayas"\)/);
+  assert.match(departments, /getCatalogCategories\("daraa"\)/);
+  assert.match(departments, /!publicEnv\.supabase && isDemoFallbackAllowed\(\)/);
   assert.match(departments, /<ProductArt art=\{category\.art\} tone=\{category\.tone\} \/>/);
   assert.match(departments, /لا توجد أقسام معروضة حالياً/);
 
@@ -92,6 +93,6 @@ test("مكوّن Departments: يقرأ getCatalogCategories مع حماية Demo
   assert.match(catalog, /cacheLife\("hours"\);/);
   assert.match(catalog, /cacheTag\("catalog", "categories"\);/);
   assert.match(catalog, /\.eq\("is_active", true\)/);
-  assert.match(catalog, /\.neq\("slug", departmentSlug\)/);
+  assert.match(catalog, /\.neq\("slug", department\)/);
   assert.match(catalog, /getPublicStorageUrl\("category-images", category\.image_path\)/);
 });

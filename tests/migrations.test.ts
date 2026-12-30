@@ -22,6 +22,8 @@ const MIGRATION_FILES = [
   "20261226210000_category_link_url.sql",
   "20261228210000_add_wide_abayas_category.sql",
   "20261229170000_store_settings_links.sql",
+  "20261230120000_add_daraa_department.sql",
+  "20261230190000_product_image_color.sql",
 ];
 
 function readMigration(file: string): string {
@@ -375,7 +377,7 @@ test("migrations تُنشئ قاعدة نظيفة كاملة بالترتيب ا
         (select count(*)::int from public.categories) as categories,
         (select count(*)::int from public.store_settings) as settings
     `);
-    assert.deepEqual(seeds.rows[0], { categories: 9, settings: 1 });
+    assert.deepEqual(seeds.rows[0], { categories: 16, settings: 1 });
   } finally {
     await db.close();
   }

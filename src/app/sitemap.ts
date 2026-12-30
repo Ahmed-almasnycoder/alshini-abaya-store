@@ -15,6 +15,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     },
+    {
+      url: `${SITE_URL}/daraa`,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
   ];
 
   const slugs = await getProductSlugs();

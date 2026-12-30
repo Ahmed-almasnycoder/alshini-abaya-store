@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, Home, LayoutGrid, ShoppingBag } from "lucide-react";
+import { Heart, Home, LayoutGrid, ShoppingBag, Sparkles } from "lucide-react";
 
 import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
@@ -18,19 +18,20 @@ export function MobileBottomNav() {
 
   const isHome = pathname === "/";
   const isAbayas = pathname === "/abayas" || pathname.startsWith("/abayas/");
+  const isDaraa = pathname === "/daraa" || pathname.startsWith("/daraa/");
 
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-900/10 bg-ivory-50/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-20px_rgb(0_0_0/0.18)] backdrop-blur-xl lg:hidden"
       aria-label="تنقل سريع"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-5">
         <Link
           href="/"
           className={cn(
             ITEM_CLASS,
             isHome
-              ? "font-bold text-burgundy-700 before:absolute before:top-0 before:h-[2px] before:w-10 before:rounded-full before:bg-burgundy-700"
+              ? "font-bold text-burgundy-700 before:absolute before:top-0 before:h-[2px] before:w-9 before:rounded-full before:bg-burgundy-700"
               : "text-ink-500 hover:text-burgundy-700",
           )}
           aria-current={isHome ? "page" : undefined}
@@ -44,13 +45,27 @@ export function MobileBottomNav() {
           className={cn(
             ITEM_CLASS,
             isAbayas
-              ? "font-bold text-burgundy-700 before:absolute before:top-0 before:h-[2px] before:w-10 before:rounded-full before:bg-burgundy-700"
+              ? "font-bold text-burgundy-700 before:absolute before:top-0 before:h-[2px] before:w-9 before:rounded-full before:bg-burgundy-700"
               : "text-ink-500 hover:text-burgundy-700",
           )}
           aria-current={isAbayas ? "page" : undefined}
         >
           <LayoutGrid className="size-5" aria-hidden="true" />
           العبايات
+        </Link>
+
+        <Link
+          href="/daraa"
+          className={cn(
+            ITEM_CLASS,
+            isDaraa
+              ? "font-bold text-burgundy-700 before:absolute before:top-0 before:h-[2px] before:w-9 before:rounded-full before:bg-burgundy-700"
+              : "text-ink-500 hover:text-burgundy-700",
+          )}
+          aria-current={isDaraa ? "page" : undefined}
+        >
+          <Sparkles className="size-5" aria-hidden="true" />
+          الدروع
         </Link>
 
         <button

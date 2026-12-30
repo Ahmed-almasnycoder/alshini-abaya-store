@@ -43,3 +43,7 @@ next-env.d.ts
 
 # local raw image imports (copies live in public/images/)
 /import-assets/
+
+# local uploaded daraa raw batches (already stored in Supabase Storage)
+/public/images/daraa/photo_*.jpg
+/public/images/daraa/*.mp4

@@ -71,6 +71,8 @@ export type ProductImageRow = {
   product_id: string;
   storage_path: string;
   alt_text: string | null;
+  color_name?: string | null;
+  color_hex?: string | null;
   sort_order: number;
   is_primary: boolean;
   created_at: string;

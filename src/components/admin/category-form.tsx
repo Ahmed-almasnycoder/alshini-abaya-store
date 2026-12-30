@@ -31,6 +31,7 @@ type CategoryFormProps = {
 };
 
 type CategoryFormState = {
+  department: "abayas" | "daraa";
   name: string;
   slug: string;
   description: string;
@@ -38,6 +39,8 @@ type CategoryFormState = {
   sortOrder: string;
   isActive: boolean;
 };
+
+const ROOT_CATEGORY_SLUGS = new Set(["abayas", "daraa"]);
 
 export function CategoryForm({ mode, category }: CategoryFormProps) {
   const router = useRouter();
@@ -50,6 +53,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
   const [imagePath, setImagePath] = useState<string | null>(category?.imagePath ?? null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<CategoryFormState>({
+    department: category?.department === "daraa" ? "daraa" : "abayas",
     name: category?.name ?? "",
     slug: category?.slug ?? "",
     description: category?.description ?? "",
@@ -85,6 +89,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
       try {
         const result = await saveCategoryAction({
           id: category?.id,
+          department: parsed.data.department,
           name: parsed.data.name,
           slug: parsed.data.slug,
           description: parsed.data.description,
@@ -175,9 +180,9 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
   };
 
   const busy = saving || pending || uploading;
-  const isRoot = category?.slug === "abayas";
+  const isRoot = category ? ROOT_CATEGORY_SLUGS.has(category.slug) : false;
   const previewSlug = state.slug.trim() || "category-slug";
-  const previewHref = resolveCategoryHref(previewSlug, state.linkUrl);
+  const previewHref = resolveCategoryHref(previewSlug, state.linkUrl, state.department);
   const previewName = state.name.trim() || "اسم القسم";
   const previewDescription = state.description.trim();
 
@@ -193,7 +198,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
           </h1>
           <p className="mt-2 text-xs leading-6 text-ink-500">
             {mode === "create"
-              ? "أضيفي قسماً فرعياً ضمن عبايات. لا تُضاف بيانات تجريبية هنا إلا عند الحاجة الحقيقية."
+              ? "أضيفي قسماً فرعياً ضمن العبايات أو الدروع."
               : "عدّلي بيانات القسم الظاهرة في الكتالوج. إخفاء القسم لا يحذف المنتجات ولا يغيّر تصنيفها."}
           </p>
         </div>
@@ -224,6 +229,31 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
         <section className="rounded-[1.5rem] border border-ink-900/10 bg-white/85 p-5 shadow-soft sm:p-6">
           <h2 className="font-display text-lg font-bold text-ink-950">بيانات القسم</h2>
           <div className="mt-5 space-y-4">
+            <AdminField
+              id="category-department"
+              label="القسم الرئيسي"
+              hint={
+                mode === "edit"
+                  ? "لا يمكن نقل القسم بين العبايات والدروع بعد الإنشاء."
+                  : "اختاري القسم الرئيسي الذي ينتمي إليه هذا التصنيف."
+              }
+              error={fieldErrors.department}
+              required
+            >
+              <select
+                id="category-department"
+                value={state.department}
+                onChange={(event) =>
+                  setField("department", event.target.value === "daraa" ? "daraa" : "abayas")
+                }
+                className={cn(adminInputClass, fieldErrors.department && adminErrorInputClass)}
+                disabled={busy || isRoot || mode === "edit"}
+              >
+                <option value="abayas">العبايات</option>
+                <option value="daraa">الدروع</option>
+              </select>
+            </AdminField>
+
             <AdminField
               id="category-name"
               label="اسم القسم"
@@ -295,7 +325,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
               id="category-link-url"
               label="وجهة رابط القسم"
               optional
-              hint={`اتركيه فارغاً لاستخدام الوجهة الافتراضية (${defaultCategoryHref(previewSlug)}). يُسمح بالمسارات الداخلية فقط.`}
+              hint={`اتركيه فارغاً لاستخدام الوجهة الافتراضية (${defaultCategoryHref(previewSlug, state.department)}). يُسمح بالمسارات الداخلية فقط.`}
               error={fieldErrors.linkUrl}
             >
               <input
@@ -303,7 +333,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
                 dir="ltr"
                 value={state.linkUrl}
                 onChange={(event) => setField("linkUrl", event.target.value)}
-                placeholder={defaultCategoryHref(previewSlug)}
+                placeholder={defaultCategoryHref(previewSlug, state.department)}
                 className={cn(
                   adminInputClass,
                   "font-mono text-[13px]",
@@ -430,7 +460,7 @@ export function CategoryForm({ mode, category }: CategoryFormProps) {
                     className="h-full w-full object-contain"
                   />
                 ) : (
-                  <ProductArt art="abaya" tone="ink" />
+                  <ProductArt art={state.department === "daraa" ? "daraa" : "abaya"} tone="ink" />
                 )}
               </div>
               <div className="flex items-center justify-between gap-2 px-1 pt-3">

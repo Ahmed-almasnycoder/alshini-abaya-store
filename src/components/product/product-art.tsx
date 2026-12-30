@@ -67,6 +67,17 @@ export function ArtGlyph({ kind, className }: ArtGlyphProps) {
           <path d="M45 106c10 4 20 4 30 0" />
         </>
       ) : null}
+
+      {kind === "daraa" ? (
+        <>
+          <path d="M44 20c4 4 10 6 16 6s12-2 16-6l14 14-8 24-8-4 18 82c-16 6-48 6-64 0l18-82-8 4-8-24 14-14Z" />
+          <path d="M48 25c3 9 7 15 12 15s9-6 12-15" />
+          <path d="M60 40v30" />
+          <path d="M52 46l8 8 8-8" />
+          <path d="M36 120c15 5 33 5 48 0" />
+          <path d="M33 129c17 5 37 5 54 0" />
+        </>
+      ) : null}
     </svg>
   );
 }

@@ -92,17 +92,19 @@ test("قائمة الجوال: الأقسام الفرعية الخمسة دون
   assert.doesNotMatch(menu, /tel:|mailto:|STORE\.phone|STORE\.email/);
 });
 
-test("الشريط السفلي: أربعة عناصر ثابتة بلا حساب مع إبراز العنابي وaria-current", () => {
+test("الشريط السفلي: عناصر ثابتة تشمل العبايات والدروع بلا حساب مع إبراز العنابي وaria-current", () => {
   const nav = read("src/components/layout/mobile-bottom-nav.tsx");
 
-  assert.match(nav, /grid-cols-4/);
+  assert.match(nav, /grid-cols-5/);
   assert.match(nav, /href="\/"/);
   assert.match(nav, /href="\/abayas"/);
+  assert.match(nav, /href="\/daraa"/);
   assert.doesNotMatch(nav, /href="\/account"/);
   assert.doesNotMatch(nav, /<Link[^>]*href="\/search"/);
 
   assert.match(nav, /aria-current=\{isHome \? "page" : undefined\}/);
   assert.match(nav, /aria-current=\{isAbayas \? "page" : undefined\}/);
+  assert.match(nav, /aria-current=\{isDaraa \? "page" : undefined\}/);
   assert.match(nav, /text-burgundy-700/);
   assert.doesNotMatch(nav, /text-gold-|bg-gold-|bg-rose-/);
 });

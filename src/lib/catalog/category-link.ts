@@ -50,10 +50,15 @@ export function normalizeCategoryLinkUrl(value: string | null | undefined): stri
   return trimmed;
 }
 
-export function defaultCategoryHref(slug: string): string {
-  return `/abayas?category=${encodeURIComponent(slug)}`;
+export function defaultCategoryHref(slug: string, department: string = "abayas"): string {
+  const basePath = department === "daraa" ? "/daraa" : "/abayas";
+  return `${basePath}?category=${encodeURIComponent(slug)}`;
 }
 
-export function resolveCategoryHref(slug: string, linkUrl?: string | null): string {
-  return normalizeCategoryLinkUrl(linkUrl) ?? defaultCategoryHref(slug);
+export function resolveCategoryHref(
+  slug: string,
+  linkUrl?: string | null,
+  department: string = "abayas",
+): string {
+  return normalizeCategoryLinkUrl(linkUrl) ?? defaultCategoryHref(slug, department);
 }

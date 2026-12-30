@@ -4,10 +4,13 @@ import type { Department } from "@/types/domain";
 const WHATSAPP_NUMBER = "967774598155";
 
 export const STORE = {
-  name: "الصيني للعبايات",
-  fullName: "الصيني للعبايات",
-  tagline: "عبايات مختارة بعناية",
-  description: "عبايات مختارة بعناية بقصّات يومية ومناسبات وبشوت خليجية — تعز، التربة، الحامد مول.",
+  name: "الصيني للعبايات والدروع",
+  shortName: "الصيني",
+  brandSubtitle: "للعبايات والدروع",
+  fullName: "الصيني للعبايات والدروع",
+  tagline: "عبايات ودروع مختارة بعناية",
+  description:
+    "عبايات ودروع يمنية مختارة بعناية بقصّات يومية ومناسبات وتطريز راقٍ — تعز، التربة، الحامد مول.",
   whatsapp: WHATSAPP_NUMBER,
   whatsappUrl: `https://wa.me/${WHATSAPP_NUMBER}`,
   /** القيم الافتراضية — تُحدَّث مباشرةً من لوحة التحكم (/admin/settings). */
@@ -27,21 +30,28 @@ export const DEPARTMENTS: readonly Department[] = [
     slug: "abayas",
     name: "العبايات",
     href: "/abayas",
-    eyebrow: "",
-    description: "",
+    eyebrow: "تشكيلة الموسم",
+    description: "عبايات سوداء وملونة وواسعة وبناتي وخمارات وبراقع مختارة بعناية.",
     art: "abaya",
+    tone: "ink",
+  },
+  {
+    slug: "daraa",
+    name: "الدروع",
+    href: "/daraa",
+    eyebrow: "فخامة التراث",
+    description: "دروع عدنية وصنعانية ومناسبات ويومية ومطرّزة وأطقم شال فاخرة.",
+    art: "daraa",
     tone: "sand",
   },
 ];
 
 export const NAV_LINKS = [
-  { label: "الكل", href: "/abayas" },
-  { label: "عبايات سوداء", href: "/abayas?category=black-abayas" },
-  { label: "عبايات ملونة", href: "/abayas?category=colored-abayas" },
-  { label: "عبايات واسعة", href: "/abayas?category=wide-abayas" },
-  { label: "عبايات بناتي", href: "/abayas?category=girls-abayas" },
-  { label: "خمارات", href: "/abayas?category=khimars" },
-  { label: "براقع", href: "/abayas?category=niqabs" },
+  { label: "الرئيسية", href: "/" },
+  { label: "العبايات", href: "/abayas" },
+  { label: "الدروع", href: "/daraa" },
+  { label: "وصل حديثاً", href: "/#new-arrivals" },
+  { label: "الأسئلة الشائعة", href: "/#faq" },
 ] as const;
 
 /** الأقسام الفرعية المعتمدة للعبايات (لا يشمل التصنيف الجذري). */
@@ -54,11 +64,21 @@ export const ABAYAS_SUBCATEGORIES = [
   { name: "براقع", slug: "niqabs", href: "/abayas?category=niqabs" },
 ] as const;
 
+/** الأقسام الفرعية المعتمدة للدروع (لا يشمل التصنيف الجذري). */
+export const DARAA_SUBCATEGORIES = [
+  { name: "دروع عدنية", slug: "adani-daraa", href: "/daraa?category=adani-daraa" },
+  { name: "دروع صنعانية", slug: "sanaani-daraa", href: "/daraa?category=sanaani-daraa" },
+  { name: "دروع مناسبات", slug: "occasion-daraa", href: "/daraa?category=occasion-daraa" },
+  { name: "دروع يومية", slug: "daily-daraa", href: "/daraa?category=daily-daraa" },
+  { name: "دروع مطرّزة", slug: "embroidered-daraa", href: "/daraa?category=embroidered-daraa" },
+  { name: "أطقم شال", slug: "shawl-sets", href: "/daraa?category=shawl-sets" },
+] as const;
+
 export const FOOTER_LINKS = {
   shop: [
     { label: "العبايات", href: "/abayas" },
+    { label: "الدروع", href: "/daraa" },
     { label: "وصل حديثاً", href: "/#new-arrivals" },
-    { label: "قصتنا", href: "/#story" },
   ],
   help: [
     { label: "الأسئلة الشائعة", href: "/#faq" },
@@ -67,8 +87,8 @@ export const FOOTER_LINKS = {
 } as const;
 
 export const ANNOUNCEMENTS = [
+  "تشكيلة مختارة من العبايات والدروع",
   "تأكيد الطلب عبر واتساب",
   "الدفع والتوصيل بالاتفاق عبر واتساب",
-  "قطع مختارة بعناية — كميات محدودة",
   "للاستفسار عن المقاسات راسلينا على واتساب",
 ] as const;

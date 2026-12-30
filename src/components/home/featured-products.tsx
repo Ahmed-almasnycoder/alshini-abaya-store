@@ -7,8 +7,8 @@ import { getFeaturedProducts, getNewArrivals } from "@/lib/data/catalog";
 
 export async function FeaturedProducts() {
   const [newArrivals, featured] = await Promise.all([
-    getNewArrivals(4),
-    getFeaturedProducts(12),
+    getNewArrivals(4, "abayas"),
+    getFeaturedProducts(12, "abayas"),
   ]);
   const newArrivalIds = new Set(newArrivals.map((product) => product.id));
   const products = featured

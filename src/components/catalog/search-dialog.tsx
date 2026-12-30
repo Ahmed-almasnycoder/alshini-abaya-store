@@ -12,7 +12,7 @@ import { normalizeArabic } from "@/lib/search";
 import { formatPrice } from "@/lib/utils";
 import type { ProductCardData } from "@/types/domain";
 
-const QUICK_SEARCHES = ["عباية مناسبات", "عباية يومية", "بشت خليجي", "عباية مطرزة"];
+const QUICK_SEARCHES = ["عباية سوداء", "درع عدني", "درع صنعاني", "درع مناسبات", "طقم شال", "خمار"];
 
 const CATEGORY_NAME = new Map(DEPARTMENTS.map((item) => [item.slug, item.name]));
 
@@ -125,7 +125,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
             name="q"
             value={query}
             onChange={(event) => updateQuery(event.target.value)}
-            placeholder="ابحثي عن عباية، بشت، أو تطريز..."
+            placeholder="ابحثي عن عباية، درع عدني، قماش، أو تطريز..."
             className="h-10 w-full bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-400 sm:text-base [&::-webkit-search-cancel-button]:hidden"
             aria-label="كلمة البحث"
             autoComplete="off"
@@ -242,7 +242,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
           )}
 
           <div className="mt-6 border-t border-ink-900/10 pt-4">
-            <p className="text-[11px] font-semibold text-ink-500">تصفّحي القسم</p>
+            <p className="text-[11px] font-semibold text-ink-500">تصفّحي الأقسام</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {DEPARTMENTS.map((department) => (
                 <Link

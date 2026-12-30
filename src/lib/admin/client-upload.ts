@@ -161,6 +161,8 @@ type UploadProgressParams = {
   readonly productId: string;
   readonly file: File;
   readonly isPrimary: boolean;
+  readonly colorName?: string | null;
+  readonly colorHex?: string | null;
   readonly onProgress?: (percent: number) => void;
 };
 
@@ -169,6 +171,8 @@ export function uploadProductImageWithProgress({
   productId,
   file,
   isPrimary,
+  colorName,
+  colorHex,
   onProgress,
 }: UploadProgressParams): Promise<UploadProductImageResponse> {
   return new Promise((resolve) => {
@@ -229,6 +233,13 @@ export function uploadProductImageWithProgress({
 
     if (isPrimary) {
       formData.append("isPrimary", "true");
+    }
+
+    if (colorName?.trim()) {
+      formData.append("colorName", colorName.trim());
+      if (colorHex?.trim()) {
+        formData.append("colorHex", colorHex.trim());
+      }
     }
 
     xhr.send(formData);

@@ -232,20 +232,30 @@ async function mapProductDetail(
     return failure("not_found", "المنتج المطلوب غير موجود.");
   }
 
-  const [imagesResult, variantsResult] = await Promise.all([
-    supabase
+  let imagesResult = await supabase
+    .from("product_images")
+    .select("id, product_id, storage_path, alt_text, color_name, color_hex, sort_order, is_primary, created_at")
+    .eq("product_id", productId)
+    .order("sort_order", { ascending: true });
+
+  if (
+    imagesResult.error &&
+    isMissingColumnError(imagesResult.error, ["color_name", "color_hex"])
+  ) {
+    imagesResult = (await supabase
       .from("product_images")
       .select("id, product_id, storage_path, alt_text, sort_order, is_primary, created_at")
       .eq("product_id", productId)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("product_variants")
-      .select(
-        "id, product_id, size, color_name, color_hex, sku, price_delta, stock_quantity, is_active, created_at, updated_at",
-      )
-      .eq("product_id", productId)
-      .order("created_at", { ascending: true }),
-  ]);
+      .order("sort_order", { ascending: true })) as typeof imagesResult;
+  }
+
+  const variantsResult = await supabase
+    .from("product_variants")
+    .select(
+      "id, product_id, size, color_name, color_hex, sku, price_delta, stock_quantity, is_active, created_at, updated_at",
+    )
+    .eq("product_id", productId)
+    .order("created_at", { ascending: true });
 
   if (imagesResult.error) {
     logServerError("admin:products-detail-images", imagesResult.error);
@@ -263,6 +273,8 @@ async function mapProductDetail(
       storagePath: image.storage_path,
       url: getPublicStorageUrl(PRODUCT_IMAGE_BUCKET, image.storage_path),
       altText: image.alt_text ?? "",
+      colorName: image.color_name ?? null,
+      colorHex: image.color_hex ?? null,
       sortOrder: image.sort_order,
       isPrimary: image.is_primary,
     }),
@@ -331,6 +343,17 @@ export async function getAdminProduct(idRaw: string): Promise<AdminItemResult<Ad
   return mapProductDetail(auth.context.supabase, id);
 }
 
+const ACTIVE_DEPARTMENTS = ["abayas", "daraa"] as const;
+const ROOT_CATEGORY_SLUGS = new Set<string>(ACTIVE_DEPARTMENTS);
+
+function isSupportedDepartment(value: string): value is (typeof ACTIVE_DEPARTMENTS)[number] {
+  return value === "abayas" || value === "daraa";
+}
+
+function isRootCategorySlug(slug: string): boolean {
+  return ROOT_CATEGORY_SLUGS.has(slug);
+}
+
 export async function listAdminCategories(): Promise<AdminListResult<AdminCategory>> {
   const auth = await getAdminContext();
 
@@ -342,7 +365,8 @@ export async function listAdminCategories(): Promise<AdminListResult<AdminCatego
     auth.context.supabase
       .from("categories")
       .select(columns)
-      .eq("department", "abayas")
+      .in("department", [...ACTIVE_DEPARTMENTS])
+      .order("department", { ascending: true })
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true });
 
@@ -409,7 +433,7 @@ export async function getAdminCategory(idRaw: string): Promise<AdminItemResult<A
       .from("categories")
       .select(columns)
       .eq("id", id)
-      .eq("department", "abayas")
+      .in("department", [...ACTIVE_DEPARTMENTS])
       .maybeSingle();
 
   let result = await runGetQuery(
@@ -493,6 +517,8 @@ export async function saveAdminCategory(rawInput: unknown): Promise<CategorySave
 
   const { supabase } = auth.context;
 
+  let targetDepartment: (typeof ACTIVE_DEPARTMENTS)[number] = data.department;
+
   if (id) {
     const { data: existing, error: existingError } = await supabase
       .from("categories")
@@ -503,24 +529,25 @@ export async function saveAdminCategory(rawInput: unknown): Promise<CategorySave
       logServerError("admin:category-existing", existingError);
       return failure("unavailable", "تعذّر التحقق من القسم الحالي.");
     }
-    if (!existing || (existing as { department: string }).department !== "abayas") {
+    if (!existing || !isSupportedDepartment((existing as { department: string }).department)) {
       return failure("not_found", "القسم المطلوب غير موجود.");
     }
     const row = existing as unknown as CategoryRow;
-    if (row.slug === "abayas") {
+    if (isRootCategorySlug(row.slug)) {
       return {
         ok: false,
         code: "invalid_input",
-        message: "التصنيف الجذري للعبايات ثابت ولا يُعدَّل من لوحة الأقسام.",
-        fieldErrors: { _form: "التصنيف الجذري \"abayas\" محمي ولا يمكن تعديله." },
+        message: "التصنيف الجذري للقسم ثابت ولا يُعدَّل من لوحة الأقسام.",
+        fieldErrors: { _form: `التصنيف الجذري "${row.slug}" محمي ولا يمكن تعديله.` },
       };
     }
+    targetDepartment = row.department as (typeof ACTIVE_DEPARTMENTS)[number];
   }
 
   let slugQuery = supabase
     .from("categories")
     .select("id")
-    .eq("department", "abayas")
+    .eq("department", targetDepartment)
     .eq("slug", data.slug)
     .limit(1);
   if (id) slugQuery = slugQuery.neq("id", id);
@@ -539,7 +566,7 @@ export async function saveAdminCategory(rawInput: unknown): Promise<CategorySave
   }
 
   const basePayload = {
-    department: "abayas",
+    department: targetDepartment,
     slug: data.slug,
     name: data.name,
     description: data.description,
@@ -559,7 +586,7 @@ export async function saveAdminCategory(rawInput: unknown): Promise<CategorySave
       .from("categories")
       .update(payload)
       .eq("id", id)
-      .eq("department", "abayas");
+      .eq("department", targetDepartment);
     if (error && isMissingColumnError(error, ["link_url"])) {
       if (data.linkUrl !== null) {
         return failure(
@@ -572,7 +599,7 @@ export async function saveAdminCategory(rawInput: unknown): Promise<CategorySave
         .from("categories")
         .update(basePayload)
         .eq("id", id)
-        .eq("department", "abayas"));
+        .eq("department", targetDepartment));
     }
     if (error) {
       logServerError("admin:category-update", error);
@@ -634,19 +661,19 @@ export async function setAdminCategoryActive(
     logServerError("admin:category-active-check", existingError);
     return failure("unavailable", "تعذّر التحقق من القسم حالياً.");
   }
-  if (!existing || (existing as { department: string }).department !== "abayas") {
+  if (!existing || !isSupportedDepartment((existing as { department: string }).department)) {
     return failure("not_found", "القسم المطلوب غير موجود.");
   }
   const row = existing as unknown as CategoryRow;
-  if (row.slug === "abayas" && !isActive) {
-    return failure("invalid_input", "لا يمكن إخفاء التصنيف الجذري للعبايات.");
+  if (isRootCategorySlug(row.slug) && !isActive) {
+    return failure("invalid_input", "لا يمكن إخفاء التصنيف الجذري للقسم.");
   }
 
   const { error } = await auth.context.supabase
     .from("categories")
     .update({ is_active: isActive })
     .eq("id", categoryId)
-    .eq("department", "abayas");
+    .eq("department", row.department);
   if (error) {
     logServerError("admin:category-active", error);
     if (error.code === "42501") return failure("forbidden", "لا تملكين صلاحية تنفيذ هذه العملية.");
@@ -674,11 +701,12 @@ export async function uploadAdminCategoryImage(
     logServerError("admin:category-image-check", existingError);
     return failure("unavailable", "تعذّر التحقق من القسم حالياً.");
   }
-  if (!existing || (existing as { department: string }).department !== "abayas") {
+  if (!existing || !isSupportedDepartment((existing as { department: string }).department)) {
     return failure("not_found", "القسم المطلوب غير موجود.");
   }
-  if ((existing as unknown as CategoryRow).slug === "abayas") {
-    return failure("invalid_input", "التصنيف الجذري للعبايات ثابت ولا تُعدَّل صورته من هنا.");
+  const existingRow = existing as unknown as CategoryRow;
+  if (isRootCategorySlug(existingRow.slug)) {
+    return failure("invalid_input", "التصنيف الجذري للقسم ثابت ولا تُعدَّل صورته من هنا.");
   }
 
   const validation = validateProductImageFile(input);
@@ -708,7 +736,7 @@ export async function uploadAdminCategoryImage(
     .from("categories")
     .update({ image_path: storagePath })
     .eq("id", categoryId)
-    .eq("department", "abayas");
+    .eq("department", existingRow.department);
   if (updateError) {
     logServerError("admin:category-image-save", updateError);
     await auth.context.supabase.storage.from(CATEGORY_IMAGE_BUCKET).remove([storagePath]);
@@ -757,12 +785,12 @@ export async function deleteAdminCategoryImage(categoryIdRaw: string): Promise<A
     logServerError("admin:category-image-delete-check", existingError);
     return failure("unavailable", "تعذّر التحقق من القسم حالياً.");
   }
-  if (!existing || (existing as { department: string }).department !== "abayas") {
+  if (!existing || !isSupportedDepartment((existing as { department: string }).department)) {
     return failure("not_found", "القسم المطلوب غير موجود.");
   }
   const row = existing as unknown as CategoryRow;
-  if (row.slug === "abayas") {
-    return failure("invalid_input", "التصنيف الجذري للعبايات ثابت ولا تُعدَّل صورته من هنا.");
+  if (isRootCategorySlug(row.slug)) {
+    return failure("invalid_input", "التصنيف الجذري للقسم ثابت ولا تُعدَّل صورته من هنا.");
   }
   if (!row.image_path) {
     return { ok: true, message: "لا توجد صورة للقسم." };
@@ -775,7 +803,7 @@ export async function deleteAdminCategoryImage(categoryIdRaw: string): Promise<A
     .from("categories")
     .update({ image_path: null })
     .eq("id", categoryId)
-    .eq("department", "abayas");
+    .eq("department", row.department);
   if (updateError) {
     logServerError("admin:category-image-clear", updateError);
     return failure("save_failed", "تعذّر إزالة صورة القسم.");
@@ -834,7 +862,7 @@ export async function listAdminProducts(
     )
     .order("sort_order", { ascending: true })
     .order("updated_at", { ascending: false })
-    .limit(200);
+    .limit(500);
 
   const search = filters.query.trim();
 
@@ -844,6 +872,10 @@ export async function listAdminProducts(
 
   if (filters.categoryId && isDatabaseUuid(filters.categoryId)) {
     query = query.eq("category_id", filters.categoryId);
+  }
+
+  if (filters.department === "abayas" || filters.department === "daraa") {
+    query = query.eq("categories.department", filters.department);
   }
 
   if (filters.status === "published") {
@@ -1049,7 +1081,7 @@ export async function saveAdminProduct(rawInput: ProductWriteInput): Promise<Pro
     .from("categories")
     .select("id")
     .eq("id", data.categoryId)
-    .eq("department", "abayas")
+    .in("department", [...ACTIVE_DEPARTMENTS])
     .maybeSingle();
 
   if (categoryError) {
@@ -1211,6 +1243,129 @@ export async function saveAdminProduct(rawInput: ProductWriteInput): Promise<Pro
     created,
     message: created ? "تم إنشاء المنتج بنجاح." : "تم حفظ تعديلات المنتج بنجاح.",
   };
+}
+
+export async function quickUpdateAdminProduct(
+  rawInput: unknown,
+): Promise<AdminActionResult> {
+  const auth = await getAdminContext();
+
+  if (!auth.ok) {
+    return auth;
+  }
+
+  if (!isRecord(rawInput)) {
+    return failure("invalid_input", "بيانات التعديل السريع غير صالحة.");
+  }
+
+  const productId = typeof rawInput.id === "string" ? rawInput.id.trim().toLowerCase() : "";
+  if (!isDatabaseUuid(productId)) {
+    return failure("not_found", "المنتج المطلوب غير موجود.");
+  }
+
+  const name = typeof rawInput.name === "string" ? rawInput.name.trim() : "";
+  if (!name || name.length > 120) {
+    return failure("invalid_input", "اسم المنتج مطلوب وألا يتجاوز 120 حرفاً.", {
+      name: "اسم المنتج مطلوب وألا يتجاوز 120 حرفاً.",
+    });
+  }
+
+  const categoryId =
+    typeof rawInput.categoryId === "string" ? rawInput.categoryId.trim().toLowerCase() : "";
+  if (!isDatabaseUuid(categoryId)) {
+    return failure("invalid_input", "اختاري تصنيفاً صالحاً.", {
+      categoryId: "اختاري تصنيفاً صالحاً.",
+    });
+  }
+
+  const priceNum = Number(String(rawInput.price ?? "").trim());
+  if (!Number.isInteger(priceNum) || priceNum < 0 || priceNum > 99_999_999) {
+    return failure("invalid_input", "أدخلي سعراً صحيحاً غير سالب.", {
+      price: "أدخلي سعراً صحيحاً غير سالب.",
+    });
+  }
+
+  const compareRaw = String(rawInput.compareAtPrice ?? "").trim();
+  let compareAtPrice: number | null = null;
+  if (compareRaw !== "") {
+    const compareNum = Number(compareRaw);
+    if (!Number.isInteger(compareNum) || compareNum <= priceNum || compareNum > 99_999_999) {
+      return failure("invalid_input", "السعر السابق يجب أن يكون أكبر من السعر الحالي.", {
+        compareAtPrice: "السعر السابق يجب أن يكون أكبر من السعر الحالي.",
+      });
+    }
+    compareAtPrice = compareNum;
+  }
+
+  const stockNum = Number(String(rawInput.stockQuantity ?? "").trim());
+  if (!Number.isInteger(stockNum) || stockNum < 0 || stockNum > 999_999) {
+    return failure("invalid_input", "كمية المخزون يجب أن تكون عدداً صحيحاً غير سالب.", {
+      stockQuantity: "كمية المخزون غير صالحة.",
+    });
+  }
+
+  const sortRaw = String(rawInput.sortOrder ?? "0").trim();
+  const sortOrder = sortRaw === "" ? 0 : Number(sortRaw);
+  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 999_999) {
+    return failure("invalid_input", "ترتيب الظهور غير صالح.", {
+      sortOrder: "ترتيب الظهور يجب أن يكون عدداً صحيحاً غير سالب.",
+    });
+  }
+
+  const isPublished = rawInput.isPublished === true;
+  const { supabase } = auth.context;
+
+  const [{ data: category, error: categoryError }, { data: existing, error: existingError }] =
+    await Promise.all([
+      supabase
+        .from("categories")
+        .select("id")
+        .eq("id", categoryId)
+        .in("department", [...ACTIVE_DEPARTMENTS])
+        .maybeSingle(),
+      supabase
+        .from("products")
+        .select("id, slug, published_at")
+        .eq("id", productId)
+        .maybeSingle(),
+    ]);
+
+  if (categoryError || existingError) {
+    logServerError("admin:quick-update-check", categoryError ?? existingError);
+    return failure("unavailable", "تعذّر التحقق من بيانات المنتج حالياً.");
+  }
+
+  if (!category) {
+    return failure("invalid_input", "التصنيف المحدد غير موجود.", {
+      categoryId: "التصنيف المحدد غير موجود.",
+    });
+  }
+
+  if (!existing) {
+    return failure("not_found", "المنتج المطلوب غير موجود.");
+  }
+
+  const { error: updateError } = await supabase
+    .from("products")
+    .update({
+      name,
+      category_id: categoryId,
+      price: priceNum,
+      compare_at_price: compareAtPrice,
+      stock_quantity: stockNum,
+      sort_order: sortOrder,
+      is_published: isPublished,
+      published_at: isPublished ? (existing.published_at ?? new Date().toISOString()) : null,
+    })
+    .eq("id", productId);
+
+  if (updateError) {
+    logServerError("admin:quick-update-save", updateError);
+    return mapProductWriteError(updateError);
+  }
+
+  revalidateCatalogCache([existing.slug]);
+  return { ok: true, message: "تم حفظ التعديلات السريعة بنجاح." };
 }
 
 export async function setAdminProductPublished(
@@ -1620,7 +1775,77 @@ export type ProductImageUploadInput = {
   readonly fileName: string;
   readonly declaredMimeType?: string;
   readonly isPrimary?: boolean;
+  readonly colorName?: string | null;
+  readonly colorHex?: string | null;
 };
+
+const IMAGE_COLOR_HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+function normalizeImageColor(input: {
+  readonly colorName?: string | null;
+  readonly colorHex?: string | null;
+}): { readonly colorName: string | null; readonly colorHex: string | null } {
+  const name = typeof input.colorName === "string" ? input.colorName.trim().slice(0, 40) : "";
+  const rawHex = typeof input.colorHex === "string" ? input.colorHex.trim() : "";
+  const hex = name && IMAGE_COLOR_HEX_PATTERN.test(rawHex) ? rawHex.toLowerCase() : null;
+  return {
+    colorName: name || null,
+    colorHex: hex,
+  };
+}
+
+export async function updateAdminProductImageColor(
+  productIdRaw: string,
+  imageIdRaw: string,
+  colorInput: { readonly colorName?: string | null; readonly colorHex?: string | null },
+): Promise<AdminActionResult & { colorName?: string | null; colorHex?: string | null }> {
+  const auth = await getAdminContext();
+
+  if (!auth.ok) {
+    return auth;
+  }
+
+  const productId = productIdRaw.trim().toLowerCase();
+  const imageId = imageIdRaw.trim().toLowerCase();
+
+  if (!isDatabaseUuid(productId) || !isDatabaseUuid(imageId)) {
+    return failure("not_found", "الصورة المطلوبة غير موجودة.");
+  }
+
+  const normalized = normalizeImageColor(colorInput);
+  const { supabase } = auth.context;
+
+  const { error } = await supabase
+    .from("product_images")
+    .update({
+      color_name: normalized.colorName,
+      color_hex: normalized.colorHex,
+    })
+    .eq("id", imageId)
+    .eq("product_id", productId);
+
+  if (error) {
+    if (isMissingColumnError(error, ["color_name", "color_hex"])) {
+      return failure(
+        "unavailable",
+        "يلزم تطبيق ترحيلة ألوان الصور على قاعدة البيانات أولاً.",
+      );
+    }
+    logServerError("admin:product-image-color", error);
+    return failure("save_failed", "تعذّر حفظ لون الصورة. حاولي مجدداً.");
+  }
+
+  revalidateCatalogCache([await fetchProductSlug(supabase, productId)]);
+
+  return {
+    ok: true,
+    colorName: normalized.colorName,
+    colorHex: normalized.colorHex,
+    message: normalized.colorName
+      ? `تم ربط الصورة باللون «${normalized.colorName}».`
+      : "تمت إزالة ربط اللون عن الصورة.",
+  };
+}
 
 /**
  * رفع صورة لمنتج عبر الإدارة:
@@ -1739,18 +1964,41 @@ export async function uploadProductImageForAdmin(
   }
 
   const nextSortOrder = existing.reduce((max, item) => Math.max(max, item.sort_order), -1) + 1;
+  const imageColor = normalizeImageColor({
+    colorName: input.colorName,
+    colorHex: input.colorHex,
+  });
 
-  const { data: inserted, error: insertError } = await supabase
+  const baseInsert = {
+    product_id: productId,
+    storage_path: storagePath,
+    alt_text: product.name.slice(0, 160),
+    sort_order: nextSortOrder,
+    is_primary: makePrimary,
+  };
+
+  let insertResult = await supabase
     .from("product_images")
     .insert({
-      product_id: productId,
-      storage_path: storagePath,
-      alt_text: product.name.slice(0, 160),
-      sort_order: nextSortOrder,
-      is_primary: makePrimary,
+      ...baseInsert,
+      color_name: imageColor.colorName,
+      color_hex: imageColor.colorHex,
     })
-    .select("id, product_id, storage_path, alt_text, sort_order, is_primary")
+    .select("id, product_id, storage_path, alt_text, color_name, color_hex, sort_order, is_primary")
     .single();
+
+  if (
+    insertResult.error &&
+    isMissingColumnError(insertResult.error, ["color_name", "color_hex"])
+  ) {
+    insertResult = (await supabase
+      .from("product_images")
+      .insert(baseInsert)
+      .select("id, product_id, storage_path, alt_text, sort_order, is_primary")
+      .single()) as typeof insertResult;
+  }
+
+  const { data: inserted, error: insertError } = insertResult;
 
   if (insertError || !inserted) {
     logServerError("admin:product-image-upload-record", insertError);
@@ -1783,6 +2031,8 @@ export async function uploadProductImageForAdmin(
       storagePath: imageRow.storage_path,
       url: getPublicStorageUrl(PRODUCT_IMAGE_BUCKET, imageRow.storage_path),
       altText: imageRow.alt_text ?? "",
+      colorName: imageRow.color_name ?? null,
+      colorHex: imageRow.color_hex ?? null,
       sortOrder: imageRow.sort_order,
       isPrimary: imageRow.is_primary,
     },

@@ -6,7 +6,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { getNewArrivals } from "@/lib/data/catalog";
 
 export async function NewArrivals() {
-  const products = await getNewArrivals(4);
+  const products = await getNewArrivals(4, "abayas");
 
   return (
     <section

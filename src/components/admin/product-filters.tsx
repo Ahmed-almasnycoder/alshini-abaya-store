@@ -5,11 +5,17 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { AdminCategory, AdminProductFilters } from "@/lib/admin/types";
+import type {
+  AdminCategory,
+  AdminProductDepartmentFilter,
+  AdminProductFilters,
+} from "@/lib/admin/types";
 import { cn } from "@/lib/utils";
 
 const selectClassName =
   "h-10 rounded-full border border-ink-900/15 bg-white/85 px-4 text-xs text-ink-800 transition-colors focus-visible:border-gold-500 focus-visible:ring-2 focus-visible:ring-gold-500/30 focus-visible:outline-none";
+
+const ROOT_SLUGS = new Set(["abayas", "daraa"]);
 
 type ProductFiltersProps = {
   readonly categories: readonly AdminCategory[];
@@ -19,16 +25,27 @@ type ProductFiltersProps = {
 export function ProductFilters({ categories, filters }: ProductFiltersProps) {
   const router = useRouter();
   const [query, setQuery] = useState(filters.query);
+  const [department, setDepartment] = useState<AdminProductDepartmentFilter>(
+    filters.department ?? "all",
+  );
   const [categoryId, setCategoryId] = useState(filters.categoryId);
   const [status, setStatus] = useState<AdminProductFilters["status"]>(filters.status);
+
+  const visibleCategories = categories.filter(
+    (category) =>
+      !ROOT_SLUGS.has(category.slug) &&
+      (department === "all" || category.department === department),
+  );
 
   const applyFilters = (next?: Partial<AdminProductFilters>) => {
     const params = new URLSearchParams();
     const nextQuery = (next?.query ?? query).trim();
+    const nextDepartment = next?.department ?? department;
     const nextCategory = next?.categoryId ?? categoryId;
     const nextStatus = next?.status ?? status;
 
     if (nextQuery) params.set("q", nextQuery);
+    if (nextDepartment !== "all") params.set("department", nextDepartment);
     if (nextCategory) params.set("category", nextCategory);
     if (nextStatus !== "all") params.set("status", nextStatus);
 
@@ -36,7 +53,12 @@ export function ProductFilters({ categories, filters }: ProductFiltersProps) {
     router.push(search ? `/admin/products?${search}` : "/admin/products");
   };
 
-  const hasActiveFilters = Boolean(filters.query || filters.categoryId || filters.status !== "all");
+  const hasActiveFilters = Boolean(
+    filters.query ||
+      filters.categoryId ||
+      filters.status !== "all" ||
+      (filters.department && filters.department !== "all"),
+  );
 
   return (
     <form
@@ -64,6 +86,22 @@ export function ProductFilters({ categories, filters }: ProductFiltersProps) {
       </div>
 
       <select
+        aria-label="التصفية حسب القسم الرئيسي"
+        value={department}
+        onChange={(event) => {
+          const value = event.target.value as AdminProductDepartmentFilter;
+          setDepartment(value);
+          setCategoryId("");
+          applyFilters({ department: value, categoryId: "" });
+        }}
+        className={cn(selectClassName, "sm:w-36")}
+      >
+        <option value="all">كل الأقسام</option>
+        <option value="abayas">العبايات</option>
+        <option value="daraa">الدروع</option>
+      </select>
+
+      <select
         aria-label="التصفية حسب التصنيف"
         value={categoryId}
         onChange={(event) => {
@@ -74,9 +112,11 @@ export function ProductFilters({ categories, filters }: ProductFiltersProps) {
         className={cn(selectClassName, "sm:w-44")}
       >
         <option value="">كل التصنيفات</option>
-        {categories.map((category) => (
+        {visibleCategories.map((category) => (
           <option key={category.id} value={category.id}>
-            {category.name}
+            {department === "all"
+              ? `${category.department === "daraa" ? "الدروع" : "العبايات"} — ${category.name}`
+              : category.name}
           </option>
         ))}
       </select>
@@ -107,6 +147,7 @@ export function ProductFilters({ categories, filters }: ProductFiltersProps) {
             variant="ghost"
             onClick={() => {
               setQuery("");
+              setDepartment("all");
               setCategoryId("");
               setStatus("all");
               router.push("/admin/products");

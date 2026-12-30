@@ -25,9 +25,9 @@ async function AdminDashboardContent() {
     supabase
       .from("categories")
       .select("id", { count: "exact", head: true })
-      .eq("department", "abayas")
+      .in("department", ["abayas", "daraa"])
       .eq("is_active", true)
-      .neq("slug", "abayas"),
+      .not("slug", "in", "(abayas,daraa)"),
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "processing"),
   ]);
@@ -67,7 +67,7 @@ async function AdminDashboardContent() {
             نظرة عامة
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold text-ink-950">
-            لوحة تحكم الصيني للعبايات
+            لوحة تحكم الصيني للعبايات والدروع
           </h1>
         </div>
 

@@ -45,7 +45,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      className="grid size-10 shrink-0 place-items-center rounded-full border border-ink-200/80 bg-white text-ink-800 transition-colors hover:border-ink-400 hover:text-ink-950 sm:size-11 dark:border-white/15 dark:bg-white/5 dark:text-ink-100 dark:hover:bg-white/10"
+      className="grid size-10 shrink-0 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 sm:size-11 dark:text-ink-100 dark:hover:bg-white/10"
       aria-label={isDark ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن"}
       title={isDark ? "الوضع الفاتح" : "الوضع الداكن"}
       aria-pressed={isDark}

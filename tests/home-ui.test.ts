@@ -55,9 +55,10 @@ test("الصفحة الرئيسية: إطارات 2:3 تعرض الصور كام
   assert.match(read("src/components/home/featured-products.tsx"), /mediaAspect="2\/3"/);
 });
 
-test("الصفحة الرئيسية: الأقسام الخمسة المعتمدة وصور محلية موجودة في public", () => {
+test("الصفحة الرئيسية: الأقسام المعتمدة وصور محلية موجودة في public", () => {
   const content = read("src/lib/home-content.ts");
-  assert.match(content, /HOME_CATEGORIES = ABAYAS_SUBCATEGORIES\.map/);
+  assert.match(content, /HOME_CATEGORIES:\s*readonly HomeCategoryItem\[\]\s*=\s*ABAYAS_SUBCATEGORIES\.map/);
+  assert.match(content, /HOME_DARAA_CATEGORIES:\s*readonly HomeCategoryItem\[\]\s*=\s*DARAA_SUBCATEGORIES\.map/);
 
   for (const slug of ["black-abayas", "colored-abayas", "girls-abayas", "khimars", "niqabs"]) {
     assert.match(content, new RegExp(`"?${slug}"?: \\{`));
