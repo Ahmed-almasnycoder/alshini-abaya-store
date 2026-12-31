@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { STORE } from "@/lib/constants";
@@ -15,22 +16,28 @@ export function Logo({ variant = "dark", withTagline = true, className }: LogoPr
   return (
     <Link
       href="/"
-      className={cn("group inline-flex min-h-11 shrink-0 items-center gap-2.5", className)}
+      className={cn(
+        "group inline-flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5",
+        className,
+      )}
       aria-label={`${STORE.name} — الصفحة الرئيسية`}
     >
-      {/* خط عمودي هادئ يمنح الشعار أناقة نظيفة بلا رموز مزدحمة */}
-      <span
-        aria-hidden="true"
+      <Image
+        src="/images/brand/logo-mark.png"
+        alt=""
+        width={160}
+        height={234}
+        preload
         className={cn(
-          "h-6 w-[1.5px] shrink-0 rounded-full transition-colors duration-300 sm:h-7",
-          isLight ? "bg-gold-300/75" : "bg-daraa-gold/75 group-hover:bg-daraa-gold",
+          "h-9 w-auto shrink-0 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-10",
+          isLight ? "invert" : "dark:invert",
         )}
       />
 
       <span className="flex flex-col items-start justify-center gap-1">
         <span
           className={cn(
-            "font-display text-[1.12rem] leading-[1.1] font-bold whitespace-nowrap sm:text-[1.28rem]",
+            "font-display text-[1.1rem] leading-[1.1] font-bold whitespace-nowrap sm:text-[1.24rem]",
             isLight ? "text-ivory-50" : "text-ink-950",
           )}
         >
