@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 /* ============================================================
    هوية «الصيني للعبايات» — نظام تصميم فاخر وبسيط (Minimalist Luxury)
    أبيض نقي · أسود فحمي (#101011) · بيج شامبين دافئ (#DCCDB7)
@@ -341,86 +339,4 @@
 
 @utility text-shadow-ink {
   text-shadow: 0 2px 30px rgb(18 14 10 / 0.35);
-}
-
-/* ---------- الوضع الداكن (Dark Mode) ---------- */
-.dark {
-  --color-ivory-50: #0d0d0f;
-  --color-ivory-100: #151518;
-  --color-ivory-200: #1c1c20;
-  --color-ivory-300: #27272a;
-  --color-card: #151518;
-  --color-media: #1e1e22;
-  --color-media-deep: #26262b;
-  --color-ink-50: #16161a;
-  --color-ink-100: #27272a;
-  --color-ink-200: #34343a;
-  --color-ink-300: #52525b;
-  --color-ink-400: #8a8a93;
-  --color-ink-500: #a1a1aa;
-  --color-ink-600: #c4c4cc;
-  --color-ink-700: #d4d4d8;
-  --color-ink-800: #e4e4e7;
-  --color-ink-900: #f4f4f5;
-  --color-ink-950: #ffffff;
-  --color-champagne: #3d3326;
-  --color-champagne-light: #211c15;
-  --color-champagne-dark: #e6d7c1;
-  --color-sale: #f87171;
-  --color-sage-600: #4ade80;
-  --color-burgundy-50: #1f1f24;
-  --color-burgundy-100: #27272e;
-  --color-burgundy-200: #34343c;
-  --color-burgundy-300: #dccdb7;
-  --color-burgundy-400: #c8b394;
-  --color-burgundy-500: #a1a1aa;
-  --color-burgundy-600: #d4d4d8;
-  --color-burgundy-700: #f4f4f5;
-  --color-burgundy-800: #ffffff;
-  --color-rose-50: #2a1416;
-  --color-rose-700: #fca5a5;
-  --shadow-soft: 0 12px 32px -18px rgb(0 0 0 / 0.55);
-  --shadow-lift: 0 24px 60px -28px rgb(0 0 0 / 0.75);
-  color-scheme: dark;
-}
-
-.dark body {
-  background-color: #0d0d0f;
-  color: #f4f4f5;
-}
-
-.dark .bg-white {
-  background-color: #151518;
-}
-
-.dark .bg-white\/65 {
-  background-color: rgb(21 21 24 / 0.72);
-}
-
-.dark .bg-white\/85 {
-  background-color: rgb(21 21 24 / 0.88);
-}
-
-.dark .bg-white\/90 {
-  background-color: rgb(21 21 24 / 0.92);
-}
-
-.dark .bg-white\/95 {
-  background-color: rgb(21 21 24 / 0.96);
-}
-
-.dark .bg-white\/75 {
-  background-color: rgb(21 21 24 / 0.8);
-}
-
-.dark .bg-white\/70 {
-  background-color: rgb(21 21 24 / 0.75);
-}
-
-.dark .bg-white\/60 {
-  background-color: rgb(21 21 24 / 0.65);
-}
-
-.dark .bg-white\/55 {
-  background-color: rgb(21 21 24 / 0.6);
 }

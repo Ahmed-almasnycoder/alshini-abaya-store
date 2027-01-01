@@ -10,7 +10,6 @@ import { CartButton } from "@/components/layout/cart-button";
 import { CartSheet } from "@/components/layout/cart-sheet";
 import { Logo } from "@/components/layout/logo";
 import { MobileMenu } from "@/components/layout/mobile-menu";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { WishlistHeaderButton } from "@/components/layout/wishlist-header-button";
 import { WishlistSheet } from "@/components/layout/wishlist-sheet";
 import { NAV_LINKS } from "@/lib/constants";
@@ -90,8 +89,8 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
           className={cn(
             "mx-auto max-w-[80rem] rounded-full border backdrop-blur-xl transition-all duration-300",
             scrolled
-              ? "border-ink-200/90 bg-white/95 shadow-[0_10px_30px_-18px_rgb(0_0_0/0.18)] dark:border-white/15 dark:bg-[#151518]/92"
-              : "border-ink-200/70 bg-white/90 shadow-[0_6px_22px_-16px_rgb(0_0_0/0.12)] dark:border-white/10 dark:bg-[#151518]/85",
+              ? "border-ink-200/90 bg-white/95 shadow-[0_10px_30px_-18px_rgb(0_0_0/0.18)]"
+              : "border-ink-200/70 bg-white/90 shadow-[0_6px_22px_-16px_rgb(0_0_0/0.12)]",
           )}
         >
           <div className="ps-4 pe-2 sm:px-5">
@@ -131,14 +130,12 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
 
                 <CartButton className="size-11" />
 
-                <ThemeToggle />
-
                 <Link
                   href="/account"
                   aria-current={isAccountActive ? "page" : undefined}
                   className={cn(
-                    "hidden size-11 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 sm:grid dark:text-ink-100 dark:hover:bg-white/10",
-                    isAccountActive && "bg-ink-100 text-ink-950 dark:bg-white/10",
+                    "hidden size-11 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 sm:grid",
+                    isAccountActive && "bg-ink-100 text-ink-950",
                   )}
                   aria-label="حسابي"
                 >
@@ -150,7 +147,7 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
                 <button
                   type="button"
                   onClick={() => setMenuOpen(true)}
-                  className="grid size-11 shrink-0 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 lg:hidden dark:text-ink-100 dark:hover:bg-white/10"
+                  className="grid size-11 shrink-0 place-items-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 lg:hidden"
                   aria-label="فتح القائمة"
                   aria-haspopup="dialog"
                   aria-expanded={menuOpen}
@@ -186,7 +183,7 @@ export function SiteHeader({ adminLink, adminMobileItem }: SiteHeaderProps) {
               name="q"
               type="search"
               placeholder="ابحثي باسم العباية أو الدرع أو القماش..."
-              className="h-11 w-full rounded-full border border-ink-200/80 bg-white ps-11 pe-4 text-xs text-ink-900 shadow-[0_2px_10px_-8px_rgb(0_0_0/0.08)] placeholder:text-ink-400 transition-all focus:border-ink-900 focus:shadow-soft focus:outline-none sm:h-12 sm:ps-12 sm:pe-5 sm:text-sm dark:border-white/15 dark:bg-[#151518]"
+              className="h-11 w-full rounded-full border border-ink-200/80 bg-white ps-11 pe-4 text-xs text-ink-900 shadow-[0_2px_10px_-8px_rgb(0_0_0/0.08)] placeholder:text-ink-400 transition-all focus:border-ink-900 focus:shadow-soft focus:outline-none sm:h-12 sm:ps-12 sm:pe-5 sm:text-sm"
             />
           </div>
         </form>

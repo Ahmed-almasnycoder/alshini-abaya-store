@@ -259,9 +259,9 @@ export function ProductPurchasePanel({
               className={cn(
                 "font-display text-2xl font-extrabold tabular-nums sm:text-[1.75rem]",
                 compareAtPrice
-                  ? "text-daraa-garnet dark:text-rose-400"
+                  ? "text-daraa-garnet"
                   : isDaraa
-                    ? "text-daraa-emerald dark:text-daraa-gold-light"
+                    ? "text-daraa-emerald"
                     : "text-ink-950",
               )}
             >

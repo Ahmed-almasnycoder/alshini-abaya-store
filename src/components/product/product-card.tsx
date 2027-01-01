@@ -111,7 +111,7 @@ export function ProductCard({ product, className, mediaAspect = "4/5" }: Product
           <h3 className="line-clamp-2 min-h-[2.6rem] font-display text-[13px] leading-snug font-bold text-ink-950 sm:text-[14px]">
             <Link
               href={`/products/${product.slug}`}
-              className="transition-colors hover:text-daraa-emerald dark:hover:text-daraa-gold-light"
+              className="transition-colors hover:text-daraa-emerald"
             >
               {product.name}
             </Link>
@@ -123,8 +123,8 @@ export function ProductCard({ product, className, mediaAspect = "4/5" }: Product
                 className={cn(
                   "font-display text-[15px] font-extrabold tabular-nums sm:text-base",
                   product.compareAtPrice
-                    ? "text-daraa-garnet dark:text-rose-400"
-                    : "text-daraa-emerald dark:text-daraa-gold-light",
+                    ? "text-daraa-garnet"
+                    : "text-daraa-emerald",
                 )}
               >
                 {formatPrice(product.price)}
@@ -151,7 +151,7 @@ export function ProductCard({ product, className, mediaAspect = "4/5" }: Product
           <AddToCartButton
             product={product}
             buttonVariant="outline"
-            className="mt-2.5 hidden w-full rounded-full border-daraa-gold/60 bg-transparent text-xs font-bold text-daraa-emerald hover:border-daraa-night hover:bg-daraa-night hover:text-daraa-gold-light dark:text-daraa-gold-light dark:hover:bg-daraa-gold dark:hover:text-daraa-night lg:inline-flex"
+            className="mt-2.5 hidden w-full rounded-full border-daraa-gold/60 bg-transparent text-xs font-bold text-daraa-emerald hover:border-daraa-night hover:bg-daraa-night hover:text-daraa-gold-light lg:inline-flex"
           />
         </div>
 

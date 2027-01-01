@@ -13,7 +13,7 @@ export function CartButton({ className }: { className?: string }) {
       type="button"
       onClick={openCart}
       className={cn(
-        "relative inline-flex size-11 items-center justify-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950 dark:text-ink-100 dark:hover:bg-white/10",
+        "relative inline-flex size-11 items-center justify-center rounded-full text-ink-800 transition-colors hover:bg-ivory-100 hover:text-ink-950",
         className,
       )}
       aria-label={`سلة التسوق — ${formatItemCount(count)}`}

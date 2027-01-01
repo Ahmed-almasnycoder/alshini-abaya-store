@@ -30,7 +30,7 @@ export function Logo({ variant = "dark", withTagline = true, className }: LogoPr
         preload
         className={cn(
           "h-9 w-auto shrink-0 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-10",
-          isLight ? "invert" : "dark:invert",
+          isLight && "invert",
         )}
       />
 
@@ -46,7 +46,7 @@ export function Logo({ variant = "dark", withTagline = true, className }: LogoPr
         <span
           className={cn(
             "text-[10px] leading-none font-medium whitespace-nowrap sm:text-[11px]",
-            isLight ? "text-gold-200/85" : "text-gold-600 dark:text-gold-200",
+            isLight ? "text-gold-200/85" : "text-gold-600",
           )}
         >
           {withTagline ? STORE.tagline : STORE.brandSubtitle}
